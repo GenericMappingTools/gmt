@@ -264,6 +264,22 @@ the syntax for each of these records are presented below:
     need to set at least one of the parameters directly, you must
     specify all and set the ones you want to leave at their default
     value to **-**.
+**Q** *dx1 size strike dip rake fill pen* [ *dx2 text* ]
+    Plots a focal mechanism (beachball) in the Aki and Richards convention using
+    :doc:`/supplements/seis/meca`, with the given *strike*, *dip* and *rake* (in degrees).
+    The beachball has a fixed *size* (diameter), regardless of magnitude, and is drawn with
+    the given *fill* (the color of the compressional quadrants) and outline *pen*; use **-**
+    for the default of either. The symbol is centered at *dx1* from the left margin
+    of the column, with the optional explanatory *text* starting *dx2*
+    from the margin, printed with :term:`FONT_ANNOT_PRIMARY`. If *dx1* is given
+    as **-** then it is automatically computed from half the symbol size, and if *dx2* is **-**
+    the text is placed just to the right of the symbol (*dx2* is required when *text* is given).
+    When plotting just a symbol, without text, *dx2* and *text* can be omitted.
+    The *dx1* value can also be given as a justification code **L**\ , **C**\ , or **R**
+    which justifies the symbol with respect to the current column.  The row is as tall as
+    the symbol (plus a small clearance), and may share a row with **S** symbols
+    when several columns (**N**) are used.  Like **B**, **I** and **M**, this code
+    requires that **+w** is given in |-D|.  This code needs the *seis* supplement.
 **S** [*dx1 symbol size fill pen* [ *dx2 text* ]]
     Plots the selected symbol with specified diameter, fill, and outline
     (see :doc:`plot`). The symbol is centered at *dx1* from the left margin
@@ -391,6 +407,7 @@ specifications, use::
     D 0.2i 1p
     V 0 1p
     N 1
+    Q 0.2i 0.3i 30 50 90 red 0.5p 0.5i A thrust-faulting mechanism
     M 5 5 600+u+f
     G 0.05i
     I @SOEST_block4.png 3i CT
