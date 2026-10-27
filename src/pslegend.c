@@ -471,6 +471,16 @@ GMT_LOCAL void pslegend_maybe_realloc_segment (struct GMT_CTRL *GMT, struct GMT_
 	if (S->text) S->text = gmt_M_memory (GMT, S->text, SH->n_alloc, char *);
 }
 
+GMT_LOCAL bool pslegend_get_mechanism (char *word, double *strike, double *dip, double *rake) {
+	/* Return true if word is one of the shorthands for the main types of focal mechanisms (Aki & Richards convention) */
+	*strike = 0.0;
+	if (!strcasecmp (word, "thrust") || !strcasecmp (word, "reverse"))	{ *dip = 45.0; *rake = 90.0;	return (true); }
+	if (!strcasecmp (word, "normal"))	{ *dip = 45.0; *rake = -90.0;	return (true); }
+	if (!strcasecmp (word, "sinistral") || !strcasecmp (word, "strike-slip"))	{ *dip = 90.0; *rake = 0.0;	return (true); }	/* Left-lateral */
+	if (!strcasecmp (word, "dextral"))	{ *dip = 90.0; *rake = 180.0;	return (true); }	/* Right-lateral */
+	return (false);
+}
+
 GMT_LOCAL double pslegend_get_image_aspect (struct GMTAPI_CTRL *API, char *file) {
 	double aspect;
 	struct GMT_IMAGE *I = NULL;
@@ -534,7 +544,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 	int i, justify = 0, n = 0, n_columns = 1, n_col, col, error = 0, column_number = 0, id, n_scan, status = 0, max_cols = 0;
 	bool flush_paragraph = false, v_line_draw_now = false, gave_label, gave_mapscale_options, did_old = false, use[2] = {false, true};
 	bool drawn = false, b_cpt = false, C_is_active = false, do_width = false, in_PS_ok = true, got_line = false, got_geometric = false;
-	bool confidence_band = false;
+	bool confidence_band = false, has_dx2, has_label, bad;
 	uint64_t seg, row, n_row_h = 0, n_fronts = 0, n_quoted_lines = 0, n_decorated_lines = 0, n_symbols = 0, n_par_lines = 0, n_par_total = 0, krow[N_DAT], n_records = 0;
 	int64_t n_para = -1;
 	size_t n_char = 0;
@@ -553,7 +563,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 	char *dname[N_DAT] = {"symbol", "front", "qline", "dline", "textline", "partext"};
 #endif
 
-	double cur_row_h = 0.0, s_shift = 0.0, *row_h = NULL, x_orig, y_orig, x_off, x, y, r, col_left_x, row_base_y, d_line_half_width, d_line_hor_offset, off_ss, off_tt, def_dx2 = 0.0, W, H;
+	double cur_row_h = 0.0, s_shift = 0.0, strike, dip, rake, *row_h = NULL, x_orig, y_orig, x_off, x, y, r, col_left_x, row_base_y, d_line_half_width, d_line_hor_offset, off_ss, off_tt, def_dx2 = 0.0, W, H;
 	double v_line_ver_offset = 0.0, height, az1, az2, row_height, scl, aspect, xy_offset[2], line_size = 0.0, C_rgb[4] = {0.0, 0.0, 0.0, 0.0};
 	double half_line_spacing, quarter_line_spacing, one_line_spacing, v_line_y_start = 0.0, d_off, def_size = 0.0, shrink[4] = {0.0, 0.0, 0.0, 0.0};
 	double sum_width, h, gap, d_line_after_gap = 0.0, d_line_last_y0 = 0.0, col_width[PSLEGEND_MAX_COLS], x_off_col[PSLEGEND_MAX_COLS];
@@ -1350,9 +1360,24 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							struct GMT_DATASET *Dq = NULL;
 							uint64_t dim_q[GMT_DIM_SIZE] = {1, 1, 1, 9};
 							text[0] = '\0';
-							n_scan = sscanf (&line[2], "%s %s %s %s %s %s %s %s %[^\n]", txt_a, size, txt_c, txt_d, txt_e, txt_f, symbol, txt_b, text);
-							if (n_scan < 7) {
-								GMT_Report (API, GMT_MSG_ERROR, "Q record needs dx1 size strike dip rake fill pen [dx2 text]\n");
+							n_scan = sscanf (&line[2], "%s %s %s", txt_a, size, txt_c);
+							if (n_scan == 3 && isalpha ((unsigned char)txt_c[0])) {	/* Shorthand for the type of mechanism: Q dx1 size type fill pen [dx2 text] */
+								if (!pslegend_get_mechanism (txt_c, &strike, &dip, &rake)) {
+									GMT_Report (API, GMT_MSG_ERROR, "Q record: unknown mechanism %s (use thrust, normal, sinistral, strike-slip, dextral or strike dip rake)\n", txt_c);
+									Return (GMT_RUNTIME_ERROR);
+								}
+								n_scan = sscanf (&line[2], "%*s %*s %*s %s %s %s %[^\n]", txt_f, symbol, txt_b, text);
+								has_dx2 = (n_scan >= 3);	has_label = (n_scan == 4);
+								bad = (n_scan < 2);	/* Need at least fill and pen */
+							}
+							else {	/* Q dx1 size strike dip rake fill pen [dx2 text] */
+								n_scan = sscanf (&line[2], "%s %s %s %s %s %s %s %s %[^\n]", txt_a, size, txt_c, txt_d, txt_e, txt_f, symbol, txt_b, text);
+								strike = atof (txt_c);	dip = atof (txt_d);	rake = atof (txt_e);
+								has_dx2 = (n_scan >= 8);	has_label = (n_scan == 9);
+								bad = (n_scan < 7);	/* Need at least dx1 size strike dip rake fill pen */
+							}
+							if (bad) {
+								GMT_Report (API, GMT_MSG_ERROR, "Q record needs dx1 size (strike dip rake | type) fill pen [dx2 text]\n");
 								Return (GMT_RUNTIME_ERROR);
 							}
 							x = gmt_M_to_inch (GMT, size);	/* Symbol diameter */
@@ -1371,7 +1396,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								off_ss = (!strcmp (txt_a, "-")) ? 0.5 * x : gmt_M_to_inch (GMT, txt_a);
 								x_off = col_left_x + x_off_col[column_number];
 							}
-							if (n_scan < 8 || !strcmp (txt_b, "-"))	/* Automatic label offset: just to the right of the symbol */
+							if (!has_dx2 || !strcmp (txt_b, "-"))	/* Automatic label offset: just to the right of the symbol */
 								off_tt = off_ss + 0.5 * x + 0.1;
 							else	/* Gave a specific offset */
 								off_tt = gmt_M_to_inch (GMT, txt_b);
@@ -1379,9 +1404,9 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							Dq->table[0]->segment[0]->data[GMT_X][0] = x_off + off_ss;	/* Plot x,y in inches (-Jx1i) */
 							Dq->table[0]->segment[0]->data[GMT_Y][0] = row_base_y + 0.5 * cur_row_h;
 							Dq->table[0]->segment[0]->data[2][0] = 0.0;	/* Depth */
-							Dq->table[0]->segment[0]->data[3][0] = atof (txt_c);	/* Strike, dip, rake */
-							Dq->table[0]->segment[0]->data[4][0] = atof (txt_d);
-							Dq->table[0]->segment[0]->data[5][0] = atof (txt_e);
+							Dq->table[0]->segment[0]->data[3][0] = strike;	/* Strike, dip, rake */
+							Dq->table[0]->segment[0]->data[4][0] = dip;
+							Dq->table[0]->segment[0]->data[5][0] = rake;
 							Dq->table[0]->segment[0]->data[6][0] = 5.0;	/* Magnitude (symbol has fixed size via +m) */
 							Dq->table[0]->segment[0]->data[7][0] = Dq->table[0]->segment[0]->data[8][0] = 0.0;	/* newX newY unused */
 							if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_POINT, GMT_IN|GMT_IS_REFERENCE, Dq, string) != GMT_NOERROR) Return (API->error);
@@ -1396,7 +1421,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								GMT_Report (API, GMT_MSG_ERROR, "GMT_psmeca returned error %d.\n", status);
 								Return (GMT_RUNTIME_ERROR);
 							}
-							if (n_scan == 9) {	/* Place label to the side of the symbol, vertically centered on it */
+							if (has_label) {	/* Place label to the side of the symbol, vertically centered on it */
 								if ((D[TXT] = pslegend_get_dataset_pointer (API, D[TXT], GMT_IS_NONE, 1U, GMT_SMALL_CHUNK, 2U, true)) == NULL) return (API->error);
 								S[TXT] = pslegend_get_segment (D, TXT, 0);
 								sprintf (buffer, "%gp,%d,%s ML %s", GMT->current.setting.font_annot[GMT_PRIMARY].size, GMT->current.setting.font_annot[GMT_PRIMARY].id, txtcolor, text);

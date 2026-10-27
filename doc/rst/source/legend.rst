@@ -265,8 +265,13 @@ the syntax for each of these records are presented below:
     specify all and set the ones you want to leave at their default
     value to **-**.
 **Q** *dx1 size strike dip rake fill pen* [ *dx2 text* ]
+**Q** *dx1 size type fill pen* [ *dx2 text* ]
     Plots a focal mechanism (beachball) in the Aki and Richards convention using
     :doc:`/supplements/seis/meca`, with the given *strike*, *dip* and *rake* (in degrees).
+    Instead of the three angles you may give a *type* keyword for one of the main mechanisms
+    (strike 0): **thrust** (or **reverse**; dip 45, rake 90), **normal** (dip 45, rake -90),
+    **sinistral** (or **strike-slip**; left-lateral, dip 90, rake 0) and **dextral** (right-lateral,
+    dip 90, rake 180).  Keywords are case-insensitive.
     The beachball has a fixed *size* (diameter), regardless of magnitude, and is drawn with
     the given *fill* (the color of the compressional quadrants) and outline *pen*; use **-**
     for the default of either. The symbol is centered at *dx1* from the left margin
