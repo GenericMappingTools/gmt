@@ -274,16 +274,18 @@ the syntax for each of these records are presented below:
     dip 90, rake 180).  Keywords are case-insensitive.
     The beachball has a fixed *size* (diameter), regardless of magnitude, and is drawn with
     the given *fill* (the color of the compressional quadrants) and outline *pen*; use **-**
-    for the default of either. The symbol is centered at *dx1* from the left margin
+    for the default of either. As for **S**, the *fill* may be given as z=\ *value* (requires
+    a prior **A** code), and |-S| scales the *size*. The symbol is centered at *dx1* from the left margin
     of the column, with the optional explanatory *text* starting *dx2*
     from the margin, printed with :term:`FONT_ANNOT_PRIMARY`. If *dx1* is given
-    as **-** then it is automatically computed from half the symbol size, and if *dx2* is **-**
-    the text is placed just to the right of the symbol (*dx2* is required when *text* is given).
+    as **-** then it is automatically computed from half the largest beachball size, and if
+    *dx2* is **-** then it is computed as for **S** (with the beachballs counted among the
+    symbols), so the labels of **Q** and **S** line up (*dx2* is required when *text* is given).
     When plotting just a symbol, without text, *dx2* and *text* can be omitted.
     The *dx1* value can also be given as a justification code **L**\ , **C**\ , or **R**
     which justifies the symbol with respect to the current column.  The row is as tall as
-    the symbol (plus a small clearance), and may share a row with **S** symbols
-    when several columns (**N**) are used.  Like **B**, **I** and **M**, this code
+    the symbol (plus a small clearance), and may share a row with **S** symbols and **L** labels,
+    which are then centered vertically, when several columns (**N**) are used.  Like **B**, **I** and **M**, this code
     requires that **+w** is given in |-D|.  This code needs the *seis* supplement.
 **S** [*dx1 symbol size fill pen* [ *dx2 text* ]]
     Plots the selected symbol with specified diameter, fill, and outline

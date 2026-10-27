@@ -2,7 +2,7 @@
 #
 # Testing the Q (focal mechanism) legend record of gmt pslegend:
 # automatic and specific offsets, L/C/R justification, default fill and pen,
-# a second column and S symbols sharing a row with taller Q symbols.
+# a second column and S symbols or L labels sharing a row with taller Q symbols.
 # See https://github.com/GenericMappingTools/gmt/issues/4445
 
 ps=legend_meca.ps
@@ -32,4 +32,6 @@ S 0.1i c 0.15i red 0.25p 0.3i Circle row with a taller Q
 Q 0.2i 0.5i 30 50 90 orange 0.5p - Thrust
 S 0.1i t 0.15i blue 0.25p 0.3i Triangle
 Q 0.2i 0.3i 200 60 -90 cyan 0.5p - Small
+L - - L Label with a taller Q
+Q - 0.5i dextral gold 0.5p - Dextral
 END
