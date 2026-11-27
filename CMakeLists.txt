@@ -106,20 +106,19 @@ if (GIT_FOUND AND HAVE_GIT_VERSION)
 	# Export git working tree, and remove some directories and files
 	# so that they are not included in the final release tarball
 	add_custom_target (git_export_release
+		# Make sure the LFS baseline images copied into the release are not pointer files
+		COMMAND ${GIT_EXECUTABLE} -C ${GMT_SOURCE_DIR} lfs pull --include=doc/examples/images/*.ps,doc/scripts/images/*.ps
 		COMMAND ${GIT_EXECUTABLE} -C ${GMT_SOURCE_DIR} checkout-index -a -f --prefix=${GMT_RELEASE_PREFIX}/
 		COMMAND ${CMAKE_COMMAND} -E rm -rf
-			${GMT_RELEASE_PREFIX}/.dvc
-			${GMT_RELEASE_PREFIX}/.dvcignore
 			${GMT_RELEASE_PREFIX}/.git
+			${GMT_RELEASE_PREFIX}/.gitattributes
 			${GMT_RELEASE_PREFIX}/.github
 			${GMT_RELEASE_PREFIX}/.gitignore
 			${GMT_RELEASE_PREFIX}/admin
 			${GMT_RELEASE_PREFIX}/ci
 			${GMT_RELEASE_PREFIX}/test
 			${GMT_RELEASE_PREFIX}/doc/examples/.gitignore
-			${GMT_RELEASE_PREFIX}/doc/examples/images.dvc
 			${GMT_RELEASE_PREFIX}/doc/scripts/.gitignore
-			${GMT_RELEASE_PREFIX}/doc/scripts/images.dvc
 	)
 	add_depend_to_target (gmt_release git_export_release)
 	find_program (GNUTAR NAMES gnutar gtar tar)
