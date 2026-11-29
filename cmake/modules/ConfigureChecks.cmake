@@ -1,24 +1,21 @@
 #
 #
 
-if(NOT DEFINED _INCLUDED_CHECK_MACROS_)
-	set(_INCLUDED_CHECK_MACROS_ "DEFINED")
+include_guard ()
 
-	include (CheckCCompilerFlag)
-	include (CheckCSourceCompiles)
-	include (CheckCSourceRuns)
-	include (CheckFunctionExists)
-	include (CheckIncludeFile)
-	include (CheckIncludeFiles)
-	include (CheckLibraryExists)
-	include (CheckPrototypeExists)
-	include (CheckSymbolExists)
-	include (CheckTypeExists)
-	include (CheckTypeSize)
-	include (CMakePushCheckState)
-	include (TestBigEndian)
-
-endif(NOT DEFINED _INCLUDED_CHECK_MACROS_)
+include (CheckCCompilerFlag)
+include (CheckCSourceCompiles)
+include (CheckCSourceRuns)
+include (CheckFunctionExists)
+include (CheckIncludeFile)
+include (CheckIncludeFiles)
+include (CheckLibraryExists)
+include (CheckPrototypeExists)
+include (CheckSymbolExists)
+include (CheckTypeExists)
+include (CheckTypeSize)
+include (CMakePushCheckState)
+include (TestBigEndian)
 
 #
 # Check if compiler supports -traditional-cpp
