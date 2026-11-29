@@ -11220,6 +11220,26 @@ GMT_LOCAL int compare_curves (const void *p1, const void *p2) {
 	return (0);
 }
 
+GMT_LOCAL bool gmtplot_x_decreasing (struct GMT_DATASEGMENT *S) {
+	/* Compare the first and last non-NaN x values */
+	uint64_t first = 0, last = S->n_rows;
+	while (first < S->n_rows && gmt_M_is_dnan (S->data[GMT_X][first])) first++;
+	while (last > first && gmt_M_is_dnan (S->data[GMT_X][last-1])) last--;
+	return (last > first + 1 && S->data[GMT_X][first] > S->data[GMT_X][last-1]);
+}
+
+GMT_LOCAL struct GMT_DATASEGMENT *gmtplot_reverse_segment (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S) {
+	/* Return a new segment with the rows of S in reverse order */
+	uint64_t col, row, last = S->n_rows - 1;
+	struct GMT_DATASEGMENT *R = gmt_get_segment (GMT, S->n_columns);
+	gmt_alloc_segment (GMT, R, S->n_rows, S->n_columns, 0, true);
+	for (col = 0; col < S->n_columns; col++) {
+		for (row = 0; row <= last; row++)
+			R->data[col][row] = S->data[col][last-row];
+	}
+	return R;
+}
+
 /* #define FILL_DEBUG	Un-comment to get debug output */
 
 int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct GMT_DATASEGMENT *S1, struct GMT_FILL *F0, struct GMT_FILL *F1, struct GMT_PEN *P0, struct GMT_PEN *P1, struct GMT_PEN *PR, char *sec_label) {
@@ -11247,7 +11267,7 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 	struct GMT_CURVES_CROSS *X = NULL;
 	struct GMT_XOVER XC;
 	struct GMT_XSEGMENT *ylist1 = NULL, *ylist2 = NULL;
-	struct GMT_DATASEGMENT *S = NULL;
+	struct GMT_DATASEGMENT *S = NULL, *L0 = NULL, *L1 = NULL, *R0 = NULL, *R1 = NULL;
 	struct GMT_FILL *F = NULL;
 
 	if (S1 == NULL) {	/* Got a 3-column segment, finesse so no need to allocate */
@@ -11277,6 +11297,14 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 		}
 		return (GMT_NOERROR);
 	}
+
+	/* Polygon assembly below assumes increasing x, so work on reversed copies of decreasing curves */
+	L0 = S0;	L1 = S1;	/* Keep the originals for drawing the curves */
+	if (gmtplot_x_decreasing (S0)) S0 = R0 = gmtplot_reverse_segment (GMT, S0);
+	if (L1 == L0)	/* Both curves are in the same segment */
+		S1 = S0;
+	else if (gmtplot_x_decreasing (S1))
+		S1 = R1 = gmtplot_reverse_segment (GMT, S1);
 
 	/* Find the crossings between segments S0 and S1 */
 	gmt_init_track (GMT, S0->data[col_y0], S0->n_rows, &ylist1);
@@ -11550,12 +11578,12 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 	}
 	if (P0) {	/* Must draw curve S0 with selected pen */
 		gmt_setpen (GMT, P0);
-		GMT->current.plot.n = gmt_cart_to_xy_line (GMT, S0->data[GMT_X], S0->data[col_y0], S0->n_rows);
+		GMT->current.plot.n = gmt_cart_to_xy_line (GMT, L0->data[GMT_X], L0->data[col_y0], L0->n_rows);
 		gmt_plot_line (GMT, GMT->current.plot.x, GMT->current.plot.y, GMT->current.plot.pen, GMT->current.plot.n, P0->mode);
 	}
 	if (P1) {	/* Must draw curve S1 with selected pen */
 		gmt_setpen (GMT, P1);
-		GMT->current.plot.n = gmt_cart_to_xy_line (GMT, S1->data[GMT_X], S1->data[col_y1], S1->n_rows);
+		GMT->current.plot.n = gmt_cart_to_xy_line (GMT, L1->data[GMT_X], L1->data[col_y1], L1->n_rows);
 		gmt_plot_line (GMT, GMT->current.plot.x, GMT->current.plot.y, GMT->current.plot.pen, GMT->current.plot.n, P1->mode);
 	}
 
@@ -11590,6 +11618,8 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 	gmt_M_free (GMT, xp);
 	gmt_M_free (GMT, yp);
 	gmt_M_free (GMT, X);
+	gmt_free_segment (GMT, &R0);
+	gmt_free_segment (GMT, &R1);
 
 	return (GMT_NOERROR);
 }
