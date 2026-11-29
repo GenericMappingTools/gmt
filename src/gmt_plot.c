@@ -11228,12 +11228,12 @@ GMT_LOCAL bool gmtplot_x_decreasing (struct GMT_DATASEGMENT *S) {
 	return (last > first + 1 && S->data[GMT_X][first] > S->data[GMT_X][last-1]);
 }
 
-GMT_LOCAL struct GMT_DATASEGMENT *gmtplot_reverse_segment (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S) {
-	/* Return a new segment with the rows of S in reverse order */
+GMT_LOCAL struct GMT_DATASEGMENT *gmtplot_reverse_segment (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S, uint64_t n_cols) {
+	/* Return a new segment with the first n_cols columns of S in reverse row order */
 	uint64_t col, row, last = S->n_rows - 1;
-	struct GMT_DATASEGMENT *R = gmt_get_segment (GMT, S->n_columns);
-	gmt_alloc_segment (GMT, R, S->n_rows, S->n_columns, 0, true);
-	for (col = 0; col < S->n_columns; col++) {
+	struct GMT_DATASEGMENT *R = gmt_get_segment (GMT, n_cols);
+	gmt_alloc_segment (GMT, R, S->n_rows, n_cols, 0, true);
+	for (col = 0; col < n_cols; col++) {
 		for (row = 0; row <= last; row++)
 			R->data[col][row] = S->data[col][last-row];
 	}
@@ -11300,11 +11300,11 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 
 	/* Polygon assembly below assumes increasing x, so work on reversed copies of decreasing curves */
 	L0 = S0;	L1 = S1;	/* Keep the originals for drawing the curves */
-	if (gmtplot_x_decreasing (S0)) S0 = R0 = gmtplot_reverse_segment (GMT, S0);
+	if (gmtplot_x_decreasing (S0)) S0 = R0 = gmtplot_reverse_segment (GMT, S0, col_y1 + 1);	/* x,y or x,y0,y1 */
 	if (L1 == L0)	/* Both curves are in the same segment */
 		S1 = S0;
 	else if (gmtplot_x_decreasing (S1))
-		S1 = R1 = gmtplot_reverse_segment (GMT, S1);
+		S1 = R1 = gmtplot_reverse_segment (GMT, S1, col_y1 + 1);
 
 	/* Find the crossings between segments S0 and S1 */
 	gmt_init_track (GMT, S0->data[col_y0], S0->n_rows, &ylist1);
