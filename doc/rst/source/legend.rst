@@ -265,10 +265,19 @@ the syntax for each of these records are presented below:
     specify all and set the ones you want to leave at their default
     value to **-**.
 **Q** *dx1 size strike dip rake fill pen* [ *dx2 text* ]
+**Q** *dx1 size format values fill pen* [ *dx2 text* ]
 **Q** *dx1 size type fill pen* [ *dx2 text* ]
-    Plots a focal mechanism (beachball) in the Aki and Richards convention using
-    :doc:`/supplements/seis/meca`, with the given *strike*, *dip* and *rake* (in degrees).
-    Instead of the three angles you may give a *type* keyword for one of the main mechanisms
+    Plots a focal mechanism (beachball) using :doc:`/supplements/seis/meca`. By default the
+    mechanism is given in the Aki and Richards convention by its *strike*, *dip* and *rake* (in degrees).
+    To use another convention, give the one-letter *format* of the meca |-S| option followed by its
+    *values*, as they appear in a meca input record after the depth and without the magnitude,
+    moment or exponent: **a** (*strike dip rake*), **c** (*strike1 dip1 rake1 strike2 dip2 rake2*),
+    **p** (*strike1 dip1 strike2 fault*, where *fault* is +1 for normal and -1 for inverse),
+    **m**, **d** or **z** (the six moment tensor components *mrr mtt mff mrt mrf mtf*), and
+    **x**, **y** or **t** (*value azimuth plunge* of the T, N and P axes).  As in meca, **m** and
+    **x** plot the full moment tensor, **d** and **y** its best double couple, and **z** and **t**
+    its zero-trace part; e.g., **m** 1 1 1 0 0 0 is an explosion.  Instead of the mechanism you may
+    also give a *type* keyword for one of the main double-couple mechanisms
     (strike 0): **thrust** (or **reverse**; dip 45, rake 90), **normal** (dip 45, rake -90),
     **sinistral** (or **strike-slip**; left-lateral, dip 90, rake 0) and **dextral** (right-lateral,
     dip 90, rake 180).  Keywords are case-insensitive.
