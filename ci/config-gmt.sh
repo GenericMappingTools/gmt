@@ -13,8 +13,16 @@ set (GMT_ENABLE_OPENMP TRUE)
 EOF
 
 # macOS: Set OpenMP_ROOT so that CMake can find the libomp header and library.
-if [[ "$RUNNER_OS" == "macOS" ]]; then
+if [[ "$RUNNER_OS" == "macOS" && "$PACKAGE" == "true" ]]; then
     echo "set (OpenMP_ROOT $(brew --prefix)/opt/libomp/)" >> cmake/ConfigUser.cmake
+elif [[ "$RUNNER_OS" == "macOS" ]]; then
+    # GDAL, netCDF, GEOS, FFTW and OpenMP come from the micromamba environment
+    cat >> cmake/ConfigUser.cmake << 'EOF'
+set (OpenMP_ROOT "$ENV{MAMBA_ROOT_PREFIX}/envs/gmt")
+set (CMAKE_PREFIX_PATH "$ENV{MAMBA_ROOT_PREFIX}/envs/gmt")
+set (GDAL_ROOT "$ENV{MAMBA_ROOT_PREFIX}/envs/gmt")
+set (NETCDF_DIR "$ENV{MAMBA_ROOT_PREFIX}/envs/gmt")
+EOF
 fi
 
 # Add GCC/Clang-specific compiler flags and threads settings
