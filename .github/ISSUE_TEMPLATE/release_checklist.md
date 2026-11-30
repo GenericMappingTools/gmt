@@ -45,7 +45,7 @@ assignees: ''
 - [ ] create Windows win64 installer and portable installer (@joa-quim)
 - [ ] check if the source tarballs for Linux work well (@Esteban82, @anbj)
 - [ ] check if the Windows installers work well (volunteers needed!)
-- [ ] make a tag and push it to github (**Must replace the old FTP with a place to upload packages**)
+- [ ] make a tag and push it to github
     ```bash
     # checkout master (for minor releases) or 6.x branch (for patch releases)
     git checkout XXXX
@@ -55,7 +55,7 @@ assignees: ''
     git push --tags
     ```
 - [ ] make a GitHub release.
-  The GitHub Actions automatically create a draft release after pushing the tag to github (**FAILS WHILE FTP IS NOT REPLACED**).
+  The GitHub Actions automatically create a draft release after pushing the tag to github.
   We need to go to the [GitHub Release](https://github.com/GenericMappingTools/gmt/releases) page, and review it manually.
   - [ ] 5 files are attached as release assets (2 source tarballs, 2 installers and 1 checksum file).
   - [ ] download the checksum file and check if the checksums are correct
