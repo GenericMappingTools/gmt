@@ -25,27 +25,15 @@
 #
 include ("${CMAKE_SOURCE_DIR}/cmake/ConfigDefault.cmake")
 
-# A "ConfigUser.cmake" in the source tree overrides the advanced defaults.
-if (EXISTS "${CMAKE_SOURCE_DIR}/cmake/ConfigUser.cmake")
-	include ("${CMAKE_SOURCE_DIR}/cmake/ConfigUser.cmake")
-endif (EXISTS "${CMAKE_SOURCE_DIR}/cmake/ConfigUser.cmake")
+# A "ConfigUser.cmake" in the source tree overrides the basic defaults, and one in the
+# build tree overrides that.
+include ("${CMAKE_SOURCE_DIR}/cmake/ConfigUser.cmake" OPTIONAL)
+include ("${CMAKE_BINARY_DIR}/cmake/ConfigUser.cmake" OPTIONAL)
 
-# If you've got a 'ConfigUser.cmake' in the build tree then that overrides the
-# one in the source tree.
-if (EXISTS "${CMAKE_BINARY_DIR}/cmake/ConfigUser.cmake")
-	include ("${CMAKE_BINARY_DIR}/cmake/ConfigUser.cmake")
-endif (EXISTS "${CMAKE_BINARY_DIR}/cmake/ConfigUser.cmake")
-
-# A "ConfigUserAdvanced.cmake" in the source tree overrides the advanced defaults.
-if (EXISTS "${CMAKE_SOURCE_DIR}/cmake/ConfigUserAdvanced.cmake")
-	include ("${CMAKE_SOURCE_DIR}/cmake/ConfigUserAdvanced.cmake")
-endif (EXISTS "${CMAKE_SOURCE_DIR}/cmake/ConfigUserAdvanced.cmake")
-
-# If you've got a 'ConfigUserAdvanced.cmake' in the build tree then that overrides the
-# one in the source tree.
-if (EXISTS "${CMAKE_BINARY_DIR}/cmake/ConfigUserAdvanced.cmake")
-	include ("${CMAKE_BINARY_DIR}/cmake/ConfigUserAdvanced.cmake")
-endif (EXISTS "${CMAKE_BINARY_DIR}/cmake/ConfigUserAdvanced.cmake")
+# A "ConfigUserAdvanced.cmake" in the source tree overrides the advanced defaults, and
+# one in the build tree overrides that.
+include ("${CMAKE_SOURCE_DIR}/cmake/ConfigUserAdvanced.cmake" OPTIONAL)
+include ("${CMAKE_BINARY_DIR}/cmake/ConfigUserAdvanced.cmake" OPTIONAL)
 
 ###########################################################
 # Do any needed processing of the configuration variables #
