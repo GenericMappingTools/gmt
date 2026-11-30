@@ -264,9 +264,9 @@ the syntax for each of these records are presented below:
     need to set at least one of the parameters directly, you must
     specify all and set the ones you want to leave at their default
     value to **-**.
-**Q** *dx1 size strike dip rake fill pen* [ *dx2 text* ]
-**Q** *dx1 size format values fill pen* [ *dx2 text* ]
-**Q** *dx1 size type fill pen* [ *dx2 text* ]
+**Q** *dx1 size strike dip rake fill*\ [,\ *efill*] *pen* [ *dx2 text* ]
+**Q** *dx1 size format values fill*\ [,\ *efill*] *pen* [ *dx2 text* ]
+**Q** *dx1 size type fill*\ [,\ *efill*] *pen* [ *dx2 text* ]
     Plots a focal mechanism (beachball) using :doc:`/supplements/seis/meca`. By default the
     mechanism is given in the Aki and Richards convention by its *strike*, *dip* and *rake* (in degrees).
     To use another convention, give the one-letter *format* of the meca |-S| option followed by its
@@ -283,8 +283,9 @@ the syntax for each of these records are presented below:
     dip 90, rake 180).  Keywords are case-insensitive.
     The beachball has a fixed *size* (diameter), regardless of magnitude, and is drawn with
     the given *fill* (the color of the compressional quadrants) and outline *pen*; use **-**
-    for the default of either. As for **S**, the *fill* may be given as z=\ *value* (requires
-    a prior **A** code), and |-S| scales the *size*. The symbol is centered at *dx1* from the left margin
+    for the default of either. To also fill the extensional quadrants [white], give
+    *fill*\ ,\ *efill* (e.g., red,blue; use *r/g/b* for numerical colors). As for **S**, each
+    fill may be given as z=\ *value* (requires a prior **A** code), and |-S| scales the *size*. The symbol is centered at *dx1* from the left margin
     of the column, with the optional explanatory *text* starting *dx2*
     from the margin, printed with :term:`FONT_ANNOT_PRIMARY`. If *dx1* is given
     as **-** then it is automatically computed from half the largest beachball size, and if

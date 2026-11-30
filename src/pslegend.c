@@ -501,8 +501,8 @@ GMT_LOCAL char *pslegend_next_word (char *p, char *word) {
 	return (p + n);
 }
 
-GMT_LOCAL int pslegend_parse_meca (struct GMTAPI_CTRL *API, char *line, char *dx1, char *size, char *format, double *val, char *fill, char *pen, char *dx2, char *text) {
-	/* Parse Q dx1 size [format] values | type fill pen [dx2 text] and return the psmeca format and its values */
+GMT_LOCAL int pslegend_parse_meca (struct GMTAPI_CTRL *API, char *line, char *dx1, char *size, char *format, double *val, char *fill, char *efill, char *pen, char *dx2, char *text) {
+	/* Parse Q dx1 size [format] values | type fill[,efill] pen [dx2 text] and return the psmeca format and its values */
 	char word[GMT_LEN256] = {""}, *p = line, *end = NULL;
 	unsigned int k, n_val;
 	double sum = 0.0;
@@ -541,6 +541,20 @@ GMT_LOCAL int pslegend_parse_meca (struct GMTAPI_CTRL *API, char *line, char *dx
 	if ((p = pslegend_next_word (p, fill)) == NULL || (p = pslegend_next_word (p, pen)) == NULL) {
 		GMT_Report (API, GMT_MSG_ERROR, "Q record needs a fill and a pen after the mechanism\n");
 		return (GMT_RUNTIME_ERROR);
+	}
+	efill[0] = '\0';
+	if ((k = gmt_char_count (fill, ',')) > 0) {	/* Gave fill,efill for the compressional and extensional quadrants */
+		char *c = strchr (fill, ',');
+		if (k > 1) {	/* Numerical colors are r/g/b, as in color lists */
+			GMT_Report (API, GMT_MSG_ERROR, "Q record: give the fills of the compressional and extensional quadrants as fill,efill (use r/g/b for numerical colors), not %s\n", fill);
+			return (GMT_RUNTIME_ERROR);
+		}
+		*c = '\0';
+		strncpy (efill, c + 1, GMT_LEN256-1);
+		if (!fill[0] || !efill[0]) {
+			GMT_Report (API, GMT_MSG_ERROR, "Q record: give both fills in fill,efill (use - for the default)\n");
+			return (GMT_RUNTIME_ERROR);
+		}
 	}
 	if ((p = pslegend_next_word (p, dx2)) != NULL) {	/* Optional label offset and text */
 		while (*p && isspace ((unsigned char)*p)) p++;
@@ -633,7 +647,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 	int64_t n_para = -1;
 	size_t n_char = 0;
 	char txt_a[GMT_LEN256] = {""}, txt_b[GMT_LEN256] = {""}, txt_c[GMT_LEN256] = {""}, txt_d[GMT_LEN256] = {""};
-	char txt_e[GMT_LEN256] = {""}, txt_f[GMT_LEN256] = {""}, key[GMT_LEN256] = {""}, sub[GMT_LEN256] = {""}, just;
+	char txt_e[GMT_LEN256] = {""}, txt_f[GMT_LEN256] = {""}, txt_g[GMT_LEN256] = {""}, key[GMT_LEN256] = {""}, sub[GMT_LEN256] = {""}, just;
 	char tmp[GMT_LEN256] = {""}, symbol[GMT_LEN256] = {""}, text[GMT_BUFSIZ] = {""}, image[GMT_BUFSIZ] = {""}, xx[GMT_LEN256] = {""};
 	char yy[GMT_LEN256] = {""}, size[GMT_LEN256] = {""}, angle[GMT_LEN256] = {""}, mapscale[GMT_LEN256] = {""};
 	char font[GMT_LEN256] = {""}, lspace[GMT_LEN256] = {""}, tw[GMT_LEN256] = {""}, jj[GMT_LEN256] = {""};
@@ -936,7 +950,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							column_number = 0;
 							break;
 
-						case 'Q':	/* Focal mechanism record [use GMT_psmeca]: Q dx1 size ([format] values | type) fill pen [dx2 text] */
+						case 'Q':	/* Focal mechanism record [use GMT_psmeca]: Q dx1 size ([format] values | type) fill[,efill] pen [dx2 text] */
 							if (sscanf (&line[2], "%*s %s", size) != 1) {
 								GMT_Report (API, GMT_MSG_ERROR, "Q record needs dx1 size ([format] values | type) fill pen [dx2 text]\n");
 								Return (GMT_RUNTIME_ERROR);
@@ -1458,16 +1472,17 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							drawn = true;
 							break;
 
-						case 'Q': {	/* Focal mechanism record [use GMT_psmeca]: Q dx1 size ([format] values | type) fill pen [dx2 text] */
+						case 'Q': {	/* Focal mechanism record [use GMT_psmeca]: Q dx1 size ([format] values | type) fill[,efill] pen [dx2 text] */
 							struct GMT_DATASET *Dq = NULL;
 							struct GMT_DATASEGMENT *Sq = NULL;
 							uint64_t dim_q[GMT_DIM_SIZE] = {1, 1, 1, 0}, col;
 							unsigned int n_val, n_extra;
 							char q_format = 'a';
 							double q_val[9];
-							if (pslegend_parse_meca (API, &line[2], txt_a, size, &q_format, q_val, txt_f, symbol, txt_b, text)) Return (GMT_RUNTIME_ERROR);
+							if (pslegend_parse_meca (API, &line[2], txt_a, size, &q_format, q_val, txt_f, txt_g, symbol, txt_b, text)) Return (GMT_RUNTIME_ERROR);
 							has_dx2 = (txt_b[0] != '\0');	has_label = (text[0] != '\0');
 							if ((API->error = gmt_get_rgbtxt_from_z (GMT, P, txt_f)) != 0) Return (GMT_RUNTIME_ERROR);	/* If given z=value then we look up colors */
+							if ((API->error = gmt_get_rgbtxt_from_z (GMT, P, txt_g)) != 0) Return (GMT_RUNTIME_ERROR);	/* Same for the extensional quadrants */
 							x = Ctrl->S.scale * gmt_M_to_inch (GMT, size);	/* Symbol diameter */
 							if (column_number%n_columns == 0) {	/* First column: start a new row, with the height found in the first pass */
 								cur_row_q = row_q[n_row_h];
@@ -1505,6 +1520,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_POINT, GMT_IN|GMT_IS_REFERENCE, Dq, string) != GMT_NOERROR) Return (API->error);
 							sprintf (buffer, "%s -R0/%g/0/%g -Jx1i -S%c%gi+m -N -O -K", string, GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], q_format, x);
 							if (strcmp (txt_f, "-")) {strcat (buffer, " -G"); strcat (buffer, txt_f);}
+							if (txt_g[0] && strcmp (txt_g, "-")) {strcat (buffer, " -E"); strcat (buffer, txt_g);}	/* Fill of the extensional quadrants [white] */
 							strcat (buffer, " -W"); strcat (buffer, (strcmp (symbol, "-")) ? symbol : gmt_putpen (GMT, &GMT->current.setting.map_default_pen));
 							strcat (buffer, " --GMT_HISTORY=readonly");
 							GMT_Report (API, GMT_MSG_DEBUG, "RUNNING: gmt psmeca %s\n", buffer);
