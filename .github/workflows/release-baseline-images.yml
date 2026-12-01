@@ -21,6 +21,8 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v7.0.1
+      with:
+        lfs: true
 
     - name: Setup data version control (DVC)
       uses: iterative/setup-dvc@v2
@@ -51,6 +53,8 @@ jobs:
         cp -r test/baseline/* baseline-images/test
         cp doc/examples/images/*.ps baseline-images/examples
         cp doc/scripts/images/*.ps baseline-images/scripts
+        # Baselines already migrated to Git LFS, with their paths in the repository
+        git lfs ls-files -n | xargs -r cp --parents -t baseline-images
         zip -r baseline-images baseline-images/ -x "*.dvc"
         shasum -a 256 baseline-images.zip
 

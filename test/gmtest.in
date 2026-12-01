@@ -167,8 +167,18 @@ for ps in *.ps ; do
       now=$(date "+%F %T")
       echo "$now ${script_dir}/${ps}: RMS Error = N/A Limit = $GRAPHICSMAGICK_RMS Failure = known" >> "@CMAKE_CURRENT_BINARY_DIR@/fail_count.txt"
   else
+    # Baselines migrated to Git LFS sit next to the script, the others are still in the DVC directory
+    ref="$src/${psref:-$ps}"
+    if git -C "$src" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+      git -C "$src" ls-files --error-unmatch "${psref:-$ps}" > /dev/null 2>&1 || ref="$baseline/${psref:-$ps}"
+    elif ! [ -f "$ref" ]; then
+      ref="$baseline/${psref:-$ps}"
+    fi
+    if head -c 40 "$ref" 2> /dev/null | grep -q "^version https://git-lfs"; then
+      echo "warning: ${ref} is a Git LFS pointer, run 'git lfs pull' to download the baseline." >&2
+    fi
     # syntax: gm compare [ options ... ] reference-image [ options ... ] compare-image [ options ... ]
-    rms=$("${GRAPHICSMAGICK}" compare -density 200 -maximum-error $GRAPHICSMAGICK_RMS -highlight-color magenta -highlight-style assign -metric rmse -file "${ps%.ps}_diff.png" "$ps" "$baseline/${psref:-$ps}") || pscmpfailed="yes"
+    rms=$("${GRAPHICSMAGICK}" compare -density 200 -maximum-error $GRAPHICSMAGICK_RMS -highlight-color magenta -highlight-style assign -metric rmse -file "${ps%.ps}_diff.png" "$ps" "$ref") || pscmpfailed="yes"
     rms=$(perl -ne 'print $1 if /Total: ([0-9.]+)/' <<< "$rms")
     if [ -z "$rms" ]; then
       rms="NA"

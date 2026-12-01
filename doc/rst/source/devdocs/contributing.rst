@@ -353,6 +353,13 @@ file in the directory, which is used to push/pull the files to/from remote stora
 files are stored as usual on GitHub, while the .PS files are stored separately on the ``dvc`` remote at
 https://dagshub.com/GenericMappingTools/gmt.
 
+.. note::
+  The baseline images are being migrated from ``dvc`` to `Git Large File Storage (LFS) <https://git-lfs.com>`_
+  (see `PR #9347 <https://github.com/GenericMappingTools/gmt/pull/9347>`_). Migrated images sit next to the script
+  that produces them (e.g., ``test/api/apimat.ps``) and are tracked by Git LFS, as set in ``.gitattributes``: run
+  ``git lfs install`` once, after which ``git pull`` downloads them and ``git add`` and ``git push`` handle new or
+  updated images. Images that are not migrated yet are still managed with ``dvc`` as described below.
+
 Setting up your local environment for dvc
 *****************************************
 

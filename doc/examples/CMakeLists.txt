@@ -26,7 +26,7 @@ if (SPHINX_FOUND)
 	endif (GIT_FOUND AND HAVE_GIT_VERSION)
 
 	# Convert figures to PNG
-	file (GLOB _examples RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} "${CMAKE_CURRENT_SOURCE_DIR}/images/*.ps")
+	gmt_find_baselines (_examples ":(glob)ex*/ex*.ps")
 	set (_examples_png)
 
 	if (GMT_DOCS_DEPEND_ON_GMT)

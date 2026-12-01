@@ -15,6 +15,7 @@ on:
       - 'ci/**'
       - 'doc/**'
       - '**/CMakeLists.txt'
+      - '.github/actions/**'
       - '.github/workflows/docs.yml'
   release:
     types:
@@ -102,6 +103,9 @@ jobs:
           dvc pull --remote origin --no-run-cache --force || dvc checkout --force
         env:
           DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
+
+      - name: Checkout the Git LFS objects (i.e., the baseline images migrated from DVC)
+        uses: ./.github/actions/checkout-lfs
 
       - name: Configure GMT
         run: bash ci/config-gmt.sh
