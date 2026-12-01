@@ -983,11 +983,13 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 	F.weights = Ctrl->Z.weights;
 	F.T = &(Ctrl->T.T);
 	if (!Ctrl->I.active && (!GMT->common.R.active[RSET] || GMT->common.R.wesn[YLO] == GMT->common.R.wesn[YHI])) automatic = true;
-	if (GMT->common.R.active[RSET]) {	/* Gave -R which initially defines the bins also */
+	if (GMT->common.R.active[RSET]) {	/* Gave -R which defines the plot region */
 		gmt_M_memcpy (F.wesn, GMT->common.R.wesn, 4, double);
-		Ctrl->T.T.min = F.wesn[XLO]; Ctrl->T.T.max = F.wesn[XHI];
+		if (Ctrl->T.T.set != 3) {	/* No -T<min>/<max>/<inc> so the x-range in -R also defines the bins */
+			Ctrl->T.T.min = F.wesn[XLO]; Ctrl->T.T.max = F.wesn[XHI];
+		}
 	}
-	if (Ctrl->T.T.set == 3) {	/* Gave a specific -Tmin/max/inc setting */
+	else if (Ctrl->T.T.set == 3) {	/* No -R but gave a specific -T<min>/<max>/<inc> so use that x-range for the plot region */
 		F.wesn[XLO] = Ctrl->T.T.min; F.wesn[XHI] = Ctrl->T.T.max;
 	}
 	n_cols = (F.weights) ? 2 : 1;
