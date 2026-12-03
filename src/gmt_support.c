@@ -1612,9 +1612,11 @@ void gmt_explain_cpt_input (struct GMTAPI_CTRL *API, char option) {
 
 int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, struct GMT_PALETTE *Pout) {
 		unsigned int n_labels = 0;
+		struct GMT_PALETTE_HIDDEN *PH = gmt_get_C_hidden (Pout);
 		Pout->categorical = GMT_CPT_CATEGORICAL_VAL;
 		if (label) {	/* Set the labels requested with +c */
 			char **Plabel = gmt_cat_cpt_strings (GMT, label, Pout->n_colors, &n_labels);
+			PH->alloc_mode_text[GMT_CPT_INDEX_LBL] = GMT_ALLOC_INTERNALLY;
 			for (unsigned int k = 0; k < n_labels; k++) {
 				if (Pout->data[k].label) gmt_M_str_free (Pout->data[k].label);
 				Pout->data[k].label = Plabel[k];	/* Now the job of the CPT to free these strings */
@@ -1628,6 +1630,7 @@ int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, s
 				ns = gmt_read_list (GMT, key, &keys);
 				if (ns < Pout->n_colors) {
 					GMT_Report (GMT->parent, GMT_MSG_ERROR, "The categorical keys file %s had %d entries but CPT has %d categories\n", key, ns, Pout->n_colors);
+					gmt_free_list (GMT, keys, ns);
 					return (GMT_RUNTIME_ERROR);
 				}
 				else if (ns > Pout->n_colors)
@@ -1635,6 +1638,7 @@ int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, s
 			}
 			else	/* Got comma-separated keys */
 				keys = gmt_cat_cpt_strings (GMT, key, Pout->n_colors, &ns);
+			PH->alloc_mode_text[GMT_CPT_INDEX_LBL] = PH->alloc_mode_text[GMT_CPT_INDEX_KEY] = GMT_ALLOC_INTERNALLY;
 			for (unsigned int k = 0; k < MIN (Pout->n_colors, ns); k++) {
 				if (Pout->data[k].key) gmt_M_str_free (Pout->data[k].key);
 				if (k < ns && keys[k]) {
@@ -1643,9 +1647,10 @@ int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, s
 						if (Pout->data[k].label) gmt_M_str_free (Pout->data[k].label);
 						Pout->data[k].label = strdup (keys[k]);
 					}
+					keys[k] = NULL;
 				}
 			}
-			gmt_M_free (GMT, keys);	/* But the master array can go */
+			gmt_free_list (GMT, keys, ns);
 			Pout->categorical = GMT_CPT_CATEGORICAL_KEY;
 		}
 		return (GMT_NOERROR);
