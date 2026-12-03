@@ -1611,20 +1611,20 @@ void gmt_explain_cpt_input (struct GMTAPI_CTRL *API, char option) {
 }
 
 int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, struct GMT_PALETTE *Pout) {
-		bool got_key_file = (key && !gmt_access (GMT, key, R_OK));	/* Want categorical labels read from file */
-		unsigned int ns = 0;
+		unsigned int n_labels = 0;
 		Pout->categorical = GMT_CPT_CATEGORICAL_VAL;
-		if (label || (key && !got_key_file)) {	/* Want auto-categorical labels appended to each CPT record */
-			char **Plabel = gmt_cat_cpt_strings (GMT, (label) ? label : key, Pout->n_colors, &ns);
-			for (unsigned int k = 0; k < MIN (Pout->n_colors, ns); k++) {
+		if (label) {	/* Set the labels requested with +c */
+			char **Plabel = gmt_cat_cpt_strings (GMT, label, Pout->n_colors, &n_labels);
+			for (unsigned int k = 0; k < n_labels; k++) {
 				if (Pout->data[k].label) gmt_M_str_free (Pout->data[k].label);
-				if (Plabel[k]) Pout->data[k].label = Plabel[k];	/* Now the job of the CPT to free these strings */
+				Pout->data[k].label = Plabel[k];	/* Now the job of the CPT to free these strings */
 			}
 			gmt_M_free (GMT, Plabel);	/* But the master array can go */
 		}
-		if (key) {	/* Want categorical labels */
+		if (key) {	/* Set the categorical keys */
+			unsigned int ns = 0;
 			char **keys = NULL;
-			if (got_key_file) {	/* Got a file with category keys */
+			if (!gmt_access (GMT, key, R_OK)) {	/* Got a file with category keys */
 				ns = gmt_read_list (GMT, key, &keys);
 				if (ns < Pout->n_colors) {
 					GMT_Report (GMT->parent, GMT_MSG_ERROR, "The categorical keys file %s had %d entries but CPT has %d categories\n", key, ns, Pout->n_colors);
@@ -1639,8 +1639,10 @@ int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, s
 				if (Pout->data[k].key) gmt_M_str_free (Pout->data[k].key);
 				if (k < ns && keys[k]) {
 					Pout->data[k].key = keys[k];	/* Now the job of the CPT to free these strings */
-					if (Pout->data[k].label) gmt_M_str_free (Pout->data[k].label);
-					Pout->data[k].label = strdup (keys[k]);
+					if (k >= n_labels) {	/* Use the key as the default label. An explicit label may be empty. */
+						if (Pout->data[k].label) gmt_M_str_free (Pout->data[k].label);
+						Pout->data[k].label = strdup (keys[k]);
+					}
 				}
 			}
 			gmt_M_free (GMT, keys);	/* But the master array can go */
