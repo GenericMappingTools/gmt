@@ -2143,8 +2143,7 @@ int gmt_nc_write_cube (struct GMT_CTRL *GMT, struct GMT_CUBE *C, double wesn[], 
 		bool do_round = true; /* if we need to round to integral */
 		unsigned int width, height;
 		unsigned int dim[3], origin[2]; /* dimension and origin {y,x} of subset to write to netcdf */
-		size_t n, nm;
-		size_t width_t, height_t;
+		uint64_t n;
 		double level_min, level_max;      /* minmax of level variable */
 		gmt_grdfloat *pgrid = NULL;
 		struct GMT_GRID_HEADER *header = C->header;
@@ -2181,23 +2180,21 @@ int gmt_nc_write_cube (struct GMT_CTRL *GMT, struct GMT_CUBE *C, double wesn[], 
 
 		/* Get stats */
 		adj_nan_value = !isnan (header->nan_value);
-		width_t  = (size_t)width;
-		height_t = (size_t)height;
-		nm = width_t * height_t;
 		for (k = k0; k <= k1; k++) {	/* For all selected output levels */
+			unsigned int row, col;
 			pgrid = &C->data[here];
-			/* Update stats and set NaN-values */
-			n = 0;
-			while (n < nm) {
-				if (adj_nan_value && isnan (pgrid[n]))
-					pgrid[n] = header->nan_value;
-				else if (!isnan (pgrid[n])) {
-					if (do_round)
-						pgrid[n] = rintf (pgrid[n]); /* round to int */
-					level_min = MIN (level_min, pgrid[n]);
-					level_max = MAX (level_max, pgrid[n]);
+			/* Update stats and set NaN-values, visiting only the nodes inside the pad */
+			for (row = 0; row < height; row++) {
+				for (col = 0, n = gmt_M_ijp (header, row, 0); col < width; col++, n++) {
+					if (adj_nan_value && isnan (pgrid[n]))
+						pgrid[n] = header->nan_value;
+					else if (!isnan (pgrid[n])) {
+						if (do_round)
+							pgrid[n] = rintf (pgrid[n]); /* round to int */
+						level_min = MIN (level_min, pgrid[n]);
+						level_max = MAX (level_max, pgrid[n]);
+					}
 				}
-				n++;
 			}
 			here += C->header->size;
 		}
