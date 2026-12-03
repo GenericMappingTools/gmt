@@ -1,4 +1,3 @@
-/genper
 /pslegend
 /grdcontour
 /grdfilter
@@ -20,9 +19,6 @@
 /grdpaste
 /grdmath
 /grdcut
-/gmtspatial
-/gmtmex
-/grd2cpt
 /grdfill
 /grdimage
 /grdinterpolate
@@ -71,22 +67,6 @@
 /grdgdal
 /grdfft
 /grdedit
-/grdclip
-/grdblend
-/grd2xyz
-/gmtvector
-/gmtsplit
-/gmtsimplify
-/gmtselect
-/gmtregress
-/gmtmath
-/gmtlogo
-/gmtconvert
-/gmtconnect
-/gmtbinstats
-/geodesy
-/fitcircle
-/filter1d
 /windbarbs
 /postscriptlight
 /*/
