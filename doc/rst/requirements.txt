@@ -5,7 +5,7 @@
 #   pip install -r doc/rst/requirements.txt
 #
 sphinx_rtd_theme==2.0.0
-myst-parser==4.0.1
+myst-parser==5.2.0
 sphinx-copybutton==0.5.2
 sphinx-design==0.8.0
 sphinx-jinja==2.0.2
