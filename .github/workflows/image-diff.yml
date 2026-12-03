@@ -114,6 +114,8 @@ jobs:
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       run: |
         {
+          # Marker to find this comment again; the dvc-diff workflow comments as the same bot
+          echo "<!-- image-diff -->"
           echo -e "## Summary of changed images\n"
           echo "| Status | Path |"
           echo "|---|---|"
@@ -141,4 +143,12 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
-      run: gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file report.md --edit-last --create-if-none
+      run: |
+        set -o pipefail
+        comment_id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate \
+          --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- image-diff -->"))) | .id' | tail -n 1)
+        if [ -n "$comment_id" ]; then
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" -F body=@report.md > /dev/null
+        else
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file report.md
+        fi
