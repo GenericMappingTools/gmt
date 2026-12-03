@@ -111,6 +111,7 @@ if (GIT_FOUND AND HAVE_GIT_VERSION)
 			${GMT_RELEASE_PREFIX}/.dvc
 			${GMT_RELEASE_PREFIX}/.dvcignore
 			${GMT_RELEASE_PREFIX}/.git
+			${GMT_RELEASE_PREFIX}/.gitattributes
 			${GMT_RELEASE_PREFIX}/.github
 			${GMT_RELEASE_PREFIX}/.gitignore
 			${GMT_RELEASE_PREFIX}/admin

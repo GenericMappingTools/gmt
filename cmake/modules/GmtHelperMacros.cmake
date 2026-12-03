@@ -153,3 +153,34 @@ macro (INSTALL_MODULE_SYMLINK)
 		endforeach (_gmtmodule)
 	endif (WIN32 AND GMT_INSTALL_MODULE_LINKS)
 endmacro (INSTALL_MODULE_SYMLINK)
+
+# GMT_FIND_BASELINES (_RESULT _LFS_PATHSPEC)
+# Return the PS baselines relative to the current source directory: those tracked
+# by git (Git LFS) that match _LFS_PATHSPEC, plus those in images/ (DVC) with a
+# file name not already found.
+function (GMT_FIND_BASELINES _RESULT _LFS_PATHSPEC)
+	set (_list)
+	set (_names)
+	if (GIT_FOUND)
+		execute_process (COMMAND ${GIT_EXECUTABLE} ls-files -- ${_LFS_PATHSPEC}
+			WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+			OUTPUT_VARIABLE _tracked
+			OUTPUT_STRIP_TRAILING_WHITESPACE
+			ERROR_QUIET)
+		if (_tracked)
+			string (REPLACE "\n" ";" _list "${_tracked}")
+		endif (_tracked)
+	endif (GIT_FOUND)
+	foreach (_ps ${_list})
+		get_filename_component (_fig ${_ps} NAME)
+		list (APPEND _names ${_fig})
+	endforeach (_ps)
+	file (GLOB _dvc RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} "${CMAKE_CURRENT_SOURCE_DIR}/images/*.ps")
+	foreach (_ps ${_dvc})
+		get_filename_component (_fig ${_ps} NAME)
+		if (NOT _fig IN_LIST _names)
+			list (APPEND _list ${_ps})
+		endif (NOT _fig IN_LIST _names)
+	endforeach (_ps)
+	set (${_RESULT} ${_list} PARENT_SCOPE)
+endfunction (GMT_FIND_BASELINES)

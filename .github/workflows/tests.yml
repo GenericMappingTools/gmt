@@ -39,6 +39,7 @@ jobs:
               - 'test/**'
               - 'doc/examples/**'
               - 'doc/scripts/**'
+              - '.github/actions/**'
               - '.github/workflows/tests.yml'
 
   test:
@@ -144,6 +145,9 @@ jobs:
           dvc pull --remote origin --no-run-cache --force || dvc checkout --force
         env:
           DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
+
+      - name: Checkout the Git LFS objects (i.e., the baseline images migrated from DVC)
+        uses: ./.github/actions/checkout-lfs
 
       - name: Install GMT
         run: |
