@@ -1,5 +1,4 @@
 /pslegend
-/modern
 /pshistogram
 /sample1d
 /subplot
@@ -8,8 +7,6 @@
 /psxy
 /pscoast
 /psbasemap
-/mapproject
-/potential
 /pssolar
 /x2sys
 /triangulate
@@ -34,13 +31,5 @@
 /psevents
 /pscontour
 /psclip
-/project
-/ogr
-/nearneighbor
-/movie
-/mgd77
-/makecpt
-/latex
 /windbarbs
-/postscriptlight
 /*/
