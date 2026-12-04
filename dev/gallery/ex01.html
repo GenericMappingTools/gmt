@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>(1) Contour maps &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -171,7 +165,7 @@ the continents in light brown in the background. This is how it is done:</p>
 <span class="c1"># GMT modules:	subplot, grdcontour, coast</span>
 <span class="c1">#</span>
 gmt<span class="w"> </span>begin<span class="w"> </span>ex01
-<span class="w">	</span>gmt<span class="w"> </span>subplot<span class="w"> </span>begin<span class="w"> </span>2x1<span class="w"> </span>-A<span class="w"> </span>-M0.5c<span class="w"> </span>-Blrtb<span class="w"> </span>-Bafg<span class="w"> </span>-T<span class="s2">&quot;Low Order Geoid&quot;</span><span class="w"> </span>-Fs16c/0<span class="w"> </span>-Rg<span class="w"> </span>-JH16c
+<span class="w">	</span>gmt<span class="w"> </span>subplot<span class="w"> </span>begin<span class="w"> </span>2x1<span class="w"> </span>-A<span class="w"> </span>-M0.5c<span class="w"> </span>-Blrtb<span class="w"> </span>-Bafg<span class="w"> </span>-T<span class="s2">"Low Order Geoid"</span><span class="w"> </span>-Fs16c/0<span class="w"> </span>-Rg<span class="w"> </span>-JH16c
 <span class="w">		</span>gmt<span class="w"> </span>coast<span class="w"> </span>-JH180/?<span class="w"> </span>-Glightbrown<span class="w"> </span>-Slightblue<span class="w"> </span>-c0,0
 <span class="w">		</span>gmt<span class="w"> </span>grdcontour<span class="w"> </span>@osu91a1f_16.nc<span class="w"> </span>-C10<span class="w"> </span>-A50+f7p<span class="w"> </span>-Gd10c<span class="w"> </span>-Ln<span class="w"> </span>-Wcthinnest,-<span class="w"> </span>-Wathin,-<span class="w"> </span>-T+d8p/2p+l
 <span class="w">		</span>gmt<span class="w"> </span>grdcontour<span class="w"> </span>@osu91a1f_16.nc<span class="w"> </span>-C10<span class="w"> </span>-A50+f7p<span class="w"> </span>-Gd10c<span class="w"> </span>-LP<span class="w"> </span>-T+d8p/2p+l
@@ -197,7 +191,8 @@ on the innermost, closed contours. For the upper panel we also added -
 and + to the local lows and highs. The labeling of the two plots with a)
 and b) is automatically done by <a class="reference internal" href="../subplot.html"><span class="doc">subplot</span></a>. You can find this illustration as</p>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/ex01.png"><img alt="../_images/ex01.png" src="../_images/ex01.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/ex01.png"><img alt="../_images/ex01.png" src="../_images/ex01.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Contour maps of gridded data.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
 </figcaption>
@@ -216,7 +211,7 @@ and b) is automatically done by <a class="reference internal" href="../subplot.h
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 04, 2026.
       </span></p>
   </div>
 

@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>(31) Using non-default fonts in PostScript &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -184,11 +178,11 @@ and names of the cities are used, with awk providing help in data preparation.</
 gmt<span class="w"> </span>begin<span class="w"> </span>ex31
 <span class="w">	</span><span class="c1"># Set FONTPATH used in image conversion</span>
 <span class="w">	</span><span class="c1"># $(dirname 0) is the path to the current bash script</span>
-<span class="w">	</span>gmt<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nv">PS_CONVERT</span><span class="o">=</span><span class="s2">&quot;C-sFONTPATH=</span><span class="k">$(</span>dirname<span class="w"> </span><span class="nv">$0</span><span class="k">)</span><span class="s2">/fonts&quot;</span>
+<span class="w">	</span>gmt<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nv">PS_CONVERT</span><span class="o">=</span><span class="s2">"C-sFONTPATH=</span><span class="k">$(</span>dirname<span class="w"> </span><span class="nv">$0</span><span class="k">)</span><span class="s2">/fonts"</span>
 
 <span class="w">	</span><span class="c1"># create file PSL_custom_fonts.txt in current working directory</span>
 <span class="w">	</span><span class="c1"># and add PostScript font names of Linux Biolinum and Libertine</span>
-<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">&#39;{print $1, 0.700, 0}&#39;</span><span class="w"> </span><span class="s">&lt;&lt;- EOF &gt; PSL_custom_fonts.txt</span>
+<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">'{print $1, 0.700, 0}'</span><span class="w"> </span><span class="s">&lt;&lt;- EOF &gt; PSL_custom_fonts.txt</span>
 <span class="s">	LinBiolinumO</span>
 <span class="s">	LinBiolinumOI</span>
 <span class="s">	LinBiolinumOB</span>
@@ -202,16 +196,16 @@ gmt<span class="w"> </span>begin<span class="w"> </span>ex31
 <span class="w">		</span>FONT<span class="w"> </span>LinBiolinumO<span class="w"> </span>FONT_TITLE<span class="w"> </span>24p,LinLibertineOB<span class="w"> </span>MAP_ANNOT_OBLIQUE<span class="w"> </span>lon_horizontal,lat_parallel,tick_extend
 
 <span class="w">	</span><span class="c1"># map of countries</span>
-<span class="w">	</span>gmt<span class="w"> </span>coast<span class="w"> </span>-R-7/31/64/66+r<span class="w"> </span>-JL15/50/40/60/16c<span class="w"> </span>-Bx10g10<span class="w"> </span>-By5g5<span class="w"> </span>-B+t<span class="s2">&quot;Europe\072 Countries and Capital Cities&quot;</span><span class="w"> </span>-A250<span class="w"> </span><span class="se">\</span>
+<span class="w">	</span>gmt<span class="w"> </span>coast<span class="w"> </span>-R-7/31/64/66+r<span class="w"> </span>-JL15/50/40/60/16c<span class="w"> </span>-Bx10g10<span class="w"> </span>-By5g5<span class="w"> </span>-B+t<span class="s2">"Europe\072 Countries and Capital Cities"</span><span class="w"> </span>-A250<span class="w"> </span><span class="se">\</span>
 <span class="w">		</span>-Slightblue<span class="w"> </span>-Glightgreen<span class="w"> </span>-W0.25p<span class="w"> </span>-N1/1p,white
 <span class="w">	</span><span class="c1"># mark capitals</span>
 <span class="w">	</span>gmt<span class="w"> </span>plot<span class="w"> </span>@europe-capitals-ru.csv<span class="w"> </span>-i0,1<span class="w"> </span>-Sc0.15c<span class="w"> </span>-G196/80/80
 <span class="w">	</span><span class="c1"># small EU cities</span>
-<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">&#39;BEGIN {FS=&quot;,&quot;} $4 !=&quot;&quot; &amp;&amp; $4 &lt;= 1000000 {print $1, $2}&#39;</span><span class="w"> </span><span class="nv">$capitals</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>plot<span class="w"> </span>-Sc0.15c<span class="w"> </span>-W0.25p
+<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">'BEGIN {FS=","} $4 !="" &amp;&amp; $4 &lt;= 1000000 {print $1, $2}'</span><span class="w"> </span><span class="nv">$capitals</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>plot<span class="w"> </span>-Sc0.15c<span class="w"> </span>-W0.25p
 <span class="w">	</span><span class="c1"># big EU cities</span>
-<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">&#39;BEGIN {FS=&quot;,&quot;} $4 &gt; 1000000 {print $1, $2}&#39;</span><span class="w"> </span><span class="nv">$capitals</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>plot<span class="w"> </span>-Sc0.15c<span class="w"> </span>-W1.25p
+<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">'BEGIN {FS=","} $4 &gt; 1000000 {print $1, $2}'</span><span class="w"> </span><span class="nv">$capitals</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>plot<span class="w"> </span>-Sc0.15c<span class="w"> </span>-W1.25p
 <span class="w">	</span><span class="c1"># label big EU cities</span>
-<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">&#39;BEGIN {FS=&quot;,&quot;} $4 &gt; 1000000 {print $1, $2, $3}&#39;</span><span class="w"> </span><span class="nv">$capitals</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-F+f7p,LinBiolinumOI+jBL<span class="w"> </span>-Dj0.1c<span class="w"> </span>-Gwhite<span class="w"> </span>-C5%+tO<span class="w"> </span>-Qu
+<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">'BEGIN {FS=","} $4 &gt; 1000000 {print $1, $2, $3}'</span><span class="w"> </span><span class="nv">$capitals</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-F+f7p,LinBiolinumOI+jBL<span class="w"> </span>-Dj0.1c<span class="w"> </span>-Gwhite<span class="w"> </span>-C5%+tO<span class="w"> </span>-Qu
 
 <span class="w">	</span><span class="c1"># construct legend</span>
 <span class="w">	</span>cat<span class="w"> </span><span class="s">&lt;&lt;- EOF &gt; legend.txt</span>
@@ -228,8 +222,8 @@ gmt<span class="w"> </span>begin<span class="w"> </span>ex31
 <span class="s">	EOF</span>
 
 <span class="w">	</span><span class="c1"># append city names and population to legend</span>
-<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">&#39;BEGIN {FS=&quot;,&quot;; f=&quot;L 8p,LinBiolinumO L&quot;}</span>
-<span class="s1">	  $4 &gt; 1000000 {printf &quot;%s %s:\n%s %.2f\n&quot;, f, $3, f, $4/1e6}&#39;</span><span class="w"> </span><span class="nv">$capitals</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>legend.txt
+<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">'BEGIN {FS=","; f="L 8p,LinBiolinumO L"}</span>
+<span class="s1">	  $4 &gt; 1000000 {printf "%s %s:\n%s %.2f\n", f, $3, f, $4/1e6}'</span><span class="w"> </span><span class="nv">$capitals</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>legend.txt
 
 <span class="w">	</span><span class="c1"># reduce annotation font size for legend</span>
 <span class="w">	</span>gmt<span class="w"> </span><span class="nb">set</span><span class="w"> </span>FONT_ANNOT_PRIMARY<span class="w"> </span>8p
@@ -243,7 +237,8 @@ rm<span class="w"> </span>-f<span class="w"> </span>PSL_custom_fonts.txt
 </pre></div>
 </div>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/ex31.png"><img alt="../_images/ex31.png" src="../_images/ex31.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/ex31.png"><img alt="../_images/ex31.png" src="../_images/ex31.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Using non-default fonts in PostScript.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
 </figcaption>
@@ -262,7 +257,7 @@ rm<span class="w"> </span>-f<span class="w"> </span>PSL_custom_fonts.txt
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 04, 2026.
       </span></p>
   </div>
 

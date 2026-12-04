@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="./">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>gmt2kml &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="_static/jquery.js"></script>
     <script src="_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="_static/jquery.js?v=5d32c60e"></script>
-        <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="_static/documentation_options.js?v=2adddf63"></script>
-        <script src="_static/doctools.js?v=9a2dae69"></script>
-        <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="_static/togglebutton.js?v=b8b12719"></script>
-        <script src="_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=2adddf63"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -60,9 +57,6 @@
           <a href="index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -471,7 +465,7 @@ red circle symbols, try</p>
 <p>To convert a multisegment file with lines (<em>lon, lat</em>) separated by
 segment headers that contain a <strong>-L</strong>labelstring with the feature
 name, selecting a thick white pen, and title the document, try</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>2kml<span class="w"> </span>mylines.txt<span class="w"> </span>-Wthick,white<span class="w"> </span>-Fl<span class="w"> </span>-T<span class="s2">&quot;Lines from here to there&quot;</span><span class="w"> </span>&gt;<span class="w"> </span>mylines.kml
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>2kml<span class="w"> </span>mylines.txt<span class="w"> </span>-Wthick,white<span class="w"> </span>-Fl<span class="w"> </span>-T<span class="s2">"Lines from here to there"</span><span class="w"> </span>&gt;<span class="w"> </span>mylines.kml
 </pre></div>
 </div>
 <p>To convert a multisegment file with polygons (<em>lon, lat</em>) separated by
@@ -479,13 +473,13 @@ segment headers that contain a <strong>-L</strong>labelstring with the feature
 name, selecting a thick black pen and semi-transparent yellow fill,
 giving a title to the document, and prescribing a particular region
 limit, try</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>2kml<span class="w"> </span>mypolygons.txt<span class="w"> </span>-Gyellow@50+f<span class="w"> </span>-Fp<span class="w"> </span>-T<span class="s2">&quot;My polygons&quot;</span><span class="w"> </span>-R30/90/-20/40<span class="w"> </span>&gt;<span class="w"> </span>mypolygons.kml
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>2kml<span class="w"> </span>mypolygons.txt<span class="w"> </span>-Gyellow@50+f<span class="w"> </span>-Fp<span class="w"> </span>-T<span class="s2">"My polygons"</span><span class="w"> </span>-R30/90/-20/40<span class="w"> </span>&gt;<span class="w"> </span>mypolygons.kml
 </pre></div>
 </div>
 <p>To convert a file with point locations (<em>lon, lat, time</em>) into a KML file
 with green circle symbols that will go active at the specified time and
 stay active going forward, try</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>awk<span class="w"> </span><span class="s1">&#39;{print $1, $2, $3, &quot;NaN&quot;}&#39;</span><span class="w"> </span>mypoints.txt<span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>2kml<span class="w"> </span>-Ggreen+f<span class="w"> </span>-Ft<span class="w"> </span>&gt;<span class="w"> </span>mytimepoints.kml
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>awk<span class="w"> </span><span class="s1">'{print $1, $2, $3, "NaN"}'</span><span class="w"> </span>mypoints.txt<span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>2kml<span class="w"> </span>-Ggreen+f<span class="w"> </span>-Ft<span class="w"> </span>&gt;<span class="w"> </span>mytimepoints.kml
 </pre></div>
 </div>
 <p>To extract contours and labels every 10 units from the grid temp.nc and
@@ -604,7 +598,7 @@ description tags, respectively, for the current feature.</p>
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 04, 2026.
       </span></p>
   </div>
 

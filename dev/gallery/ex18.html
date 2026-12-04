@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>(18) Volumes and Spatial Selections &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -184,13 +178,13 @@ gmt<span class="w"> </span>begin<span class="w"> </span>ex18
 <span class="w">	</span><span class="c1"># Use spherical gmt projection since SS data define on sphere</span>
 <span class="w">	</span>gmt<span class="w"> </span><span class="nb">set</span><span class="w"> </span>PROJ_ELLIPSOID<span class="w"> </span>Sphere<span class="w"> </span>FORMAT_FLOAT_OUT<span class="w"> </span>%g
 <span class="w">	</span><span class="c1"># Define location of Pratt seamount and the 400 km diameter</span>
-<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;-142.65 56.25 400&quot;</span><span class="w"> </span>&gt;<span class="w"> </span>pratt.txt
+<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"-142.65 56.25 400"</span><span class="w"> </span>&gt;<span class="w"> </span>pratt.txt
 <span class="w">	</span>gmt<span class="w"> </span>subplot<span class="w"> </span>begin<span class="w"> </span>2x1<span class="w"> </span>-A+JTL+o0.5c<span class="w"> </span>-Fs15c/9c<span class="w"> </span>-M0.5c/1c<span class="w"> </span>-R@AK_gulf_grav.nc<span class="w"> </span>-JM14c<span class="w"> </span>-B<span class="w"> </span>-BWSne
 <span class="w">		</span>gmt<span class="w"> </span>subplot<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="m">0</span>,0
 <span class="w">		</span>gmt<span class="w"> </span>makecpt<span class="w"> </span>-Crainbow<span class="w"> </span>-T-60/60
 <span class="w">		</span>gmt<span class="w"> </span>grdimage<span class="w"> </span>@AK_gulf_grav.nc<span class="w"> </span>-I+d
 <span class="w">		</span>gmt<span class="w"> </span>coast<span class="w"> </span>-Di<span class="w"> </span>-Ggray<span class="w"> </span>-Wthinnest
-<span class="w">		</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-DJCB+o0/1c<span class="w"> </span>-Bxaf<span class="w"> </span>-By+l<span class="s2">&quot;mGal&quot;</span>
+<span class="w">		</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-DJCB+o0/1c<span class="w"> </span>-Bxaf<span class="w"> </span>-By+l<span class="s2">"mGal"</span>
 <span class="w">		</span>gmt<span class="w"> </span>text<span class="w"> </span>pratt.txt<span class="w"> </span>-D8p<span class="w"> </span>-F+f12p,Helvetica-Bold+jLB+tPratt
 <span class="w">		</span>gmt<span class="w"> </span>plot<span class="w"> </span>pratt.txt<span class="w"> </span>-SE-<span class="w"> </span>-Wthinnest
 <span class="w">		</span><span class="c1"># Then draw 10 mGal contours and overlay 50 mGal contour in green</span>
@@ -230,7 +224,8 @@ rm<span class="w"> </span>-f<span class="w"> </span>sm_*.txt<span class="w"> </s
 </pre></div>
 </div>
 <figure class="align-center" id="id3">
-<a class="reference internal image-reference" href="../_images/ex18.png"><img alt="../_images/ex18.png" src="../_images/ex18.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/ex18.png"><img alt="../_images/ex18.png" src="../_images/ex18.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Volumes and geo-spatial selections.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
 </figcaption>
@@ -258,7 +253,7 @@ rm<span class="w"> </span>-f<span class="w"> </span>sm_*.txt<span class="w"> </s
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 04, 2026.
       </span></p>
   </div>
 

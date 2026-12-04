@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="./">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>psevents &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="_static/style.css?v=32d919f4" />
 
   
@@ -18,25 +20,20 @@
     <script src="_static/jquery.js"></script>
     <script src="_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="_static/jquery.js?v=5d32c60e"></script>
-        <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="_static/documentation_options.js?v=2adddf63"></script>
-        <script src="_static/doctools.js?v=9a2dae69"></script>
-        <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="_static/togglebutton.js?v=b8b12719"></script>
-        <script src="_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=2adddf63"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -61,9 +58,6 @@
           <a href="index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -562,7 +556,8 @@ the symbol: Its size, color intensity, transparency, and color (via CPT look-up)
 can think of these four attributes as functions of time.  For some option settings, the
 figure below illustrates how the symbol size may vary through the timespan of the movie.</p>
 <figure class="align-center" id="id2">
-<a class="reference internal image-reference" href="_images/psevents_size.png"><img alt="_images/psevents_size.png" src="_images/psevents_size.png" style="width: 400px;" /></a>
+<a class="reference internal image-reference" href="_images/psevents_size.png"><img alt="_images/psevents_size.png" src="_images/psevents_size.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Implied evolution of one symbol’s size-variation as a function of time
 given the time-knots from <strong>-Es</strong> and the magnifications from <strong>-Ms</strong>.
@@ -575,7 +570,8 @@ size during the fade and coda phases.</span><a class="headerlink" href="#id2" ti
 temporarily; this can be done via the <strong>-Mi</strong> option and figure below
 illustrates how intensity may vary accordingly.</p>
 <figure class="align-center" id="id3">
-<a class="reference internal image-reference" href="_images/psevents_intensity.png"><img alt="_images/psevents_intensity.png" src="_images/psevents_intensity.png" style="width: 400px;" /></a>
+<a class="reference internal image-reference" href="_images/psevents_intensity.png"><img alt="_images/psevents_intensity.png" src="_images/psevents_intensity.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Implied evolution of one symbol’s color intensity as a function of time
 given the time-knots from <strong>-Es</strong> and the intensities from <strong>-Mi</strong>.  Here we
@@ -588,7 +584,8 @@ simply fade them to a constant but still visible transparency; this future stage
 is referred to as the coda and levels can be specified via the <strong>-Mt</strong> option.
 Figure below illustrates how transparency may vary through time.</p>
 <figure class="align-center" id="id4">
-<a class="reference internal image-reference" href="_images/psevents_transparency.png"><img alt="_images/psevents_transparency.png" src="_images/psevents_transparency.png" style="width: 400px;" /></a>
+<a class="reference internal image-reference" href="_images/psevents_transparency.png"><img alt="_images/psevents_transparency.png" src="_images/psevents_transparency.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Here we show how a symbol may go from being invisible to reaching full opaqueness
 at the event begin time, finally fading to a near-invisible stage after reaching
@@ -604,7 +601,8 @@ cases the data set will have a zero z-value and hence the CPT will be set up for
 0-1 range (but note that the coda <em>val2</em> value may be negative so compose your CPT
 accordingly if using coda). Figure below illustrates how <em>dz</em> may vary through time.</p>
 <figure class="align-center" id="id5">
-<a class="reference internal image-reference" href="_images/psevents_dz.png"><img alt="_images/psevents_dz.png" src="_images/psevents_dz.png" style="width: 400px;" /></a>
+<a class="reference internal image-reference" href="_images/psevents_dz.png"><img alt="_images/psevents_dz.png" src="_images/psevents_dz.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Here we show how a symbol may go from a constant color to changing colors
 at the event begin time, finally fading to a different-colored stage after reaching
@@ -622,7 +620,8 @@ label is thus dictated by an initial (and optional) rise time (during which the 
 becomes fully visible), a normal period (where it remains visible), followed by the optional
 fade period (where the text fades out).  The figure below illustrate the setup:</p>
 <figure class="align-center" id="id6">
-<a class="reference internal image-reference" href="_images/psevents_labels.png"><img alt="_images/psevents_labels.png" src="_images/psevents_labels.png" style="width: 400px;" /></a>
+<a class="reference internal image-reference" href="_images/psevents_labels.png"><img alt="_images/psevents_labels.png" src="_images/psevents_labels.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Here we show how a label may go from being invisible to reaching full opaqueness
 at the event begin time, staying visible for the given duration, and then finally
@@ -684,7 +683,7 @@ large (&gt;5) magnitude earthquakes that year, using a 2-day rise time during
 which we boost symbol size by a factor of 5 and wash out the color, followed
 by a decay over 6 days and then a final shrinking to half size and darken the
 color, we may try:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>convert<span class="w"> </span><span class="s2">&quot;https://earthquake.usgs.gov/fdsnws/event/1/query.csv?starttime=2018-01-01%2000:00:00&amp;endtime=2018-12-31%2000:00:00&amp;minmagnitude=5&amp;orderby=time-asc&quot;</span><span class="w"> </span><span class="se">\</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>convert<span class="w"> </span><span class="s2">"https://earthquake.usgs.gov/fdsnws/event/1/query.csv?starttime=2018-01-01%2000:00:00&amp;endtime=2018-12-31%2000:00:00&amp;minmagnitude=5&amp;orderby=time-asc"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-i2,1,3,4+s50,0<span class="w"> </span>-hi1<span class="w"> </span>&gt;<span class="w"> </span>q.txt
 gmt<span class="w"> </span>makecpt<span class="w"> </span>-Cred,green,blue<span class="w"> </span>-T0,70,300,10000<span class="w"> </span>&gt;<span class="w"> </span>q.cpt
 gmt<span class="w"> </span>psevents<span class="w"> </span>-Rg<span class="w"> </span>-JG200/5/6i<span class="w"> </span>-Baf<span class="w"> </span>q.txt<span class="w"> </span>-SE-<span class="w"> </span>-Cq.cpt<span class="w"> </span>--TIME_UNIT<span class="o">=</span>d<span class="w"> </span>-T2018-05-01T<span class="w"> </span>-Es+r2+d6<span class="w"> </span>-Ms5+c0.5<span class="w"> </span>-Mi1+c-0.6<span class="w"> </span>-Mt+c0<span class="w"> </span>-P<span class="w"> </span>&gt;<span class="w"> </span>tlayer.ps
@@ -719,7 +718,7 @@ or you specify <strong>-Ar</strong>200<strong>i</strong>.</p>
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 04, 2026.
       </span></p>
   </div>
 

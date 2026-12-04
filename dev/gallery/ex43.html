@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>(43) Robust regression and outlier detection &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -180,11 +174,11 @@ gmt<span class="w"> </span>begin<span class="w"> </span>ex43
 <span class="w">	</span>gmt<span class="w"> </span>regress<span class="w"> </span>-Ey<span class="w"> </span>-Nw<span class="w"> </span>-i0:1+l<span class="w"> </span><span class="nv">$file</span><span class="w"> </span>&gt;<span class="w"> </span>model.txt
 <span class="w">	</span>gmt<span class="w"> </span>regress<span class="w"> </span>-Ey<span class="w"> </span>-Nw<span class="w"> </span>-i0:1+l<span class="w"> </span><span class="nv">$file</span><span class="w"> </span>-Fxmc<span class="w"> </span>-T-2/6/0.1<span class="w"> </span>-C99<span class="w"> </span>&gt;<span class="w"> </span>rls_line.txt
 <span class="w">	</span>gmt<span class="w"> </span>regress<span class="w"> </span>-Ey<span class="w"> </span>-N2<span class="w"> </span>-i0:1+l<span class="w"> </span><span class="nv">$file</span><span class="w"> </span>-Fxm<span class="w"> </span>-T-2/6/2+n<span class="w"> </span>&gt;<span class="w"> </span>ls_line.txt
-<span class="w">	</span>grep<span class="w"> </span>-v<span class="w"> </span><span class="s1">&#39;^&gt;&#39;</span><span class="w"> </span>model.txt<span class="w"> </span>&gt;<span class="w"> </span>A.txt
-<span class="w">	</span>grep<span class="w"> </span>-v<span class="w"> </span><span class="s1">&#39;^#&#39;</span><span class="w"> </span><span class="nv">$file</span><span class="w"> </span>&gt;<span class="w"> </span>B.txt
-<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">&#39;{if ($7 == 0) printf &quot;%dp\n&quot;, NR}&#39;</span><span class="w"> </span>A.txt<span class="w"> </span>&gt;<span class="w"> </span>sed.txt
+<span class="w">	</span>grep<span class="w"> </span>-v<span class="w"> </span><span class="s1">'^&gt;'</span><span class="w"> </span>model.txt<span class="w"> </span>&gt;<span class="w"> </span>A.txt
+<span class="w">	</span>grep<span class="w"> </span>-v<span class="w"> </span><span class="s1">'^#'</span><span class="w"> </span><span class="nv">$file</span><span class="w"> </span>&gt;<span class="w"> </span>B.txt
+<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">'{if ($7 == 0) printf "%dp\n", NR}'</span><span class="w"> </span>A.txt<span class="w"> </span>&gt;<span class="w"> </span>sed.txt
 <span class="w">	</span>gmt<span class="w"> </span>makecpt<span class="w"> </span>-Clightred,green<span class="w"> </span>-T0/2/1<span class="w"> </span>-F+c<span class="w"> </span>-N
-<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R0.01/1e6/0.1/1e5<span class="w"> </span>-JX15cl<span class="w"> </span>-Ba1pf3<span class="w"> </span>-Bx+l<span class="s2">&quot;Log@-10@- body weight (kg)&quot;</span><span class="w"> </span>-By+l<span class="s2">&quot;Log@-10@- brain weight (g)&quot;</span><span class="w"> </span>-BWSne+glightblue<span class="w"> </span>-Y10c
+<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R0.01/1e6/0.1/1e5<span class="w"> </span>-JX15cl<span class="w"> </span>-Ba1pf3<span class="w"> </span>-Bx+l<span class="s2">"Log@-10@- body weight (kg)"</span><span class="w"> </span>-By+l<span class="s2">"Log@-10@- brain weight (g)"</span><span class="w"> </span>-BWSne+glightblue<span class="w"> </span>-Y10c
 <span class="w">	</span>gmt<span class="w"> </span>plot<span class="w"> </span>-R-2/6/-1/5<span class="w"> </span>-JX15c<span class="w"> </span>rls_line.txt<span class="w"> </span>-L+yt<span class="w"> </span>-Glightgoldenrod
 <span class="w">	</span>sed<span class="w"> </span>-n<span class="w"> </span>-f<span class="w"> </span>sed.txt<span class="w"> </span>B.txt<span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-R0.01/1e6/0.1/1e5<span class="w"> </span>-JX15cl<span class="w"> </span>-F+f12p+jRM<span class="w"> </span>-Dj10p
 <span class="w">	</span>gmt<span class="w"> </span>plot<span class="w"> </span>-R-2/6/-1/5<span class="w"> </span>-JX15c<span class="w"> </span>-L+d+p0.25p,-<span class="w"> </span>-Gcornsilk1<span class="w"> </span>rls_line.txt
@@ -198,7 +192,7 @@ gmt<span class="w"> </span>begin<span class="w"> </span>ex43
 <span class="s">	D 1p</span>
 <span class="s">	N 7 43 7 43</span>
 <span class="s">	EOF</span>
-<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span>-F<span class="s1">&#39;\t&#39;</span><span class="w"> </span><span class="s1">&#39;{printf &quot;L - C %d.\nL - L %s\n&quot;, NR, $NF}&#39;</span><span class="w"> </span>B.txt<span class="w"> </span>&gt;&gt;<span class="w"> </span>legend.txt
+<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span>-F<span class="s1">'\t'</span><span class="w"> </span><span class="s1">'{printf "L - C %d.\nL - L %s\n", NR, $NF}'</span><span class="w"> </span>B.txt<span class="w"> </span>&gt;&gt;<span class="w"> </span>legend.txt
 <span class="w">	</span>gmt<span class="w"> </span>legend<span class="w"> </span>-DjBR+w6c+o0.4c<span class="w"> </span>-F+p1p+gwhite+s+c3p+r<span class="w"> </span>legend.txt<span class="w"> </span>--FONT_LABEL<span class="o">=</span>8p
 <span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R0.5/28.5/-10/4<span class="w"> </span>-JX15c/5c<span class="w"> </span>-Y-7.5c<span class="w"> </span>-B+glightgoldenrod
 <span class="w">	</span>gmt<span class="w"> </span>plot<span class="w"> </span>-Gcornsilk1<span class="w"> </span>-W0.25p,-<span class="w"> </span><span class="s">&lt;&lt;- EOF</span>
@@ -214,14 +208,15 @@ gmt<span class="w"> </span>begin<span class="w"> </span>ex43
 <span class="s">	0	-2.5</span>
 
 <span class="s">	EOF</span>
-<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">&#39;{print NR, $6, $7}&#39;</span><span class="w"> </span>A.txt<span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>plot<span class="w"> </span>-Sb1q+b0<span class="w"> </span>-W0.25p<span class="w"> </span>-C
-<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-Bafg100<span class="w"> </span>-Bx+l<span class="s2">&quot;Animal index number&quot;</span><span class="w"> </span>-By+l<span class="s2">&quot;z-zcore&quot;</span><span class="w"> </span>-BWSne
+<span class="w">	</span><span class="nv">$AWK</span><span class="w"> </span><span class="s1">'{print NR, $6, $7}'</span><span class="w"> </span>A.txt<span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>plot<span class="w"> </span>-Sb1q+b0<span class="w"> </span>-W0.25p<span class="w"> </span>-C
+<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-Bafg100<span class="w"> </span>-Bx+l<span class="s2">"Animal index number"</span><span class="w"> </span>-By+l<span class="s2">"z-zcore"</span><span class="w"> </span>-BWSne
 <span class="w">	</span>rm<span class="w"> </span>-f<span class="w"> </span>*.txt
 gmt<span class="w"> </span>end<span class="w"> </span>show
 </pre></div>
 </div>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/ex43.png"><img alt="../_images/ex43.png" src="../_images/ex43.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/ex43.png"><img alt="../_images/ex43.png" src="../_images/ex43.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Robust Regression and Outlier Detection.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
 </figcaption>
@@ -240,7 +235,7 @@ gmt<span class="w"> </span>end<span class="w"> </span>show
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 04, 2026.
       </span></p>
   </div>
 

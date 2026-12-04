@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>(37) Spectral coherence between gravity and bathymetry grids &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -182,34 +176,35 @@ gmt<span class="w"> </span>begin<span class="w"> </span>ex37
 <span class="w">	</span><span class="nv">sclkm</span><span class="o">=</span><span class="m">1</span>.4e-2
 <span class="w">	</span>gmt<span class="w"> </span>makecpt<span class="w"> </span>-Crainbow<span class="w"> </span>-T-5000/-3000
 <span class="w">	</span>gmt<span class="w"> </span>grdimage<span class="w"> </span>@<span class="si">${</span><span class="nv">T</span><span class="si">}</span>.nc<span class="w"> </span>-I+a0+nt1<span class="w"> </span>-R@<span class="si">${</span><span class="nv">T</span><span class="si">}</span>.nc<span class="w"> </span>-Jx<span class="si">${</span><span class="nv">scl</span><span class="si">}</span>i<span class="w"> </span>-C<span class="w"> </span>-X1.474i<span class="w"> </span>-Y1i
-<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R-84/75/-78/81<span class="w"> </span>-Jx<span class="si">${</span><span class="nv">sclkm</span><span class="si">}</span>i<span class="w"> </span>-Ba<span class="w"> </span>-BWSne+t<span class="s2">&quot;Multibeam bathymetry&quot;</span>
+<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R-84/75/-78/81<span class="w"> </span>-Jx<span class="si">${</span><span class="nv">sclkm</span><span class="si">}</span>i<span class="w"> </span>-Ba<span class="w"> </span>-BWSne+t<span class="s2">"Multibeam bathymetry"</span>
 
 <span class="w">	</span>gmt<span class="w"> </span>makecpt<span class="w"> </span>-Crainbow<span class="w"> </span>-T-50/25
 <span class="w">	</span>gmt<span class="w"> </span>grdimage<span class="w"> </span>@<span class="si">${</span><span class="nv">G</span><span class="si">}</span>.nc<span class="w"> </span>-I+a0+nt1<span class="w"> </span>-R@<span class="si">${</span><span class="nv">G</span><span class="si">}</span>.nc<span class="w"> </span>-Jx<span class="si">${</span><span class="nv">scl</span><span class="si">}</span>i<span class="w"> </span>-C<span class="w"> </span>-X3.25i
-<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R-84/75/-78/81<span class="w"> </span>-Jx<span class="si">${</span><span class="nv">sclkm</span><span class="si">}</span>i<span class="w"> </span>-Ba<span class="w"> </span>-BWSne+t<span class="s2">&quot;Satellite gravity&quot;</span>
+<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R-84/75/-78/81<span class="w"> </span>-Jx<span class="si">${</span><span class="nv">sclkm</span><span class="si">}</span>i<span class="w"> </span>-Ba<span class="w"> </span>-BWSne+t<span class="s2">"Satellite gravity"</span>
 
 <span class="w">	</span>gmt<span class="w"> </span>grdfft<span class="w"> </span>@<span class="si">${</span><span class="nv">T</span><span class="si">}</span>.nc<span class="w"> </span>@<span class="si">${</span><span class="nv">G</span><span class="si">}</span>.nc<span class="w"> </span>-E+wk<span class="w"> </span>-N192/192+d+wtmp<span class="w"> </span>&gt;<span class="w"> </span>cross.txt
 
 <span class="w">	</span>gmt<span class="w"> </span>makecpt<span class="w"> </span>-Crainbow<span class="w"> </span>-T-1500/1500
 <span class="w">	</span>gmt<span class="w"> </span>grdimage<span class="w"> </span><span class="si">${</span><span class="nv">T</span><span class="si">}</span>_tmp.nc<span class="w"> </span>-I+a0+nt1<span class="w"> </span>-R<span class="si">${</span><span class="nv">T</span><span class="si">}</span>_tmp.nc<span class="w"> </span>-Jx<span class="si">${</span><span class="nv">scl</span><span class="si">}</span>i<span class="w"> </span>-X-3.474i<span class="w"> </span>-Y3i
 <span class="w">	</span>gmt<span class="w"> </span>plot<span class="w"> </span>bbox<span class="w"> </span>-L<span class="w"> </span>-W0.5p,-
-<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R-100/91/-94/97<span class="w"> </span>-Jx<span class="si">${</span><span class="nv">sclkm</span><span class="si">}</span>i<span class="w"> </span>-Ba<span class="w"> </span>-BWSne+t<span class="s2">&quot;Detrended and extended&quot;</span>
+<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R-100/91/-94/97<span class="w"> </span>-Jx<span class="si">${</span><span class="nv">sclkm</span><span class="si">}</span>i<span class="w"> </span>-Ba<span class="w"> </span>-BWSne+t<span class="s2">"Detrended and extended"</span>
 
 <span class="w">	</span>gmt<span class="w"> </span>makecpt<span class="w"> </span>-Crainbow<span class="w"> </span>-T-40/40
 <span class="w">	</span>gmt<span class="w"> </span>grdimage<span class="w"> </span><span class="si">${</span><span class="nv">G</span><span class="si">}</span>_tmp.nc<span class="w"> </span>-I+a0+nt1<span class="w"> </span>-R<span class="si">${</span><span class="nv">G</span><span class="si">}</span>_tmp.nc<span class="w"> </span>-Jx<span class="si">${</span><span class="nv">scl</span><span class="si">}</span>i<span class="w"> </span>-C<span class="w"> </span>-X3.25i
 <span class="w">	</span>gmt<span class="w"> </span>plot<span class="w"> </span>bbox<span class="w"> </span>-L<span class="w"> </span>-W0.5p,-
-<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R-100/91/-94/97<span class="w"> </span>-Jx<span class="si">${</span><span class="nv">sclkm</span><span class="si">}</span>i<span class="w"> </span>-Ba<span class="w"> </span>-BWSne+t<span class="s2">&quot;Detrended and extended&quot;</span>
+<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R-100/91/-94/97<span class="w"> </span>-Jx<span class="si">${</span><span class="nv">sclkm</span><span class="si">}</span>i<span class="w"> </span>-Ba<span class="w"> </span>-BWSne+t<span class="s2">"Detrended and extended"</span>
 
 <span class="w">	</span>gmt<span class="w"> </span><span class="nb">set</span><span class="w"> </span>FONT_TITLE<span class="w"> </span>24p
-<span class="w">	</span>gmt<span class="w"> </span>plot<span class="w"> </span>-R2/160/0/1<span class="w"> </span>-JX-6il/2.5i<span class="w"> </span>-Bxa2f3g3+u<span class="s2">&quot; km&quot;</span><span class="w"> </span>-Byafg0.5+l<span class="s2">&quot;Coherency@+2@+&quot;</span><span class="w"> </span><span class="se">\</span>
-<span class="w">		</span>-BWsNe+t<span class="s2">&quot;Coherency between gravity and bathymetry&quot;</span><span class="w"> </span>-X-3.25i<span class="w"> </span>-Y3.3i<span class="w"> </span>cross.txt<span class="w"> </span>-i0,15<span class="w"> </span>-W0.5p
+<span class="w">	</span>gmt<span class="w"> </span>plot<span class="w"> </span>-R2/160/0/1<span class="w"> </span>-JX-6il/2.5i<span class="w"> </span>-Bxa2f3g3+u<span class="s2">" km"</span><span class="w"> </span>-Byafg0.5+l<span class="s2">"Coherency@+2@+"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">		</span>-BWsNe+t<span class="s2">"Coherency between gravity and bathymetry"</span><span class="w"> </span>-X-3.25i<span class="w"> </span>-Y3.3i<span class="w"> </span>cross.txt<span class="w"> </span>-i0,15<span class="w"> </span>-W0.5p
 <span class="w">	</span>gmt<span class="w"> </span>plot<span class="w"> </span>cross.txt<span class="w"> </span>-i0,15,16<span class="w"> </span>-Sc0.075i<span class="w"> </span>-Gred<span class="w"> </span>-W0.25p<span class="w"> </span>-Ey
 <span class="w">	</span>rm<span class="w"> </span>-f<span class="w"> </span>cross.txt<span class="w"> </span>*_tmp.nc<span class="w"> </span>?.cpt<span class="w"> </span>bbox
 gmt<span class="w"> </span>end<span class="w"> </span>show
 </pre></div>
 </div>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/ex37.png"><img alt="../_images/ex37.png" src="../_images/ex37.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/ex37.png"><img alt="../_images/ex37.png" src="../_images/ex37.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Spectral coherence between gravity and bathymetry grids.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
 </figcaption>
@@ -228,7 +223,7 @@ gmt<span class="w"> </span>end<span class="w"> </span>show
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 04, 2026.
       </span></p>
   </div>
 

@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>(38) Histogram equalization of bathymetry grids &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -176,31 +170,32 @@ gmt<span class="w"> </span>begin<span class="w"> </span>ex38
 <span class="w">	</span>gmt<span class="w"> </span>grdcut<span class="w"> </span>@earth_relief_02m<span class="w"> </span>-R-60/-45/-20/-10<span class="w"> </span>-Gtopo_38.nc
 
 <span class="w">	</span>gmt<span class="w"> </span>subplot<span class="w"> </span>begin<span class="w"> </span>2x2<span class="w"> </span>-Fs7c<span class="w"> </span>-A+jTR+gwhite+p1p+o0.2c/0.2c<span class="w"> </span>-M0.75c/1.2c<span class="w"> </span>-Rtopo_38.nc<span class="w"> </span>-JM7c<span class="w"> </span>-B5<span class="w"> </span>-BWSen<span class="w"> </span>-Y10c
-<span class="w">		</span>gmt<span class="w"> </span>subplot<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="m">0</span><span class="w"> </span>-A<span class="s2">&quot;Original&quot;</span>
+<span class="w">		</span>gmt<span class="w"> </span>subplot<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="m">0</span><span class="w"> </span>-A<span class="s2">"Original"</span>
 <span class="w">		</span>gmt<span class="w"> </span>grdimage<span class="w"> </span>topo_38.nc<span class="w"> </span>-I+d<span class="w"> </span>-Ct.cpt
 
-<span class="w">		</span>gmt<span class="w"> </span>subplot<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>-A<span class="s2">&quot;Equalized&quot;</span>
+<span class="w">		</span>gmt<span class="w"> </span>subplot<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>-A<span class="s2">"Equalized"</span>
 <span class="w">		</span>gmt<span class="w"> </span>grdhisteq<span class="w"> </span>topo_38.nc<span class="w"> </span>-Gout.nc<span class="w"> </span>-C16
 <span class="w">		</span>gmt<span class="w"> </span>grdimage<span class="w"> </span>out.nc<span class="w"> </span>-Cc.cpt
 
-<span class="w">		</span>gmt<span class="w"> </span>subplot<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="m">2</span><span class="w"> </span>-A<span class="s2">&quot;Normalized&quot;</span>
+<span class="w">		</span>gmt<span class="w"> </span>subplot<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="m">2</span><span class="w"> </span>-A<span class="s2">"Normalized"</span>
 <span class="w">		</span>gmt<span class="w"> </span>grdhisteq<span class="w"> </span>topo_38.nc<span class="w"> </span>-Gout.nc<span class="w"> </span>-N
 <span class="w">		</span>gmt<span class="w"> </span>grdimage<span class="w"> </span>out.nc<span class="w"> </span>-Cn.cpt
 
-<span class="w">		</span>gmt<span class="w"> </span>subplot<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="m">3</span><span class="w"> </span>-A<span class="s2">&quot;Quadratic&quot;</span>
+<span class="w">		</span>gmt<span class="w"> </span>subplot<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="m">3</span><span class="w"> </span>-A<span class="s2">"Quadratic"</span>
 <span class="w">		</span>gmt<span class="w"> </span>grdhisteq<span class="w"> </span>topo_38.nc<span class="w"> </span>-Gout.nc<span class="w"> </span>-Q
 <span class="w">		</span>gmt<span class="w"> </span>grdimage<span class="w"> </span>out.nc<span class="w"> </span>-Cq.cpt
 <span class="w">	</span>gmt<span class="w"> </span>subplot<span class="w"> </span>end
 
 <span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-DJTC+w12c/0.4c+jTC+o0c/6c+h+e+n<span class="w"> </span>-Ct.cpt<span class="w"> </span>-Bxa500<span class="w"> </span>-By+lm
-<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-DJBC+w12c/0.4c+h+e+n<span class="w"> </span>-Cn.cpt<span class="w"> </span>-Bx1<span class="w"> </span>-By+l<span class="s2">&quot;z@-n@-&quot;</span>
-<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-DJBC+w12c/0.4c+h+e+n+o0c/2.5c<span class="w"> </span>-Cq.cpt<span class="w"> </span>-Bx1<span class="w"> </span>-By+l<span class="s2">&quot;z@-q@-&quot;</span>
+<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-DJBC+w12c/0.4c+h+e+n<span class="w"> </span>-Cn.cpt<span class="w"> </span>-Bx1<span class="w"> </span>-By+l<span class="s2">"z@-n@-"</span>
+<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-DJBC+w12c/0.4c+h+e+n+o0c/2.5c<span class="w"> </span>-Cq.cpt<span class="w"> </span>-Bx1<span class="w"> </span>-By+l<span class="s2">"z@-q@-"</span>
 <span class="w">	</span>rm<span class="w"> </span>-f<span class="w"> </span>out.nc<span class="w"> </span>topo_38.nc<span class="w"> </span>?.cpt
 gmt<span class="w"> </span>end<span class="w"> </span>show
 </pre></div>
 </div>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/ex38.png"><img alt="../_images/ex38.png" src="../_images/ex38.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/ex38.png"><img alt="../_images/ex38.png" src="../_images/ex38.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Histogram equalization of bathymetry grids.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
 </figcaption>
@@ -219,7 +214,7 @@ gmt<span class="w"> </span>end<span class="w"> </span>show
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 04, 2026.
       </span></p>
   </div>
 

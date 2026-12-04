@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="./">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>histogram &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="_static/style.css?v=32d919f4" />
 
   
@@ -18,25 +20,20 @@
     <script src="_static/jquery.js"></script>
     <script src="_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="_static/jquery.js?v=5d32c60e"></script>
-        <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="_static/documentation_options.js?v=2adddf63"></script>
-        <script src="_static/doctools.js?v=9a2dae69"></script>
-        <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="_static/togglebutton.js?v=b8b12719"></script>
-        <script src="_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=2adddf63"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -61,9 +58,6 @@
           <a href="index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -166,7 +160,7 @@
 [ <a class="reference internal" href="#b"><span><strong>-B</strong></span></a></strong>[<strong>p</strong>|<strong>s</strong>]<em>parameters</em> ]
 [ <a class="reference internal" href="#c"><span><strong>-C</strong></span></a></strong><em>cpt</em>[<strong>+b</strong>] ]
 [ <a class="reference internal" href="#d"><span><strong>-D</strong></span></a></strong>[<strong>+b</strong>][<strong>+f</strong><em>font</em>][<strong>+o</strong><em>off</em>][<strong>+r</strong>] ]
-[ <a class="reference internal" href="#e"><span><strong>-E</strong></span></a></strong><em>width</em>[<strong>+o</strong><em>offset</em>] ]
+[ <a class="reference internal" href="#e"><span><strong>-E</strong></span></a></strong><em>width</em>[<strong>+o</strong><em>offset</em>|<strong>l</strong>|<strong>c</strong>|<strong>r</strong>] ]
 [ <a class="reference internal" href="#f"><span><strong>-F</strong></span></a></strong> ]
 [ <a class="reference internal" href="#g"><span><strong>-G</strong></span></a></strong><em>fill</em> ]
 [ <a class="reference internal" href="#i"><span><strong>-I</strong></span></a></strong>[<strong>o</strong>|<strong>O</strong>] ]
@@ -221,8 +215,9 @@ then we read from standard input.  </p>
 <dl class="simple" id="t">
 <dt><strong>-T</strong>[<em>min/max</em>/]<em>inc</em>[<strong>+n</strong>] |<strong>-T</strong><em>file</em>|<em>list</em></dt><dd><p>Make evenly spaced array of bin boundaries from <em>min</em> to <em>max</em> by <em>inc</em>.
 If <em>min/max</em> are not given then we default to the range in <a class="reference internal" href="#r"><span><strong>-R</strong></span></a></strong>.
-For details on array creation, see <a class="reference internal" href="#generate-1-d-array">Generate 1-D Array</a>. <strong>Note</strong>: If
-<em>inc</em> is given with a trailing time unit then it takes precedence over
+If both are given, <em>min/max</em> set the bin boundaries while <a class="reference internal" href="#r"><span><strong>-R</strong></span></a></strong> sets the
+plot region. For details on array creation, see <a class="reference internal" href="#generate-1-d-array">Generate 1-D Array</a>.
+<strong>Note</strong>: If <em>inc</em> is given with a trailing time unit then it takes precedence over
 the current setting of <a class="reference internal" href="gmt.conf.html#term-TIME_UNIT"><span class="xref std std-term">TIME_UNIT</span></a>; otherwise that setting determines
 the units used for the bin widths.</p>
 </dd>
@@ -261,13 +256,21 @@ following modifiers:</p>
 </dd>
 </dl>
 <dl class="simple" id="e">
-<dt><strong>-E</strong><em>width</em>[<strong>+o</strong><em>offset</em>]</dt><dd><p>Use an alternative histogram bar width than the default set via <a class="reference internal" href="#t"><span><strong>-T</strong></span></a></strong>,
-and optionally shift all bars by an <em>offset</em>.  Here <em>width</em> is either
+<dt><strong>-E</strong><em>width</em>[<strong>+o</strong><em>offset</em>|<strong>l</strong>|<strong>c</strong>|<strong>r</strong>]</dt><dd><p>Use an alternative histogram bar width than the default set via <a class="reference internal" href="#t"><span><strong>-T</strong></span></a></strong>,
+and optionally shift or align the bar within its bin.  Here <em>width</em> is either
 an alternative width in data units, or the user may append a valid plot
 dimension unit (<strong>c</strong>|<strong>i</strong>|<strong>p</strong>) for a fixed dimension instead.
-Optionally, all bins may be shifted along the axis by <em>offset</em>. As for
-<em>width</em>, it may be given in data units of plot dimension units by appending
-the relevant unit.</p>
+By default the (possibly narrower) bar is centered in the bin.  Append
+<strong>+o</strong><em>offset</em> to shift all bars along the axis by <em>offset</em>, which as for
+<em>width</em> may be given in data units or plot dimension units by appending
+the relevant unit.  Alternatively, append <strong>+o</strong> with a directive to place
+the bar relative to the bin center: <strong>c</strong> centers the bar on the bin [Default],
+<strong>l</strong> places it immediately to the left of the bin center (shorthand for
+<strong>+o</strong>-<em>width</em>/2), and <strong>r</strong> immediately to the right (shorthand for
+<strong>+o</strong><em>width</em>/2).  The <strong>l</strong> and <strong>r</strong> directives require an explicit
+<em>width</em>.  <strong>Note</strong>: Setting <em>width</em> to half the bin width makes <strong>l</strong> and <strong>r</strong>
+align the bars with the left and right edges of the bin, which is what is
+wanted for grouped (side-by-side) histograms.</p>
 </dd>
 </dl>
 <dl class="simple" id="f">
@@ -583,7 +586,7 @@ increments of 100.</p>
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 04, 2026.
       </span></p>
   </div>
 

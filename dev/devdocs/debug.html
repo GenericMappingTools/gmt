@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Debugging for Developers &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -200,7 +194,8 @@ xcodebuild
 open the project file <em>xbuild/GMT.xcodeproj</em>.  After it opens it may looks something like
 this (click on the figure to enlarge it):</p>
 <figure class="align-center">
-<a class="reference internal image-reference" href="../_images/xcode-1.png"><img alt="../_images/xcode-1.png" src="../_images/xcode-1.png" style="width: 100%;" /></a>
+<a class="reference internal image-reference" href="../_images/xcode-1.png"><img alt="../_images/xcode-1.png" src="../_images/xcode-1.png" style="width: 100%;" />
+</a>
 </figure>
 </li>
 <li><p>Pull down the tab that says “&#64; ALL_BUILD” and select “gmt” about 35 lines down, then in the
@@ -208,13 +203,15 @@ left sidebar open the folder called gmt-&gt;Source Files and select gmt.c. Now y
 to drag the window to be a bit wider so the lines don’t wrap around so much.  After that step
 your screen may look more like this:</p>
 <figure class="align-center">
-<a class="reference internal image-reference" href="../_images/xcode-2.png"><img alt="../_images/xcode-2.png" src="../_images/xcode-2.png" style="width: 100%;" /></a>
+<a class="reference internal image-reference" href="../_images/xcode-2.png"><img alt="../_images/xcode-2.png" src="../_images/xcode-2.png" style="width: 100%;" />
+</a>
 </figure>
 </li>
 <li><p>Scroll down to the part around line 119 and click the line number to place a stop point; it
 will add a blue fat arrow at that line:</p>
 <figure class="align-center">
-<a class="reference internal image-reference" href="../_images/xcode-3.png"><img alt="../_images/xcode-3.png" src="../_images/xcode-3.png" style="width: 100%;" /></a>
+<a class="reference internal image-reference" href="../_images/xcode-3.png"><img alt="../_images/xcode-3.png" src="../_images/xcode-3.png" style="width: 100%;" />
+</a>
 </figure>
 <p>This is <em>usually</em> the first stop you want in Xcode.  The exception would be if you are debugging
 gmt.c itself or you need to examine the code that creates the session via a call to GMT_Create_Session
@@ -229,7 +226,8 @@ crashes when we run the command:</p>
 then make sure “Arguments” tab is highlighted in blue in the top table, then click the “+” symbol beneath the
 section that says “Arguments Passed on Launch” and paste in our command; it should result in this display:</p>
 <figure class="align-center">
-<a class="reference internal image-reference" href="../_images/xcode-4.png"><img alt="../_images/xcode-4.png" src="../_images/xcode-4.png" style="width: 100%;" /></a>
+<a class="reference internal image-reference" href="../_images/xcode-4.png"><img alt="../_images/xcode-4.png" src="../_images/xcode-4.png" style="width: 100%;" />
+</a>
 </figure>
 <p>Normally you do not need to set any “Environmental Variables”, but if you are debugging a module that
 calls an external program (e.g., <em>gs</em>, <em>gdal_translate</em>, etc.) then you may need to add the name PATH and
@@ -240,7 +238,8 @@ setting like $X2SYS_HOME, then you must set those here as well.</p>
 as many of the Memory Management checks as you can.  For other types of errors you may need to play with
 the Runtime Sanitization settings, and so on. This tab looks something like this:</p>
 <figure class="align-center">
-<a class="reference internal image-reference" href="../_images/xcode-4b.png"><img alt="../_images/xcode-4b.png" src="../_images/xcode-4b.png" style="width: 100%;" /></a>
+<a class="reference internal image-reference" href="../_images/xcode-4b.png"><img alt="../_images/xcode-4b.png" src="../_images/xcode-4b.png" style="width: 100%;" />
+</a>
 </figure>
 <p>We must often make sure these are set so that Xcode will actually show the error. Experience has taught us
 that many crashes reported on Windows or Linux do not necessarily crash on macOS but they will in Xcode <em>if</em>
@@ -254,7 +253,8 @@ your command, your current directory becomes <em>xbuild/src/Debug</em>.</p></li>
 building and indexing before it starts and then stops at your highlighted line, opening up a display console
 below the source code:</p>
 <figure class="align-center">
-<a class="reference internal image-reference" href="../_images/xcode-5.png"><img alt="../_images/xcode-5.png" src="../_images/xcode-5.png" style="width: 100%;" /></a>
+<a class="reference internal image-reference" href="../_images/xcode-5.png"><img alt="../_images/xcode-5.png" src="../_images/xcode-5.png" style="width: 100%;" />
+</a>
 </figure>
 <p>You will see the current line is highlighted light greenish and the execution is stopped.  Below the code is a new window that
 lists some of the variables in the current scope.  You can examine that window to see what the variables are set
@@ -262,7 +262,8 @@ to, you can type “print variable” in the lldb command window on the right (e
 the cursor over a variable and a pop-up box will display its value.  Below I placed the cursor on the variable
 “module” on line 119 and this is what it looks like (minus the cursor which is not screen-grabbed!).</p>
 <figure class="align-center">
-<a class="reference internal image-reference" href="../_images/xcode-6.png"><img alt="../_images/xcode-6.png" src="../_images/xcode-6.png" style="width: 100%;" /></a>
+<a class="reference internal image-reference" href="../_images/xcode-6.png"><img alt="../_images/xcode-6.png" src="../_images/xcode-6.png" style="width: 100%;" />
+</a>
 </figure>
 </li>
 <li><p>The tool bar below the source code has a pause-play button (continue to next stop point), a step-over button (execute
@@ -271,7 +272,8 @@ and the step-out button (finish running current function then step back out).  S
 using the step-into button, then scroll down to around line 10094 and place another stop point there like I did.  Press
 the pause-play button and you are now about to call your actual C function that correspond to the module (here pstext):</p>
 <figure class="align-center">
-<a class="reference internal image-reference" href="../_images/xcode-7.png"><img alt="../_images/xcode-7.png" src="../_images/xcode-7.png" style="width: 100%;" /></a>
+<a class="reference internal image-reference" href="../_images/xcode-7.png"><img alt="../_images/xcode-7.png" src="../_images/xcode-7.png" style="width: 100%;" />
+</a>
 </figure>
 </li>
 <li><p>Click the step-into button and find yourself at the first executable line of code in GMT_pstext, the underlying
@@ -279,7 +281,8 @@ C function at the heart of the pstext module.  You can now step your way down th
 into the details of GMT sub-functions (or step-into it if that is the problem), set stop points and push pause-play to
 advance to the next stop point, examine variables, and so on.</p>
 <figure class="align-center">
-<a class="reference internal image-reference" href="../_images/xcode-8.png"><img alt="../_images/xcode-8.png" src="../_images/xcode-8.png" style="width: 100%;" /></a>
+<a class="reference internal image-reference" href="../_images/xcode-8.png"><img alt="../_images/xcode-8.png" src="../_images/xcode-8.png" style="width: 100%;" />
+</a>
 </figure>
 </li>
 </ol>
@@ -375,11 +378,11 @@ If needed, you can edit the compiler path or add header files to the intellisens
 <li><p>Create a new file <code class="docutils literal notranslate"><span class="pre">.vscode/project.env</span></code> that will contain environment variables for your project. In VSCode, you can
 quickly create a new file by right-clicking on the <code class="docutils literal notranslate"><span class="pre">.vscode</span></code> folder in the file explorer and typing the file name.
 Add these contents to <code class="docutils literal notranslate"><span class="pre">project.env</span></code> and modify to fit your set-up (i.e., set <code class="docutils literal notranslate"><span class="pre">USER_NAME</span></code> and <code class="docutils literal notranslate"><span class="pre">REPO_DIR</span></code>):</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">GMT_SESSION_NAME</span><span class="o">=</span><span class="s2">&quot;vscodedebug&quot;</span>
-<span class="nv">USER_NAME</span><span class="o">=</span><span class="s2">&quot;&lt;your user name&gt;&quot;</span>
-<span class="nv">REPO_DIR</span><span class="o">=</span><span class="s2">&quot;&lt;path to the local GMT repository&gt;&quot;</span>
-<span class="nv">GMT_LIBRARY_PATH</span><span class="o">=</span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">REPO_DIR</span><span class="si">}</span><span class="s2">/vbuild/gmt6/lib&quot;</span>
-<span class="nv">GMT_SHARE_PATH</span><span class="o">=</span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">REPO_DIR</span><span class="si">}</span><span class="s2">/vbuild/gmt6/share&quot;</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">GMT_SESSION_NAME</span><span class="o">=</span><span class="s2">"vscodedebug"</span>
+<span class="nv">USER_NAME</span><span class="o">=</span><span class="s2">"&lt;your user name&gt;"</span>
+<span class="nv">REPO_DIR</span><span class="o">=</span><span class="s2">"&lt;path to the local GMT repository&gt;"</span>
+<span class="nv">GMT_LIBRARY_PATH</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">REPO_DIR</span><span class="si">}</span><span class="s2">/vbuild/gmt6/lib"</span>
+<span class="nv">GMT_SHARE_PATH</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">REPO_DIR</span><span class="si">}</span><span class="s2">/vbuild/gmt6/share"</span>
 <span class="nv">GMT_DATA_SERVER</span><span class="o">=</span>remotedata.generic-mapping-tools.org
 </pre></div>
 </div>
@@ -392,26 +395,26 @@ Add these contents to <code class="docutils literal notranslate"><span class="pr
 <li><p>Create a new <code class="docutils literal notranslate"><span class="pre">.vscode/tasks.json</span></code> file. Add these contents to <code class="docutils literal notranslate"><span class="pre">.vscode/tasks.json</span></code>
 and modify to fit your set-up (e.g., update the <code class="docutils literal notranslate"><span class="pre">CMAKE_OSX_DEPLOYMENT_TARGET</span></code> flag for your OS):</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="o">{</span>
-<span class="w">    </span><span class="s2">&quot;version&quot;</span>:<span class="w"> </span><span class="s2">&quot;2.0.0&quot;</span>,
-<span class="w">    </span><span class="s2">&quot;tasks&quot;</span>:<span class="w"> </span><span class="o">[</span>
+<span class="w">    </span><span class="s2">"version"</span>:<span class="w"> </span><span class="s2">"2.0.0"</span>,
+<span class="w">    </span><span class="s2">"tasks"</span>:<span class="w"> </span><span class="o">[</span>
 <span class="w">        </span><span class="o">{</span>
-<span class="w">            </span><span class="s2">&quot;label&quot;</span>:<span class="w"> </span><span class="s2">&quot;ninja build&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;type&quot;</span>:<span class="w"> </span><span class="s2">&quot;shell&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;options&quot;</span>:<span class="w"> </span><span class="o">{</span>
-<span class="w">                </span><span class="s2">&quot;cwd&quot;</span>:<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">workspaceRoot</span><span class="si">}</span><span class="s2">&quot;</span>,
-<span class="w">                </span><span class="s2">&quot;env&quot;</span>:<span class="w"> </span><span class="o">{</span>
-<span class="w">                    </span><span class="s2">&quot;ADD_FLAGS&quot;</span>:<span class="w"> </span><span class="s2">&quot;-DCMAKE_OSX_DEPLOYMENT_TARGET=12.1&quot;</span>
+<span class="w">            </span><span class="s2">"label"</span>:<span class="w"> </span><span class="s2">"ninja build"</span>,
+<span class="w">            </span><span class="s2">"type"</span>:<span class="w"> </span><span class="s2">"shell"</span>,
+<span class="w">            </span><span class="s2">"options"</span>:<span class="w"> </span><span class="o">{</span>
+<span class="w">                </span><span class="s2">"cwd"</span>:<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">workspaceRoot</span><span class="si">}</span><span class="s2">"</span>,
+<span class="w">                </span><span class="s2">"env"</span>:<span class="w"> </span><span class="o">{</span>
+<span class="w">                    </span><span class="s2">"ADD_FLAGS"</span>:<span class="w"> </span><span class="s2">"-DCMAKE_OSX_DEPLOYMENT_TARGET=12.1"</span>
 <span class="w">                </span><span class="o">}</span>
 <span class="w">            </span><span class="o">}</span>,
-<span class="w">            </span><span class="s2">&quot;command&quot;</span>:<span class="w"> </span><span class="s2">&quot;rm -rf vbuild; mkdir vbuild; cd vbuild; cmake -DCMAKE_INSTALL_PREFIX=\&quot;</span><span class="si">${</span><span class="nv">workspaceRoot</span><span class="si">}</span><span class="s2">/vbuild/gmt6\&quot; -DCMAKE_BUILD_TYPE=Debug </span><span class="si">${</span><span class="nv">ADD_FLAGS</span><span class="si">}</span><span class="s2"> -G \&quot;Ninja\&quot; ..; ninja; ninja install; mkdir debug; cp </span><span class="si">${</span><span class="nv">workspaceRoot</span><span class="si">}</span><span class="s2">/.vscode/project.env debug/project.env&quot;</span>
+<span class="w">            </span><span class="s2">"command"</span>:<span class="w"> </span><span class="s2">"rm -rf vbuild; mkdir vbuild; cd vbuild; cmake -DCMAKE_INSTALL_PREFIX=\"</span><span class="si">${</span><span class="nv">workspaceRoot</span><span class="si">}</span><span class="s2">/vbuild/gmt6\" -DCMAKE_BUILD_TYPE=Debug </span><span class="si">${</span><span class="nv">ADD_FLAGS</span><span class="si">}</span><span class="s2"> -G \"Ninja\" ..; ninja; ninja install; mkdir debug; cp </span><span class="si">${</span><span class="nv">workspaceRoot</span><span class="si">}</span><span class="s2">/.vscode/project.env debug/project.env"</span>
 <span class="w">        </span><span class="o">}</span>,
 <span class="w">        </span><span class="o">{</span>
-<span class="w">            </span><span class="s2">&quot;label&quot;</span>:<span class="w"> </span><span class="s2">&quot;ninja rebuild&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;type&quot;</span>:<span class="w"> </span><span class="s2">&quot;shell&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;options&quot;</span>:<span class="w"> </span><span class="o">{</span>
-<span class="w">                </span><span class="s2">&quot;cwd&quot;</span>:<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">workspaceRoot</span><span class="si">}</span><span class="s2">&quot;</span>
+<span class="w">            </span><span class="s2">"label"</span>:<span class="w"> </span><span class="s2">"ninja rebuild"</span>,
+<span class="w">            </span><span class="s2">"type"</span>:<span class="w"> </span><span class="s2">"shell"</span>,
+<span class="w">            </span><span class="s2">"options"</span>:<span class="w"> </span><span class="o">{</span>
+<span class="w">                </span><span class="s2">"cwd"</span>:<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">workspaceRoot</span><span class="si">}</span><span class="s2">"</span>
 <span class="w">            </span><span class="o">}</span>,
-<span class="w">            </span><span class="s2">&quot;command&quot;</span>:<span class="w"> </span><span class="s2">&quot;cd vbuild; ninja; ninja install; mkdir debug; cp </span><span class="si">${</span><span class="nv">workspaceRoot</span><span class="si">}</span><span class="s2">/.vscode/project.env debug/project.env&quot;</span>
+<span class="w">            </span><span class="s2">"command"</span>:<span class="w"> </span><span class="s2">"cd vbuild; ninja; ninja install; mkdir debug; cp </span><span class="si">${</span><span class="nv">workspaceRoot</span><span class="si">}</span><span class="s2">/.vscode/project.env debug/project.env"</span>
 <span class="w">        </span><span class="o">}</span>
 <span class="w">    </span><span class="o">]</span>
 <span class="o">}</span>
@@ -429,46 +432,46 @@ command+shift+p, selecting <code class="docutils literal notranslate"><span clas
 <ol class="arabic">
 <li><p>Create a new <code class="docutils literal notranslate"><span class="pre">.vscode/launch.json</span></code> file. Add these contents and modify to fit your needs:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="o">{</span>
-<span class="w">    </span><span class="s2">&quot;version&quot;</span>:<span class="w"> </span><span class="s2">&quot;2.0.0&quot;</span>,
-<span class="w">    </span><span class="s2">&quot;configurations&quot;</span>:<span class="w"> </span><span class="o">[</span>
+<span class="w">    </span><span class="s2">"version"</span>:<span class="w"> </span><span class="s2">"2.0.0"</span>,
+<span class="w">    </span><span class="s2">"configurations"</span>:<span class="w"> </span><span class="o">[</span>
 <span class="w">        </span><span class="o">{</span>
-<span class="w">            </span><span class="s2">&quot;name&quot;</span>:<span class="w"> </span><span class="s2">&quot;begin&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;type&quot;</span>:<span class="w"> </span><span class="s2">&quot;cppdbg&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;request&quot;</span>:<span class="w"> </span><span class="s2">&quot;launch&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;program&quot;</span>:<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/src/gmt&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;args&quot;</span>:<span class="w"> </span><span class="o">[</span><span class="s2">&quot;begin&quot;</span>,<span class="s2">&quot;test&quot;</span>,<span class="s2">&quot;png&quot;</span><span class="o">]</span>,
-<span class="w">            </span><span class="s2">&quot;stopAtEntry&quot;</span>:<span class="w"> </span>false,
-<span class="w">            </span><span class="s2">&quot;cwd&quot;</span>:<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/debug/&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;environment&quot;</span>:<span class="w"> </span><span class="o">[]</span>,
-<span class="w">            </span><span class="s2">&quot;envFile&quot;</span>:<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/debug/project.env&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;externalConsole&quot;</span>:<span class="w"> </span>false,
-<span class="w">            </span><span class="s2">&quot;MIMode&quot;</span>:<span class="w"> </span><span class="s2">&quot;lldb&quot;</span>
+<span class="w">            </span><span class="s2">"name"</span>:<span class="w"> </span><span class="s2">"begin"</span>,
+<span class="w">            </span><span class="s2">"type"</span>:<span class="w"> </span><span class="s2">"cppdbg"</span>,
+<span class="w">            </span><span class="s2">"request"</span>:<span class="w"> </span><span class="s2">"launch"</span>,
+<span class="w">            </span><span class="s2">"program"</span>:<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/src/gmt"</span>,
+<span class="w">            </span><span class="s2">"args"</span>:<span class="w"> </span><span class="o">[</span><span class="s2">"begin"</span>,<span class="s2">"test"</span>,<span class="s2">"png"</span><span class="o">]</span>,
+<span class="w">            </span><span class="s2">"stopAtEntry"</span>:<span class="w"> </span>false,
+<span class="w">            </span><span class="s2">"cwd"</span>:<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/debug/"</span>,
+<span class="w">            </span><span class="s2">"environment"</span>:<span class="w"> </span><span class="o">[]</span>,
+<span class="w">            </span><span class="s2">"envFile"</span>:<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/debug/project.env"</span>,
+<span class="w">            </span><span class="s2">"externalConsole"</span>:<span class="w"> </span>false,
+<span class="w">            </span><span class="s2">"MIMode"</span>:<span class="w"> </span><span class="s2">"lldb"</span>
 <span class="w">        </span><span class="o">}</span>,
 <span class="w">        </span><span class="o">{</span>
-<span class="w">            </span><span class="s2">&quot;name&quot;</span>:<span class="w"> </span><span class="s2">&quot;basemap&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;type&quot;</span>:<span class="w"> </span><span class="s2">&quot;cppdbg&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;request&quot;</span>:<span class="w"> </span><span class="s2">&quot;launch&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;program&quot;</span>:<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/src/gmt&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;args&quot;</span>:<span class="w"> </span><span class="o">[</span><span class="s2">&quot;basemap&quot;</span>,<span class="s2">&quot;-R0/120/-90/-45&quot;</span>,<span class="s2">&quot;-Bfg&quot;</span>,<span class="s2">&quot;-JS0/-90/10c&quot;</span><span class="o">]</span>,
-<span class="w">            </span><span class="s2">&quot;stopAtEntry&quot;</span>:<span class="w"> </span>true,
-<span class="w">            </span><span class="s2">&quot;cwd&quot;</span>:<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/debug/&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;environment&quot;</span>:<span class="w"> </span><span class="o">[]</span>,
-<span class="w">            </span><span class="s2">&quot;envFile&quot;</span>:<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/debug/project.env&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;externalConsole&quot;</span>:<span class="w"> </span>false,
-<span class="w">            </span><span class="s2">&quot;MIMode&quot;</span>:<span class="w"> </span><span class="s2">&quot;lldb&quot;</span>
+<span class="w">            </span><span class="s2">"name"</span>:<span class="w"> </span><span class="s2">"basemap"</span>,
+<span class="w">            </span><span class="s2">"type"</span>:<span class="w"> </span><span class="s2">"cppdbg"</span>,
+<span class="w">            </span><span class="s2">"request"</span>:<span class="w"> </span><span class="s2">"launch"</span>,
+<span class="w">            </span><span class="s2">"program"</span>:<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/src/gmt"</span>,
+<span class="w">            </span><span class="s2">"args"</span>:<span class="w"> </span><span class="o">[</span><span class="s2">"basemap"</span>,<span class="s2">"-R0/120/-90/-45"</span>,<span class="s2">"-Bfg"</span>,<span class="s2">"-JS0/-90/10c"</span><span class="o">]</span>,
+<span class="w">            </span><span class="s2">"stopAtEntry"</span>:<span class="w"> </span>true,
+<span class="w">            </span><span class="s2">"cwd"</span>:<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/debug/"</span>,
+<span class="w">            </span><span class="s2">"environment"</span>:<span class="w"> </span><span class="o">[]</span>,
+<span class="w">            </span><span class="s2">"envFile"</span>:<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/debug/project.env"</span>,
+<span class="w">            </span><span class="s2">"externalConsole"</span>:<span class="w"> </span>false,
+<span class="w">            </span><span class="s2">"MIMode"</span>:<span class="w"> </span><span class="s2">"lldb"</span>
 <span class="w">        </span><span class="o">}</span>,
 <span class="w">        </span><span class="o">{</span>
-<span class="w">            </span><span class="s2">&quot;name&quot;</span>:<span class="w"> </span><span class="s2">&quot;end&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;type&quot;</span>:<span class="w"> </span><span class="s2">&quot;cppdbg&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;request&quot;</span>:<span class="w"> </span><span class="s2">&quot;launch&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;program&quot;</span>:<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/src/gmt&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;args&quot;</span>:<span class="w"> </span><span class="o">[</span><span class="s2">&quot;end&quot;</span>,<span class="s2">&quot;show&quot;</span><span class="o">]</span>,
-<span class="w">            </span><span class="s2">&quot;stopAtEntry&quot;</span>:<span class="w"> </span>false,
-<span class="w">            </span><span class="s2">&quot;cwd&quot;</span>:<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/debug/&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;environment&quot;</span>:<span class="w"> </span><span class="o">[]</span>,
-<span class="w">            </span><span class="s2">&quot;envFile&quot;</span>:<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/debug/project.env&quot;</span>,
-<span class="w">            </span><span class="s2">&quot;externalConsole&quot;</span>:<span class="w"> </span>false,
-<span class="w">            </span><span class="s2">&quot;MIMode&quot;</span>:<span class="w"> </span><span class="s2">&quot;lldb&quot;</span>
+<span class="w">            </span><span class="s2">"name"</span>:<span class="w"> </span><span class="s2">"end"</span>,
+<span class="w">            </span><span class="s2">"type"</span>:<span class="w"> </span><span class="s2">"cppdbg"</span>,
+<span class="w">            </span><span class="s2">"request"</span>:<span class="w"> </span><span class="s2">"launch"</span>,
+<span class="w">            </span><span class="s2">"program"</span>:<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/src/gmt"</span>,
+<span class="w">            </span><span class="s2">"args"</span>:<span class="w"> </span><span class="o">[</span><span class="s2">"end"</span>,<span class="s2">"show"</span><span class="o">]</span>,
+<span class="w">            </span><span class="s2">"stopAtEntry"</span>:<span class="w"> </span>false,
+<span class="w">            </span><span class="s2">"cwd"</span>:<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/debug/"</span>,
+<span class="w">            </span><span class="s2">"environment"</span>:<span class="w"> </span><span class="o">[]</span>,
+<span class="w">            </span><span class="s2">"envFile"</span>:<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">workspaceFolder</span><span class="si">}</span><span class="s2">/vbuild/debug/project.env"</span>,
+<span class="w">            </span><span class="s2">"externalConsole"</span>:<span class="w"> </span>false,
+<span class="w">            </span><span class="s2">"MIMode"</span>:<span class="w"> </span><span class="s2">"lldb"</span>
 <span class="w">        </span><span class="o">}</span>
 <span class="w">    </span><span class="o">]</span>
 <span class="o">}</span>
@@ -512,7 +515,7 @@ debugging with CLI commands.</p>
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 04, 2026.
       </span></p>
   </div>
 
