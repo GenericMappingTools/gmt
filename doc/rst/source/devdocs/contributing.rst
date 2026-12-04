@@ -355,11 +355,11 @@ https://dagshub.com/GenericMappingTools/gmt.
 
 .. note::
   The baseline images are being migrated from ``dvc`` to `Git Large File Storage (LFS) <https://git-lfs.com>`_
-  (see `PR #9347 <https://github.com/GenericMappingTools/gmt/pull/9347>`_). All test images now sit next to the
-  script that produces them (e.g., ``test/api/apimat.ps``) and are tracked by Git LFS, as set in ``.gitattributes``:
-  run ``git lfs install`` once, after which ``git pull`` downloads them and ``git add`` and ``git push`` handle new or
-  updated images. Only the documentation images (``doc/examples/images`` and ``doc/scripts/images``) are still
-  managed with ``dvc`` as described below.
+  (see `PR #9347 <https://github.com/GenericMappingTools/gmt/pull/9347>`_). All images now sit next to the script
+  that produces them (e.g., ``test/api/apimat.ps``, ``doc/examples/ex01/ex01.ps`` or ``doc/scripts/GMT_log.ps``) and
+  are tracked by Git LFS, as set in ``.gitattributes``: run ``git lfs install`` once, after which ``git pull``
+  downloads them and ``git add`` and ``git push`` handle new or updated images. The ``dvc`` instructions below are
+  no longer needed and will be removed.
 
 Setting up your local environment for dvc
 *****************************************

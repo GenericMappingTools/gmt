@@ -47,11 +47,7 @@ jobs:
     - name: Create the baseline image asset in zip format
       run: |
         mkdir baseline-images
-        mkdir baseline-images/examples
-        mkdir baseline-images/scripts
-        cp doc/examples/images/*.ps baseline-images/examples
-        cp doc/scripts/images/*.ps baseline-images/scripts
-        # Test baselines (and doc baselines already migrated) are tracked by Git LFS, with their paths in the repository
+        # All baselines are tracked by Git LFS; keep their paths in the repository
         git lfs ls-files -n | xargs -r cp --parents -t baseline-images
         zip -r baseline-images baseline-images/ -x "*.dvc"
         shasum -a 256 baseline-images.zip
