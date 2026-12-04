@@ -223,19 +223,13 @@ else (LAPACK_FOUND)
 	endif (LAPACK_LIBRARY)
 endif (LAPACK_FOUND)
 
-# Need to know if macOS and kernel is >= 22.4.0 for newLapack syntax
-if (CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
-	execute_process (COMMAND bash "-c" "echo ${CMAKE_HOST_SYSTEM_VERSION} | awk -F. '{if ($1 > 22 || ($1 == 22 && $2 > 3)) {print 1} else {print 0}}'"
-		OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE ACCELERATE_NEW_LAPACK)
-else (CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
-	set (ACCELERATE_NEW_LAPACK 0)
-endif (CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
-
-if (HAVE_LAPACK AND ACCELERATE_NEW_LAPACK GREATER 0 AND LAPACK_LIBRARIES MATCHES ".*Accelerate.*")
-	# Recent macOS with Darwin kernel > 22.4 needs this compiler flag:
+# Recent macOS with Darwin kernel >= 22.4 needs this compiler flag for the new LAPACK syntax
+if (HAVE_LAPACK AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin"
+		AND CMAKE_HOST_SYSTEM_VERSION VERSION_GREATER_EQUAL 22.4
+		AND LAPACK_LIBRARIES MATCHES ".*Accelerate.*")
 	add_compile_definitions(ACCELERATE_NEW_LAPACK)
-	message("-- Must add compiler flag -DACCELERATE_NEW_LAPACK definition for macOS kernel version ${CMAKE_HOST_SYSTEM_VERSION}")
-endif (HAVE_LAPACK AND ACCELERATE_NEW_LAPACK GREATER 0 AND LAPACK_LIBRARIES MATCHES ".*Accelerate.*")
+	message(STATUS "Must add compiler flag -DACCELERATE_NEW_LAPACK definition for macOS kernel version ${CMAKE_HOST_SYSTEM_VERSION}")
+endif ()
 
 if (NOT DEFINED GMT_EXCLUDE_BLAS)
 	find_package (BLAS)

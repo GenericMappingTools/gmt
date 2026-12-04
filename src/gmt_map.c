@@ -6511,7 +6511,7 @@ GMT_LOCAL int gmtmap_init_three_D (struct GMT_CTRL *GMT) {
 			break;
 	}
 
-	if (!GMT->current.proj.three_D) easy = true;
+	if (!GMT->current.proj.three_D || GMT->current.proj.windowed) easy = true;	/* Windowed -JG: the outline is the rectangle */
 
 	GMT->current.proj.z_project.xmin = GMT->current.proj.z_project.ymin = DBL_MAX;
 	GMT->current.proj.z_project.xmax = GMT->current.proj.z_project.ymax = -DBL_MAX;
@@ -6547,7 +6547,7 @@ GMT_LOCAL int gmtmap_init_three_D (struct GMT_CTRL *GMT) {
 			}
 		}
 	}
-	else if (GMT->current.proj.r > 0.0) {	/* Do not think the next four lines mean anything in this case, just copied from the general case */
+	else if (GMT->current.proj.r > 0.0 && GMT->current.map.clip == &gmtmap_radial_clip) {	/* Map bounded by a full circle (horizon); sectors and caps sample the perimeter below */
 		GMT->current.proj.z_project.corner_x[0] = GMT->current.proj.z_project.corner_x[3] = (GMT->current.proj.xyz_pos[GMT_X]) ? GMT->common.R.wesn[XLO] : GMT->common.R.wesn[XHI];
 		GMT->current.proj.z_project.corner_x[1] = GMT->current.proj.z_project.corner_x[2] = (GMT->current.proj.xyz_pos[GMT_X]) ? GMT->common.R.wesn[XHI] : GMT->common.R.wesn[XLO];
 		GMT->current.proj.z_project.corner_y[0] = GMT->current.proj.z_project.corner_y[1] = (GMT->current.proj.xyz_pos[GMT_Y]) ? GMT->common.R.wesn[YLO] : GMT->common.R.wesn[YHI];
@@ -6657,10 +6657,7 @@ GMT_LOCAL int gmtmap_init_three_D (struct GMT_CTRL *GMT) {
 		 * stays at the same location a non-rotated plot would produce. We cannot just
 		 * centre the bbox because perimeter sampling inflates it asymmetrically.
 		 * See issue #8794. */
-		double wx, wy, xc, yc;
-		double world_x = (gmt_M_is_geographic(GMT, GMT_IN)) ? GMT->current.proj.central_meridian : 0.5 * (GMT->common.R.wesn[XLO] + GMT->common.R.wesn[XHI]);
-		double world_y = 0.5 * (GMT->common.R.wesn[YLO] + GMT->common.R.wesn[YHI]);
-		gmt_geo_to_xy(GMT, world_x, world_y, &wx, &wy);	/* 2-D projected coords of map centre */
+		double xc, yc, wx = 0.5 * GMT->current.map.width, wy = 0.5 * GMT->current.map.height;	/* Rotate about the centre of the 2-D map rectangle */
 		/* Apply the rotation part of gmt_xyz_to_xy (x_off=y_off=0) to get post-rotation position of centre */
 		xc = -wx * GMT->current.proj.z_project.cos_az + wy * GMT->current.proj.z_project.sin_az;
 		yc = -(wx * GMT->current.proj.z_project.sin_az + wy * GMT->current.proj.z_project.cos_az) * GMT->current.proj.z_project.sin_el;
@@ -7907,7 +7904,7 @@ uint64_t *gmtlib_split_line (struct GMT_CTRL *GMT, double **xx, double **yy, uin
 	uint64_t i, j, jc, k, n, n_seg, *split = NULL, *pos = NULL;
 	size_t n_alloc = 0;
  	int l_or_r;
- 	char *way = NULL;
+	short int *way = NULL;
 	double *x = NULL, *y = NULL, *xin = NULL, *yin = NULL, xc[2], yc[2];
 
 	/* First quick scan to see how many jumps there are */
@@ -7919,10 +7916,10 @@ uint64_t *gmtlib_split_line (struct GMT_CTRL *GMT, double **xx, double **yy, uin
 			if (n_seg == n_alloc) {
 				pos = gmt_M_malloc (GMT, pos, n_seg, &n_alloc, uint64_t);
 				n_alloc = n_seg;
-				way = gmt_M_malloc (GMT, way, n_seg, &n_alloc, char);
+				way = gmt_M_malloc (GMT, way, n_seg, &n_alloc, short int);
 			}
 			pos[n_seg] = i;		/* 2nd of the two points that generate the jump */
-			way[n_seg] = (char)l_or_r;	/* Which way we jump : +1 is right to left, -1 is left to right, +2 is top to bottom, -2 is bottom to top */
+			way[n_seg] = (short int)l_or_r;	/* Which way we jump : +1 is right to left, -1 is left to right, +2 is top to bottom, -2 is bottom to top */
 			n_seg++;
 		}
 	}

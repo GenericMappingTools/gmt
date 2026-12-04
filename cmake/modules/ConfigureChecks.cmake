@@ -1,24 +1,19 @@
 #
 #
 
-if(NOT DEFINED _INCLUDED_CHECK_MACROS_)
-	set(_INCLUDED_CHECK_MACROS_ "DEFINED")
+include_guard ()
 
-	include (CheckCCompilerFlag)
-	include (CheckCSourceCompiles)
-	include (CheckCSourceRuns)
-	include (CheckFunctionExists)
-	include (CheckIncludeFile)
-	include (CheckIncludeFiles)
-	include (CheckLibraryExists)
-	include (CheckPrototypeExists)
-	include (CheckSymbolExists)
-	include (CheckTypeExists)
-	include (CheckTypeSize)
-	include (CMakePushCheckState)
-	include (TestBigEndian)
-
-endif(NOT DEFINED _INCLUDED_CHECK_MACROS_)
+include (CheckCCompilerFlag)
+include (CheckCSourceCompiles)
+include (CheckCSourceRuns)
+include (CheckFunctionExists)
+include (CheckIncludeFile)
+include (CheckIncludeFiles)
+include (CheckLibraryExists)
+include (CheckSymbolExists)
+include (CheckTypeSize)
+include (CMakePushCheckState)
+include (TestBigEndian)
 
 #
 # Check if compiler supports -traditional-cpp
@@ -542,9 +537,9 @@ if (NOT DEFINED STDC_HEADERS)
 	message (STATUS "Checking whether system has ANSI C header files")
 	check_include_files ("stdlib.h;stdarg.h;string.h;float.h" StandardHeadersExist)
 	if (StandardHeadersExist)
-		check_prototype_exists (memchr string.h memchrExists)
+		check_symbol_exists (memchr string.h memchrExists)
 		if (memchrExists)
-			check_prototype_exists (free stdlib.h freeExists)
+			check_symbol_exists (free stdlib.h freeExists)
 			if (freeExists)
 				#include (TestForHighBitCharacters)
 				#if (CMAKE_HIGH_BIT_CHARACTERS)
@@ -566,9 +561,6 @@ endif (NOT DEFINED STDC_HEADERS)
 #else (HAVE_SYS_TIME_H)
 #   set (TIME_WITH_SYS_TIME 0)
 #endif (HAVE_SYS_TIME_H)
-
-# Define to 1 if your <sys/time.h> declares `struct tm'. */
-#check_type_exists ("struct tm" sys/time.h TM_IN_SYS_TIME)
 
 #check_cxx_source_compiles (
 #   "

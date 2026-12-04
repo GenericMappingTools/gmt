@@ -11228,6 +11228,26 @@ GMT_LOCAL int compare_curves (const void *p1, const void *p2) {
 	return (0);
 }
 
+GMT_LOCAL bool gmtplot_x_decreasing (struct GMT_DATASEGMENT *S) {
+	/* Compare the first and last non-NaN x values */
+	uint64_t first = 0, last = S->n_rows;
+	while (first < S->n_rows && gmt_M_is_dnan (S->data[GMT_X][first])) first++;
+	while (last > first && gmt_M_is_dnan (S->data[GMT_X][last-1])) last--;
+	return (last > first + 1 && S->data[GMT_X][first] > S->data[GMT_X][last-1]);
+}
+
+GMT_LOCAL struct GMT_DATASEGMENT *gmtplot_reverse_segment (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S, uint64_t n_cols) {
+	/* Return a new segment with the first n_cols columns of S in reverse row order */
+	uint64_t col, row, last = S->n_rows - 1;
+	struct GMT_DATASEGMENT *R = gmt_get_segment (GMT, n_cols);
+	gmt_alloc_segment (GMT, R, S->n_rows, n_cols, 0, true);
+	for (col = 0; col < n_cols; col++) {
+		for (row = 0; row <= last; row++)
+			R->data[col][row] = S->data[col][last-row];
+	}
+	return R;
+}
+
 /* #define FILL_DEBUG	Un-comment to get debug output */
 
 int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct GMT_DATASEGMENT *S1, struct GMT_FILL *F0, struct GMT_FILL *F1, struct GMT_PEN *P0, struct GMT_PEN *P1, struct GMT_PEN *PR, char *sec_label) {
@@ -11248,14 +11268,14 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 	int result;
 	uint64_t k, k0, k1, kk, row, nx, n, n_add, np, first[2] = {0, 0}, last[2] = {0, 0}, start[2] = {0, 0}, stop[2] = {0, 0}, n_alloc;
 	int64_t r;
-	double min_S0, min_S1, max_S0, max_S1, *xp = NULL, *yp = NULL;
+	double min_S0, min_S1, max_S0, max_S1, x_lo, x_hi, *xp = NULL, *yp = NULL;
 #ifdef FILL_DEBUG
 	char *debug_code = "GCX";
 #endif
 	struct GMT_CURVES_CROSS *X = NULL;
 	struct GMT_XOVER XC;
 	struct GMT_XSEGMENT *ylist1 = NULL, *ylist2 = NULL;
-	struct GMT_DATASEGMENT *S = NULL;
+	struct GMT_DATASEGMENT *S = NULL, *L0 = NULL, *L1 = NULL, *R0 = NULL, *R1 = NULL;
 	struct GMT_FILL *F = NULL;
 
 	if (S1 == NULL) {	/* Got a 3-column segment, finesse so no need to allocate */
@@ -11286,6 +11306,14 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 		return (GMT_NOERROR);
 	}
 
+	/* Polygon assembly below assumes increasing x, so work on reversed copies of decreasing curves */
+	L0 = S0;	L1 = S1;	/* Keep the originals for drawing the curves */
+	if (gmtplot_x_decreasing (S0)) S0 = R0 = gmtplot_reverse_segment (GMT, S0, col_y1 + 1);	/* x,y or x,y0,y1 */
+	if (L1 == L0)	/* Both curves are in the same segment */
+		S1 = S0;
+	else if (gmtplot_x_decreasing (S1))
+		S1 = R1 = gmtplot_reverse_segment (GMT, S1, col_y1 + 1);
+
 	/* Find the crossings between segments S0 and S1 */
 	gmt_init_track (GMT, S0->data[col_y0], S0->n_rows, &ylist1);
 	gmt_init_track (GMT, S1->data[col_y1], S1->n_rows, &ylist2);
@@ -11306,13 +11334,17 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 
 	/* If a line starts or ends with NaNs we skip then by setting first[] and shrinking S->n_rows */
 	first[0] = 0;
-	while (gmt_M_is_dnan (S0->data[col_y0][first[0]]) && first[0] < S0->n_rows) first[0]++;	/* Move past any initial NaNs */
+	while (first[0] < S0->n_rows && gmt_M_is_dnan (S0->data[col_y0][first[0]])) first[0]++;	/* Move past any initial NaNs */
 	first[1] = 0;
-	while (gmt_M_is_dnan (S1->data[col_y0][first[1]]) && first[1] < S1->n_rows) first[1]++;	/* Move past any initial NaNs */
+	while (first[1] < S1->n_rows && gmt_M_is_dnan (S1->data[col_y1][first[1]])) first[1]++;	/* Move past any initial NaNs */
+	if (first[0] == S0->n_rows || first[1] == S1->n_rows) goto draw_curves;	/* A curve is all NaNs, nothing to fill */
 	last[0] = S0->n_rows - 1;
-	while (gmt_M_is_dnan (S0->data[col_y1][last[0]]) && last[0] > 0) last[0]--;	/* Move past any initial NaNs */
+	while (last[0] > 0 && gmt_M_is_dnan (S0->data[col_y0][last[0]])) last[0]--;	/* Move past any trailing NaNs */
 	last[1] = S1->n_rows - 1;
-	while (gmt_M_is_dnan (S1->data[col_y1][last[1]]) && last[1] > 0) last[1]--;	/* Move past any initial NaNs */
+	while (last[1] > 0 && gmt_M_is_dnan (S1->data[col_y1][last[1]])) last[1]--;	/* Move past any trailing NaNs */
+	if (S0->data[GMT_X][last[0]] < S1->data[GMT_X][first[1]] || S1->data[GMT_X][last[1]] < S0->data[GMT_X][first[0]]) goto draw_curves;	/* No common x-range */
+	x_lo = MAX (S0->data[GMT_X][first[0]], S1->data[GMT_X][first[1]]);	/* Common x-range of the two curves */
+	x_hi = MIN (S0->data[GMT_X][last[0]], S1->data[GMT_X][last[1]]);
 	start[0] = first[0];	start[1] = first[1];
 	stop[0] = last[0];	/* Last point in S0 */
 	stop[1] = last[1];	/* Last point in S1 */
@@ -11334,22 +11366,23 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 					X[np].y0 = S0->data[col_y0][row];	/* Critical point's y0 coordinate */
 					X[np].s0_i0 = row;	/* Set S0 first index inside this section */
 					/* Must interpolate to get the corresponding value at x along S1 */
-					if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_AKIMA))) return (result);
+					if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_LINEAR))) return (result);
 					kk = 0;
-					while (S1->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first x point beyond the NaN gap */
+					while (kk < S1->n_rows - 1 && S1->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first x point beyond the NaN gap */
 					X[np].s1_i0 = kk;	/* Set first S1 index inside this section */
 				}
 				else {	/* Working on S1 */
-					X[np].y1 = S0->data[col_y0][row];	/* Critical point's y1 coordinate */
+					X[np].y1 = S1->data[col_y1][row];	/* Critical point's y1 coordinate */
 					X[np].s1_i0 = row;	/* Set S1 first index inside this section */
 					/* Must interpolate to get the corresponding value at x along S0 */
-					if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_AKIMA))) return (result);
+					if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_LINEAR))) return (result);
 					kk = 0;
-					while (S0->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first point beyond the NaN gap */
+					while (kk < S0->n_rows - 1 && S0->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first point beyond the NaN gap */
 					X[np].s0_i0 = kk;	/* Set first S0 index inside this section */
 				}
-				np++;	row++;
-				while (gmt_M_is_dnan (S->data[col][row]) && row <= last[k]) row++;	/* Skip to end of the NaN-sequence */
+				if (X[np].x >= x_lo && X[np].x <= x_hi) np++;	/* Only keep gaps inside the common x-range */
+				row++;
+				while (row <= last[k] && gmt_M_is_dnan (S->data[col][row])) row++;	/* Skip to end of the NaN-sequence */
 				if (row <= last[k]) {	/* Add start of non-NaN sequences as critical point */
 					if ((np + 1) > n_alloc) {
 						n_alloc += GMT_SMALL_CHUNK;
@@ -11361,21 +11394,21 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 						X[np].y0 = S0->data[col_y0][row];	/* Critical point's y0 coordinate */
 						X[np].s0_i0 = row;	/* Set S0 first index inside this section */
 						/* Must interpolate to get the corresponding value at x along S1 */
-						if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_AKIMA))) return (result);
+						if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_LINEAR))) return (result);
 						kk = 0;
-						while (S1->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first point beyond gap */
+						while (kk < S1->n_rows - 1 && S1->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first point beyond gap */
 						X[np].s1_i0 = kk;	/* Set S1 first index inside this section */
 					}
 					else {	/* Working on S1 */
 						X[np].y1 = S1->data[col_y1][row];	/* Critical point's y1 coordinate */
 						X[np].s1_i0 = row;	/* Set S1 first index inside this section */
-						if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_AKIMA))) return (result);
+						if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_LINEAR))) return (result);
 						kk = 0;
-						while (S0->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first point beyond gap */
+						while (kk < S0->n_rows - 1 && S0->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first point beyond gap */
 						X[np].s0_i0 = kk;	/* Set first S0 index inside this section */
 					}
 					X[np].s0_i1 = X[np].s1_i1 = -1;	/* Flat as not set */
-					np++;
+					if (X[np].x >= x_lo && X[np].x <= x_hi) np++;	/* Only keep gaps inside the common x-range */
 				}
 			}
 			else	/* Regular points, just move along */
@@ -11400,24 +11433,24 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 		X[np].type = GMT_CURVE_CUT;	/* CUT type at start of common x-domain */
 		X[np].s0_i1 = X[np].s1_i1 = -1;	/* Not set yet */
 		/* Must interpolate to get the corresponding value at x along S1 (y1) */
-		if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_AKIMA))) return (result);
+		if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_LINEAR))) return (result);
 		np++;
 	}
-	else if (S1->data[GMT_X][0] >= S0->data[GMT_X][0]) {	/* S0 has the minimum x */
+	else if (S1->data[GMT_X][first[1]] >= S0->data[GMT_X][first[0]]) {	/* S0 has the minimum x */
 		if ((np + 1) > n_alloc) {
 			n_alloc += GMT_SMALL_CHUNK;
 			X = gmt_M_memory (GMT, X, n_alloc, struct GMT_CURVES_CROSS);	/* Allocate more space */
 			gmt_M_memset (&X[np], n_alloc - np, struct GMT_CURVES_CROSS);	/* Initialize new memory to NULL/0 */
 		}
 		X[np].x  = S1->data[GMT_X][first[1]];	/* Critical point's x coordinate (start of overlap of S0 and S1) */
-		X[np].y0 = S1->data[col_y1][first[1]];	/* Critical point's y0 coordinate (start of overlap of S0 and S1) */
+		X[np].y1 = S1->data[col_y1][first[1]];	/* Critical point's y1 coordinate (start of overlap of S0 and S1) */
 		while (S0->data[GMT_X][start[0]] < S1->data[GMT_X][first[1]]) start[0]++;	/* Wind to first S0 point >= S1's first point */
 		X[np].s0_i0 = start[0];	/* S0 has been wound to start[0] */
 		X[np].s1_i0 = first[1];		/* First S1 in overlap is its first point */
 		X[np].type = GMT_CURVE_CUT;	/* CUT type at start of common x-domain */
 		X[np].s0_i1 = X[np].s1_i1 = -1;	/* Not set yet */
 		/* Must interpolate to get the corresponding value at x along S0 (y0) */
-		if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_AKIMA))) return (result);
+		if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_LINEAR))) return (result);
 		np++;
 	}
 	/* If S0 ends before S1 or the other way around we must get the y-value at the smallest end point */
@@ -11435,7 +11468,7 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 		X[np].s1_i0 = stop[1];	/* S1 has been wound back to stop[1] */
 		X[np].type = GMT_CURVE_CUT;	/* CUT type at end of common x-domain */
 		X[np].s0_i1 = X[np].s1_i1 = -1;	/* Not set yet */
-		if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_AKIMA))) return (result);
+		if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_LINEAR))) return (result);
 		np++;
 	}
 	else if (S1->data[GMT_X][last[1]] <= S0->data[GMT_X][last[0]]) {
@@ -11451,7 +11484,7 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 		X[np].s0_i0 = stop[0];	/* S0 has been wound back to stop[0] */
 		X[np].s1_i0 = last[1];	/* Last S1 in overlap is its last point */
 		X[np].s0_i1 = X[np].s1_i1 = -1;	/* Not set yet */
-		if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_AKIMA))) return (result);
+		if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_LINEAR))) return (result);
 		X[np].type = GMT_CURVE_CUT;	/* CUT type at end of common x-domain */
 		np++;
 	}
@@ -11502,14 +11535,15 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 		max_S0 = max_S1 = -DBL_MAX;	/* The one with the largest y-value is the one above * the other */
 		n = 0;	/* Start a empty polygon */
 		if (X[k1].type == GMT_CURVE_GAP && X[k0].type == GMT_CURVE_GAP) continue;	/* Cannot fill between two gap ends */
+		if (gmt_M_is_dnan (X[k0].y0) || gmt_M_is_dnan (X[k0].y1) || gmt_M_is_dnan (X[k1].y0) || gmt_M_is_dnan (X[k1].y1)) continue;	/* A cut inside a NaN gap */
 		xp[n] = X[k0].x;	yp[n] = min_S0 = max_S0 = X[k0].y0;	n = 1;	/* Start of closed polygon at left critical point k0 for S0 */
 		/* Copy S0 section from first critical point up to NaN or crossing (i.e., next critical point) */
-		n_add = X[k0].s0_i1 - X[k0].s0_i0;	/* Number of S0 points inside this critical segment */
+		n_add = (X[k0].s0_i1 >= X[k0].s0_i0) ? X[k0].s0_i1 - X[k0].s0_i0 + 1 : 0;	/* Number of S0 points inside this critical segment */
 		if (n_add) {	/* Add S0 points needed to draw portion of the polygon */
 			gmt_M_memcpy (&xp[n], &(S0->data[GMT_X][X[k0].s0_i0]), n_add, double);
 			gmt_M_memcpy (&yp[n], &(S0->data[col_y0][X[k0].s0_i0]),  n_add, double);
 			n += n_add;	
-			for (r = X[k0].s0_i0; r < X[k0].s0_i1; r++) {
+			for (r = X[k0].s0_i0; r <= X[k0].s0_i1; r++) {
 				if (S0->data[col_y0][r] < min_S0) min_S0 = S0->data[col_y0][r];
 				if (S0->data[col_y0][r] > max_S0) max_S0 = S0->data[col_y0][r];
 			}
@@ -11556,14 +11590,15 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 			PSL_plotpolygon (GMT->PSL, GMT->current.plot.x, GMT->current.plot.y, (int)GMT->current.plot.n);
 		}
 	}
+draw_curves:
 	if (P0) {	/* Must draw curve S0 with selected pen */
 		gmt_setpen (GMT, P0);
-		GMT->current.plot.n = gmt_cart_to_xy_line (GMT, S0->data[GMT_X], S0->data[col_y0], S0->n_rows);
+		GMT->current.plot.n = gmt_cart_to_xy_line (GMT, L0->data[GMT_X], L0->data[col_y0], L0->n_rows);
 		gmt_plot_line (GMT, GMT->current.plot.x, GMT->current.plot.y, GMT->current.plot.pen, GMT->current.plot.n, P0->mode);
 	}
 	if (P1) {	/* Must draw curve S1 with selected pen */
 		gmt_setpen (GMT, P1);
-		GMT->current.plot.n = gmt_cart_to_xy_line (GMT, S1->data[GMT_X], S1->data[col_y1], S1->n_rows);
+		GMT->current.plot.n = gmt_cart_to_xy_line (GMT, L1->data[GMT_X], L1->data[col_y1], L1->n_rows);
 		gmt_plot_line (GMT, GMT->current.plot.x, GMT->current.plot.y, GMT->current.plot.pen, GMT->current.plot.n, P1->mode);
 	}
 
@@ -11598,6 +11633,8 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 	gmt_M_free (GMT, xp);
 	gmt_M_free (GMT, yp);
 	gmt_M_free (GMT, X);
+	gmt_free_segment (GMT, &R0);
+	gmt_free_segment (GMT, &R1);
 
 	return (GMT_NOERROR);
 }

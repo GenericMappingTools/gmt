@@ -8003,6 +8003,8 @@ void gmt_adjust_dataset (struct GMT_CTRL *GMT, struct GMT_DATASET *D, uint64_t n
 	uint64_t tbl;
 
 	for (tbl = 0; tbl < D->n_tables; tbl++) gmtio_adjust_table (GMT, D->table[tbl], n_columns);
+	if (D->min) D->min = gmt_M_memory (GMT, D->min, n_columns, double);
+	if (D->max) D->max = gmt_M_memory (GMT, D->max, n_columns, double);
 	D->n_columns = n_columns;
 }
 

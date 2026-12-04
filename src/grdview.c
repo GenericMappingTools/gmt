@@ -309,7 +309,7 @@ GMT_LOCAL void grdview_paint_gouraud_tile(struct GMT_CTRL *GMT, struct PSL_CTRL 
 	 * monochrome: convert to grayscale
 	 * diagonal: 0=0-2, 1=adaptive
 	 */
-	double rgb_vert[12], rgb_tri[9];
+	double rgb_vert[12], rgb_tri[9], rgba[4];
 	double x_tri[3], y_tri[3];
 	double intens;
 	unsigned int k, indices[6];
@@ -317,20 +317,20 @@ GMT_LOCAL void grdview_paint_gouraud_tile(struct GMT_CTRL *GMT, struct PSL_CTRL 
 
 	/* Get color for each of 4 vertices */
 	for (k = 0; k < 4; k++) {
-		gmt_get_rgb_from_z(GMT, P, Z_vert[k], &rgb_vert[k*3]);
+		gmt_get_rgb_from_z(GMT, P, Z_vert[k], rgba);	/* rgba since it also returns the transparency */
 		if (k == 0)
 			PH = gmt_get_C_hidden(P);
 
 		if (use_intensity) {
 			intens = I->data[ij + ij_inc[k]];  /* Actual vertex intensity */
-			gmt_illuminate(GMT, intens, &rgb_vert[k*3]);
+			gmt_illuminate(GMT, intens, rgba);
 		}
 
 		if (monochrome) {
-			double *rgb = &rgb_vert[k*3];
-			double gray = gmt_M_yiq (rgb);
-			rgb[0] = rgb[1] = rgb[2] = gray;
+			double gray = gmt_M_yiq (rgba);
+			rgba[0] = rgba[1] = rgba[2] = gray;
 		}
+		gmt_M_memcpy (&rgb_vert[k*3], rgba, 3, double);
 	}
 
 	/* Determine triangle vertex indices based on diagonal choice */
