@@ -143,6 +143,7 @@ static void Free_Ctrl (struct GMT_CTRL *GMT, struct GRD2CPT_CTRL *C) {	/* Deallo
 	gmt_M_str_free (C->C.file);
 	gmt_M_str_free (C->E.file);
 	gmt_M_str_free (C->F.label);
+	gmt_M_str_free (C->F.key);
 	gmt_M_str_free (C->T.file);
 	gmt_M_free (GMT, C);
 }
