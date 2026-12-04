@@ -1611,26 +1611,23 @@ void gmt_explain_cpt_input (struct GMTAPI_CTRL *API, char option) {
 }
 
 int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, struct GMT_PALETTE *Pout) {
-		unsigned int n_labels = 0;
-		struct GMT_PALETTE_HIDDEN *PH = gmt_get_C_hidden (Pout);
+		bool got_key_file = (key && !gmt_access (GMT, key, R_OK));	/* Want categorical labels read from file */
+		unsigned int ns = 0;
 		Pout->categorical = GMT_CPT_CATEGORICAL_VAL;
-		if (label) {	/* Set the labels requested with +c */
-			char **Plabel = gmt_cat_cpt_strings (GMT, label, Pout->n_colors, &n_labels);
-			PH->alloc_mode_text[GMT_CPT_INDEX_LBL] = GMT_ALLOC_INTERNALLY;
-			for (unsigned int k = 0; k < n_labels; k++) {
+		if (label || (key && !got_key_file)) {	/* Want auto-categorical labels appended to each CPT record */
+			char **Plabel = gmt_cat_cpt_strings (GMT, (label) ? label : key, Pout->n_colors, &ns);
+			for (unsigned int k = 0; k < MIN (Pout->n_colors, ns); k++) {
 				if (Pout->data[k].label) gmt_M_str_free (Pout->data[k].label);
-				Pout->data[k].label = Plabel[k];	/* Now the job of the CPT to free these strings */
+				if (Plabel[k]) Pout->data[k].label = Plabel[k];	/* Now the job of the CPT to free these strings */
 			}
 			gmt_M_free (GMT, Plabel);	/* But the master array can go */
 		}
-		if (key) {	/* Set the categorical keys */
-			unsigned int ns = 0;
+		if (key) {	/* Want categorical labels */
 			char **keys = NULL;
-			if (!gmt_access (GMT, key, R_OK)) {	/* Got a file with category keys */
+			if (got_key_file) {	/* Got a file with category keys */
 				ns = gmt_read_list (GMT, key, &keys);
 				if (ns < Pout->n_colors) {
 					GMT_Report (GMT->parent, GMT_MSG_ERROR, "The categorical keys file %s had %d entries but CPT has %d categories\n", key, ns, Pout->n_colors);
-					gmt_free_list (GMT, keys, ns);
 					return (GMT_RUNTIME_ERROR);
 				}
 				else if (ns > Pout->n_colors)
@@ -1638,19 +1635,16 @@ int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, s
 			}
 			else	/* Got comma-separated keys */
 				keys = gmt_cat_cpt_strings (GMT, key, Pout->n_colors, &ns);
-			PH->alloc_mode_text[GMT_CPT_INDEX_LBL] = PH->alloc_mode_text[GMT_CPT_INDEX_KEY] = GMT_ALLOC_INTERNALLY;
 			for (unsigned int k = 0; k < MIN (Pout->n_colors, ns); k++) {
 				if (Pout->data[k].key) gmt_M_str_free (Pout->data[k].key);
 				if (k < ns && keys[k]) {
 					Pout->data[k].key = keys[k];	/* Now the job of the CPT to free these strings */
-					if (k >= n_labels) {	/* Use the key as the default label. An explicit label may be empty. */
-						if (Pout->data[k].label) gmt_M_str_free (Pout->data[k].label);
-						Pout->data[k].label = strdup (keys[k]);
-					}
-					keys[k] = NULL;
+					if (label && Pout->data[k].label) continue;	/* Keep the +c labels */
+					if (Pout->data[k].label) gmt_M_str_free (Pout->data[k].label);
+					Pout->data[k].label = strdup (keys[k]);
 				}
 			}
-			gmt_free_list (GMT, keys, ns);
+			gmt_M_free (GMT, keys);	/* But the master array can go */
 			Pout->categorical = GMT_CPT_CATEGORICAL_KEY;
 		}
 		return (GMT_NOERROR);
