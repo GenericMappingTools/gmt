@@ -1,6 +1,4 @@
 /pslegend
-/grdcontour
-/grdfilter
 /grdmask
 /grdselect
 /grdvector
@@ -18,9 +16,6 @@
 /grdview
 /grdpaste
 /grdmath
-/grdcut
-/grdfill
-/grdimage
 /grdinterpolate
 /grdsample
 /potential
@@ -63,10 +58,6 @@
 /grdtrack
 /grdmix
 /grdlandmask
-/grdgradient
-/grdgdal
-/grdfft
-/grdedit
 /windbarbs
 /postscriptlight
 /*/
