@@ -2432,7 +2432,7 @@ int GMT_surface_mt (void *V_API, int mode, void *args) {
 	}
 
 	if (Ctrl->M.active) {	/* Want to mask the grid first */
-		char input[GMT_VF_LEN] = {""}, mask[GMT_VF_LEN] = {""}, cmd[GMT_LEN256] = {""};
+		char input[GMT_VF_LEN] = {""}, mask[GMT_VF_LEN] = {""}, cmd[GMT_LEN512] = {""};
 		static char *V_level = GMT_VERBOSE_CODES;
 		struct GMT_GRID *Gmask = NULL;
 		struct GMT_VECTOR *V = NULL;
@@ -2459,11 +2459,13 @@ int GMT_surface_mt (void *V_API, int mode, void *args) {
 		if (GMT_Open_VirtualFile (API, GMT_IS_GRID, GMT_IS_SURFACE, GMT_OUT|GMT_IS_REFERENCE, NULL, mask) == GMT_NOTSET) {
 			Return (API->error);
 		}
-		sprintf (cmd, "%s -G%s -R%g/%g/%g/%g -I%g/%g -NNaN/1/1 -S%s -V%c --GMT_HISTORY=readonly", input, mask, wesn[XLO], wesn[XHI], wesn[YLO], wesn[YHI],
+		/* Pass -R and -I with full precision: %g keeps only 6 significant digits, so for large
+		 * coordinates (e.g., UTM) the mask grid would be shifted and differ in size from our grid. */
+		snprintf (cmd, GMT_LEN512, "%s -G%s -R%.16g/%.16g/%.16g/%.16g -I%.16g/%.16g -NNaN/1/1 -S%s -V%c --GMT_HISTORY=readonly", input, mask, wesn[XLO], wesn[XHI], wesn[YLO], wesn[YHI],
 			GMT->common.R.inc[GMT_X], GMT->common.R.inc[GMT_Y], Ctrl->M.arg, V_level[GMT->current.setting.verbose]);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Masking grid nodes away from data points via grdmask\n");
-		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Calling grdsample with args %s\n", cmd);
-		if (GMT_Call_Module (API, "grdmask", GMT_MODULE_CMD, cmd) != GMT_NOERROR) {	/* Resample the file */
+		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Calling grdmask with args %s\n", cmd);
+		if (GMT_Call_Module (API, "grdmask", GMT_MODULE_CMD, cmd) != GMT_NOERROR) {	/* Create the mask grid */
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to mask the intermediate grid - exiting\n");
 			Return (API->error);
 		}
@@ -2476,8 +2478,13 @@ int GMT_surface_mt (void *V_API, int mode, void *args) {
 		if ((Gmask = GMT_Read_VirtualFile (API, mask)) == NULL) {	/* Load in the mask grid */
 			Return (API->error);
 		}
-		/* Apply the mask */
-		gmt_M_grd_loop (GMT, Gmask, row, col, ij) C.Grid->data[ij] *= Gmask->data[ij];
+		if (Gmask->header->n_columns != C.Grid->header->n_columns || Gmask->header->n_rows != C.Grid->header->n_rows) {
+			GMT_Report (API, GMT_MSG_ERROR, "Mask grid is %u x %u but the surface grid is %u x %u - exiting\n",
+			            Gmask->header->n_columns, Gmask->header->n_rows, C.Grid->header->n_columns, C.Grid->header->n_rows);
+			Return (GMT_RUNTIME_ERROR);
+		}
+		/* Apply the mask; compute each grid's node index separately in case their pads differ */
+		gmt_M_grd_loop (GMT, Gmask, row, col, ij) C.Grid->data[gmt_M_ijp (C.Grid->header, row, col)] *= Gmask->data[ij];
 		if (GMT_Destroy_Data (API, &Gmask) != GMT_NOERROR) {	/* Done with the mask */
 			Return (API->error);
 		}
