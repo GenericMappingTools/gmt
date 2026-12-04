@@ -1,8 +1,7 @@
 # Report changes in baseline images
 #
 # This workflow is triggered in a PR when any PostScript baseline image tracked
-# by Git LFS has been added, modified, or deleted. Baselines still tracked by DVC
-# are reported by the dvc-diff workflow. GitHub can't display diffs of
+# by Git LFS has been added, modified, or deleted. GitHub can't display diffs of
 # PostScript files, so the old and new images are converted to PNG and uploaded
 # as a workflow artifact, and a comment with a summary table is posted to the PR.
 #
@@ -114,7 +113,7 @@ jobs:
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       run: |
         {
-          # Marker to find this comment again; the dvc-diff workflow comments as the same bot
+          # Marker to find this comment again among other comments by the same bot
           echo "<!-- image-diff -->"
           echo -e "## Summary of changed images\n"
           echo "| Status | Path |"

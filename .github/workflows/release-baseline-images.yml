@@ -24,32 +24,12 @@ jobs:
       with:
         lfs: true
 
-    - name: Setup data version control (DVC)
-      uses: iterative/setup-dvc@v3
-
-    - name: Pull baseline image data from dvc remote
-      id: dvc-pull
-      continue-on-error: true
-      run: |
-        dvc remote modify origin url https://${DAGSHUB_TOKEN}@dagshub.com/GenericMappingTools/gmt.dvc --local
-        dvc pull --remote origin --no-run-cache
-      env:
-        DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
-
-    - name: Download DVC cache from GitHub Artifacts and restore baseline image data
-      if: steps.dvc-pull.outcome == 'failure'
-      run: |
-        gh run download -n dvc-cache -D .dvc/cache/
-        dvc checkout --force
-      env:
-        GH_TOKEN: ${{ github.token }}
-
     - name: Create the baseline image asset in zip format
       run: |
         mkdir baseline-images
-        # All baselines are tracked by Git LFS; keep their paths in the repository
+        # Keep the paths of the Git LFS baselines in the repository
         git lfs ls-files -n | xargs -r cp --parents -t baseline-images
-        zip -r baseline-images baseline-images/ -x "*.dvc"
+        zip -r baseline-images baseline-images/
         shasum -a 256 baseline-images.zip
 
     - name: Upload baseline image as a release asset
