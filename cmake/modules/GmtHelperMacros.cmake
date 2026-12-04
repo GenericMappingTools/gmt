@@ -154,33 +154,26 @@ macro (INSTALL_MODULE_SYMLINK)
 	endif (WIN32 AND GMT_INSTALL_MODULE_LINKS)
 endmacro (INSTALL_MODULE_SYMLINK)
 
-# GMT_FIND_BASELINES (_RESULT _LFS_PATHSPEC)
-# Return the PS baselines relative to the current source directory: those tracked
-# by git (Git LFS) that match _LFS_PATHSPEC, plus those in images/ (DVC) with a
-# file name not already found.
-function (GMT_FIND_BASELINES _RESULT _LFS_PATHSPEC)
+# GMT_FIND_BASELINES (_RESULT _PATHSPEC)
+# Return the PS baselines (tracked by Git LFS) relative to the current source
+# directory that match the ":(glob)" pathspec _PATHSPEC; outside a git checkout
+# (e.g., a release tarball) the pattern is globbed instead.
+function (GMT_FIND_BASELINES _RESULT _PATHSPEC)
 	set (_list)
-	set (_names)
 	if (GIT_FOUND)
-		execute_process (COMMAND ${GIT_EXECUTABLE} ls-files -- ${_LFS_PATHSPEC}
+		execute_process (COMMAND ${GIT_EXECUTABLE} ls-files -- ${_PATHSPEC}
 			WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 			OUTPUT_VARIABLE _tracked
+			RESULT_VARIABLE _status
 			OUTPUT_STRIP_TRAILING_WHITESPACE
 			ERROR_QUIET)
-		if (_tracked)
+		if (_status EQUAL 0 AND _tracked)
 			string (REPLACE "\n" ";" _list "${_tracked}")
-		endif (_tracked)
+		endif (_status EQUAL 0 AND _tracked)
 	endif (GIT_FOUND)
-	foreach (_ps ${_list})
-		get_filename_component (_fig ${_ps} NAME)
-		list (APPEND _names ${_fig})
-	endforeach (_ps)
-	file (GLOB _dvc RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} "${CMAKE_CURRENT_SOURCE_DIR}/images/*.ps")
-	foreach (_ps ${_dvc})
-		get_filename_component (_fig ${_ps} NAME)
-		if (NOT _fig IN_LIST _names)
-			list (APPEND _list ${_ps})
-		endif (NOT _fig IN_LIST _names)
-	endforeach (_ps)
+	if (NOT _list)
+		string (REGEX REPLACE "^:\\(glob\\)" "" _pattern "${_PATHSPEC}")
+		file (GLOB _list RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} "${CMAKE_CURRENT_SOURCE_DIR}/${_pattern}")
+	endif (NOT _list)
 	set (${_RESULT} ${_list} PARENT_SCOPE)
 endfunction (GMT_FIND_BASELINES)

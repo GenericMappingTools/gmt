@@ -117,10 +117,8 @@ if (GIT_FOUND AND HAVE_GIT_VERSION)
 			${GMT_RELEASE_PREFIX}/admin
 			${GMT_RELEASE_PREFIX}/ci
 			${GMT_RELEASE_PREFIX}/test
-			${GMT_RELEASE_PREFIX}/doc/examples/.gitignore
-			${GMT_RELEASE_PREFIX}/doc/examples/images.dvc
-			${GMT_RELEASE_PREFIX}/doc/scripts/.gitignore
-			${GMT_RELEASE_PREFIX}/doc/scripts/images.dvc
+			${GMT_RELEASE_PREFIX}/doc/examples/images
+			${GMT_RELEASE_PREFIX}/doc/scripts/images
 	)
 	add_depend_to_target (gmt_release git_export_release)
 	find_program (GNUTAR NAMES gnutar gtar tar)
