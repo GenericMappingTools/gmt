@@ -1,7 +1,4 @@
 /pslegend
-/grdmask
-/grdselect
-/grdvector
 /modern
 /pshistogram
 /sample1d
@@ -12,12 +9,6 @@
 /pscoast
 /psbasemap
 /mapproject
-/greenspline
-/grdview
-/grdpaste
-/grdmath
-/grdinterpolate
-/grdsample
 /potential
 /pssolar
 /x2sys
@@ -50,14 +41,6 @@
 /mgd77
 /makecpt
 /latex
-/kml
-/img
-/gshhg
-/grdvolume
-/grdtrend
-/grdtrack
-/grdmix
-/grdlandmask
 /windbarbs
 /postscriptlight
 /*/
