@@ -15,16 +15,6 @@
 #-------------------------------------------------------------------------------
 
 if (SPHINX_FOUND)
-	# Copy PS sources for gmt release
-	if (GIT_FOUND AND HAVE_GIT_VERSION)
-		add_custom_target (_scripts_images_release
-			COMMAND ${CMAKE_COMMAND} -E copy_directory
-			${CMAKE_CURRENT_SOURCE_DIR}/images/
-			${GMT_RELEASE_PREFIX}/doc/scripts/images
-			DEPENDS git_export_release)
-		add_depend_to_target (gmt_release _scripts_images_release)
-	endif (GIT_FOUND AND HAVE_GIT_VERSION)
-
 	if (GMT_DOCS_DEPEND_ON_GMT)
 		set (_gmt_command ${GMT_BINARY_DIR}/${CMAKE_CFG_INTDIR}/src/gmt)
 	else (GMT_DOCS_DEPEND_ON_GMT)
@@ -32,7 +22,7 @@ if (SPHINX_FOUND)
 	endif (GMT_DOCS_DEPEND_ON_GMT)
 
 	# Convert PS to PNG
-	file (GLOB _scripts_ps2png RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} "${CMAKE_CURRENT_SOURCE_DIR}/images/*.ps")
+	gmt_find_baselines (_scripts_ps2png ":(glob)*.ps")
 	set (_scripts_png)
 	foreach (_ps ${_scripts_ps2png})
 		get_filename_component (_fig ${_ps} NAME)
@@ -50,7 +40,14 @@ if (SPHINX_FOUND)
 	endforeach (_ps ${_scripts_ps2png})
 
 	# Convert PS to PDF
-	set (_scripts_ps2pdf images/GMT_RGBchart.ps images/GMT_App_F_stand+_iso+.ps images/GMT_App_F_symbol_dingbats.ps)
+	set (_pdf_figs GMT_RGBchart.ps GMT_App_F_stand+_iso+.ps GMT_App_F_symbol_dingbats.ps)
+	set (_scripts_ps2pdf)
+	foreach (_ps ${_scripts_ps2png})
+		get_filename_component (_fig ${_ps} NAME)
+		if (_fig IN_LIST _pdf_figs)
+			list (APPEND _scripts_ps2pdf ${_ps})
+		endif (_fig IN_LIST _pdf_figs)
+	endforeach (_ps)
 	set (_scripts_pdf)
 	foreach (_ps ${_scripts_ps2pdf})
 		get_filename_component (_fig ${_ps} NAME)
