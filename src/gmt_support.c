@@ -1611,6 +1611,7 @@ void gmt_explain_cpt_input (struct GMTAPI_CTRL *API, char option) {
 }
 
 int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, struct GMT_PALETTE *Pout) {
+		unsigned int n_labels = 0;
 		bool got_key_file = (key && !gmt_access (GMT, key, R_OK));	/* Want categorical labels read from file */
 		unsigned int ns = 0;
 		Pout->categorical = GMT_CPT_CATEGORICAL_VAL;
@@ -1621,6 +1622,7 @@ int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, s
 				if (Plabel[k]) Pout->data[k].label = Plabel[k];	/* Now the job of the CPT to free these strings */
 			}
 			gmt_M_free (GMT, Plabel);	/* But the master array can go */
+			if (label) n_labels = ns;	/* Count all +c items, including empty ones */
 		}
 		if (key) {	/* Want categorical labels */
 			char **keys = NULL;
@@ -1639,6 +1641,7 @@ int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, s
 				if (Pout->data[k].key) gmt_M_str_free (Pout->data[k].key);
 				if (k < ns && keys[k]) {
 					Pout->data[k].key = keys[k];	/* Now the job of the CPT to free these strings */
+					if (k < n_labels) continue;	/* Keep the +c labels, even empty ones */
 					if (Pout->data[k].label) gmt_M_str_free (Pout->data[k].label);
 					Pout->data[k].label = strdup (keys[k]);
 				}
