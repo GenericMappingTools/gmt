@@ -693,7 +693,12 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 			!(nc_get_att_double (ncid, ids[HH->xy_dim[0]], "valid_min", &dummy[0]) +
 			nc_get_att_double (ncid, ids[HH->xy_dim[0]], "valid_max", &dummy[1])));
 		*/
-		has_range = (!nc_get_att_double (ncid, ids[HH->xy_dim[0]], "actual_range", dummy));
+		{	/* Read the range into its own array. MSVC 14.51+ drops this call when it writes
+			   into a local array element and has_vector is false (gmt#9261, MSVC DevCom 11169239). */
+			double range[2];
+			has_range = (!nc_get_att_double (ncid, ids[HH->xy_dim[0]], "actual_range", range));
+			if (has_range) dummy[0] = range[0], dummy[1] = range[1];
+		}
 
 		if (has_vector && has_range) {	/* Has both so we can do a basic sanity check */
 
@@ -800,7 +805,12 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 			!(nc_get_att_double (ncid, ids[HH->xy_dim[1]], "valid_min", &dummy[0]) +
 			nc_get_att_double (ncid, ids[HH->xy_dim[1]], "valid_max", &dummy[1])));
 		*/
-		has_range = (!nc_get_att_double (ncid, ids[HH->xy_dim[1]], "actual_range", dummy));
+		{	/* Read the range into its own array. MSVC 14.51+ drops this call when it writes
+			   into a local array element and has_vector is false (gmt#9261, MSVC DevCom 11169239). */
+			double range[2];
+			has_range = (!nc_get_att_double (ncid, ids[HH->xy_dim[1]], "actual_range", range));
+			if (has_range) dummy[0] = range[0], dummy[1] = range[1];
+		}
 
 		if (has_vector && has_range) {	/* Has both so we can do a basic sanity check */
 			threshold = (0.5+GMT_CONV5_LIMIT) * dy;
