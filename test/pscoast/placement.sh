@@ -3,6 +3,7 @@
 # Create triplicate plots of each.
 
 ps=placement.ps
+gmt set MAP_FRAME_TYPE plain
 
 coast () {
 gmt pscoast -B+glightblue -Dc -Gblack -O -K -Ya0c $*

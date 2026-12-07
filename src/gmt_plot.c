@@ -950,10 +950,18 @@ GMT_LOCAL void gmtplot_fancy_frame_offset (struct GMT_CTRL *GMT, double angle, d
 	shift[1] = -GMT->current.setting.map_frame_width * c;
 }
 
+GMT_LOCAL struct GMT_PLOT_AXIS_ITEM *gmtplot_fancy_frame_item (struct GMT_CTRL *GMT, unsigned int axis, unsigned int k) {
+	/* Item giving the checker interval; with only -Bg the primary frame uses the gridline interval */
+	struct GMT_PLOT_AXIS_ITEM *T = &GMT->current.map.frame.axis[axis].item[k ? GMT_TICK_LOWER : GMT_TICK_UPPER];
+	struct GMT_PLOT_AXIS_ITEM *G = &GMT->current.map.frame.axis[axis].item[GMT_GRID_UPPER];
+	if (k == 0 && !T->active && !G->special) T = G;	/* Custom gridlines have no regular interval for checkers */
+	return T;
+}
+
 GMT_LOCAL void gmtplot_fancy_frame_straightlon_checkers (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, bool secondary_too) {
 	/* Plot checkers along straight longitude boundaries */
 	int i, k, nx;
-	unsigned int shade, item[2] = {GMT_TICK_UPPER, GMT_TICK_LOWER};
+	unsigned int shade;
 	double dx, w1, val, v1, v2, x1, x2, y1, y2, shift_s[2], shift_n[2], scale[2];
 	struct GMT_PLOT_AXIS_ITEM *T = NULL;
 
@@ -969,7 +977,7 @@ GMT_LOCAL void gmtplot_fancy_frame_straightlon_checkers (struct GMT_CTRL *GMT, s
 	gmtplot_fancy_frame_offset (GMT, d_atan2 (y2 - y1, x2 - x1), shift_n);
 
 	for (k = 0; k < 1 + secondary_too; k++) {
-		T = &GMT->current.map.frame.axis[GMT_X].item[item[k]];
+		T = gmtplot_fancy_frame_item (GMT, GMT_X, k);
 		if (T->active) {
 			dx = gmtlib_get_map_interval (GMT, GMT->current.map.frame.axis[GMT_X].type, T);
 			shade = (urint (floor ((w - T->phase)/ dx))) % 2;
@@ -1000,7 +1008,7 @@ GMT_LOCAL void gmtplot_fancy_frame_straightlon_checkers (struct GMT_CTRL *GMT, s
 GMT_LOCAL void gmtplot_fancy_frame_curvedlon_checkers (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, bool secondary_too) {
 	/* Plot checkers along curved longitude boundaries */
 	int i, k, nx;
-	unsigned int shade, item[2] = {GMT_TICK_UPPER, GMT_TICK_LOWER};
+	unsigned int shade;
 	double dx, w1, v1, v2, val, x1, x2, y1, y2, az1, az2, dr, scale[2], radius_s, radius_n;
 	struct GMT_PLOT_AXIS_ITEM *T;
 
@@ -1013,7 +1021,7 @@ GMT_LOCAL void gmtplot_fancy_frame_curvedlon_checkers (struct GMT_CTRL *GMT, str
 	radius_n = hypot (x2 - GMT->current.proj.c_x0, y2 - GMT->current.proj.c_y0);
 
 	for (k = 0; k < 1 + secondary_too; k++) {
-		T = &GMT->current.map.frame.axis[GMT_X].item[item[k]];
+		T = gmtplot_fancy_frame_item (GMT, GMT_X, k);
 		if (T->active) {
 			dx = gmtlib_get_map_interval (GMT, GMT->current.map.frame.axis[GMT_X].type, T);
 			shade = urint (floor ((w - T->phase) / dx)) % 2;
@@ -1062,7 +1070,7 @@ GMT_LOCAL void gmtplot_fancy_frame_curvedlon_checkers (struct GMT_CTRL *GMT, str
 GMT_LOCAL void gmtplot_fancy_frame_straightlat_checkers (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, bool secondary_too) {
 	/* Plot checkers along straight latitude boundaries */
 	int i, k, ny;
-	unsigned int shade, item[2] = {GMT_TICK_UPPER, GMT_TICK_LOWER};
+	unsigned int shade;
 	double dy, s1, val, v1, v2, x1, x2, y1, y2, shift_w[2], shift_e[2], scale[2];
 	struct GMT_PLOT_AXIS_ITEM *T = NULL;
 
@@ -1080,7 +1088,7 @@ GMT_LOCAL void gmtplot_fancy_frame_straightlat_checkers (struct GMT_CTRL *GMT, s
 	/* Tick S-N axes */
 
 	for (k = 0; k < 1 + secondary_too; k++) {
-		T = &GMT->current.map.frame.axis[GMT_Y].item[item[k]];
+		T = gmtplot_fancy_frame_item (GMT, GMT_Y, k);
 		if (T->active) {
 			dy = gmtlib_get_map_interval (GMT, GMT->current.map.frame.axis[GMT_Y].type, T);
 			shade = urint (floor ((s - T->phase) / dy)) % 2;
@@ -1138,7 +1146,7 @@ GMT_LOCAL void gmtplot_fancy_frame_straight_outline (struct GMT_CTRL *GMT, struc
 		++kn;
 	}
 	axis = side % 2;	/* Gives 0 for GMT_X and 1 for GMT_Y */
-	T = &GMT->current.map.frame.axis[axis].item[GMT_TICK_UPPER];
+	T = gmtplot_fancy_frame_item (GMT, axis, 0);
 	if (!T->active) return;
 
 	gmt_geo_to_xy (GMT, lonA, latA, &x[0], &y[0]);
@@ -1199,7 +1207,7 @@ GMT_LOCAL void gmtplot_fancy_frame_curved_outline (struct GMT_CTRL *GMT, struct 
 }
 
 GMT_LOCAL void gmtplot_rounded_framecorners (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, bool secondary_too) {
-	unsigned int k, kn, item[2] = {GMT_TICK_UPPER, GMT_TICK_LOWER};
+	unsigned int k, kn;
 	double x1, y1, x2, y2, anglew, anglee, x, y, width;
 	struct GMT_PLOT_AXIS_ITEM *Tx = NULL, *Ty = NULL;
 
@@ -1216,8 +1224,8 @@ GMT_LOCAL void gmtplot_rounded_framecorners (struct GMT_CTRL *GMT, struct PSL_CT
 	width = ((secondary_too) ? 0.5 : 1.0) * fabs (GMT->current.setting.map_frame_width);
 	kn = (secondary_too) ? 2 : 1;
 	for (k = 0; k < kn; k++) {
-		Tx = &GMT->current.map.frame.axis[GMT_X].item[item[k]];
-		Ty = &GMT->current.map.frame.axis[GMT_Y].item[item[k]];
+		Tx = gmtplot_fancy_frame_item (GMT, GMT_X, k);
+		Ty = gmtplot_fancy_frame_item (GMT, GMT_Y, k);
 		if (!(Tx->active && Ty->active)) continue;
 		if (GMT->current.map.frame.side[S_SIDE] && GMT->current.map.frame.side[E_SIDE]) {
 			gmt_geo_to_xy (GMT, e, s, &x, &y);
