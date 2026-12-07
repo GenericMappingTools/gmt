@@ -1613,9 +1613,11 @@ void gmt_explain_cpt_input (struct GMTAPI_CTRL *API, char option) {
 int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, struct GMT_PALETTE *Pout) {
 		bool got_key_file = (key && !gmt_access (GMT, key, R_OK));	/* Want categorical labels read from file */
 		unsigned int ns = 0;
+		struct GMT_PALETTE_HIDDEN *PH = gmt_get_C_hidden (Pout);
 		Pout->categorical = GMT_CPT_CATEGORICAL_VAL;
 		if (label || (key && !got_key_file)) {	/* Want auto-categorical labels appended to each CPT record */
 			char **Plabel = gmt_cat_cpt_strings (GMT, (label) ? label : key, Pout->n_colors, &ns);
+			PH->alloc_mode_text[GMT_CPT_INDEX_LBL] = GMT_ALLOC_INTERNALLY;
 			for (unsigned int k = 0; k < MIN (Pout->n_colors, ns); k++) {
 				if (Pout->data[k].label) gmt_M_str_free (Pout->data[k].label);
 				if (Plabel[k]) Pout->data[k].label = Plabel[k];	/* Now the job of the CPT to free these strings */
@@ -1628,13 +1630,17 @@ int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, s
 				ns = gmt_read_list (GMT, key, &keys);
 				if (ns < Pout->n_colors) {
 					GMT_Report (GMT->parent, GMT_MSG_ERROR, "The categorical keys file %s had %d entries but CPT has %d categories\n", key, ns, Pout->n_colors);
+					gmt_free_list (GMT, keys, ns);
 					return (GMT_RUNTIME_ERROR);
 				}
-				else if (ns > Pout->n_colors)
+				else if (ns > Pout->n_colors) {
 					GMT_Report (GMT->parent, GMT_MSG_WARNING, "The categorical keys file %s had %d entries but only %d are needed - skipping the extra keys\n", key, ns, Pout->n_colors);
+					for (unsigned int k = Pout->n_colors; k < ns; k++) gmt_M_str_free (keys[k]);
+				}
 			}
 			else	/* Got comma-separated keys */
 				keys = gmt_cat_cpt_strings (GMT, key, Pout->n_colors, &ns);
+			PH->alloc_mode_text[GMT_CPT_INDEX_KEY] = PH->alloc_mode_text[GMT_CPT_INDEX_LBL] = GMT_ALLOC_INTERNALLY;
 			for (unsigned int k = 0; k < MIN (Pout->n_colors, ns); k++) {
 				if (Pout->data[k].key) gmt_M_str_free (Pout->data[k].key);
 				if (k < ns && keys[k]) {
