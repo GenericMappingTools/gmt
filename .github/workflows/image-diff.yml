@@ -2,8 +2,8 @@
 #
 # This workflow is triggered in a PR when any PostScript baseline image tracked
 # by Git LFS has been added, modified, or deleted. GitHub can't display diffs of
-# PostScript files, so the old and new images are converted to PNG and uploaded
-# as a workflow artifact, and a comment with a summary table is posted to the PR.
+# PostScript files, so the old and new images are converted to PNG, uploaded as
+# a workflow artifact, and attached side by side to a comment posted to the PR.
 #
 name: Image diff
 
@@ -106,6 +106,9 @@ jobs:
     # Old and new images (as PNG): <artifact link>
     #
     # Report last updated at commit abcdef
+    #
+    # report-images.md adds an old/new table per image, whose local PNG paths
+    # `gh pr comment --attach` rewrites to the uploaded images.
     - name: Generate the image diff report
       if: steps.changes.outputs.count != '0'
       env:
@@ -131,11 +134,28 @@ jobs:
           else
             echo -e "\nToo many changed images to convert them to PNG.\n"
           fi
-          echo "Report last updated at commit ${HEAD_SHA}"
         } > report.md
+        cp report.md report-images.md
+        echo "Report last updated at commit ${HEAD_SHA}" >> report.md
+        # gh attaches at most 50 files per comment
+        if [ -d image-diff ] && [ "$(find image-diff -name '*.png' | wc -l)" -le 50 ]; then
+          while read -r status file; do
+            png=${file%.ps}.png
+            old="_(none)_"; new="_(none)_"
+            [ -f "image-diff/old/$png" ] && old="![old](image-diff/old/$png)" && echo "image-diff/old/$png" >> attach.txt
+            [ -f "image-diff/new/$png" ] && new="![new](image-diff/new/$png)" && echo "image-diff/new/$png" >> attach.txt
+            echo -e "<details open><summary><code>$file</code></summary>\n"
+            echo "| Old | New |"
+            echo "|---|---|"
+            echo "| $old | $new |"
+            echo -e "\n</details>\n"
+          done < changes.txt >> report-images.md
+        fi
+        echo "Report last updated at commit ${HEAD_SHA}" >> report-images.md
         cat report.md >> $GITHUB_STEP_SUMMARY
 
     # The token is read-only in PRs from forks, so the report is also in the job summary.
+    # If the images cannot be attached, the report without them is posted instead.
     - name: Create or update the PR comment
       if: steps.changes.outputs.count != '0'
       continue-on-error: true
@@ -144,8 +164,33 @@ jobs:
         PR_NUMBER: ${{ github.event.pull_request.number }}
       run: |
         set -o pipefail
-        comment_id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate \
-          --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- image-diff -->"))) | .id' | tail -n 1)
+        bot_comments=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate \
+          --jq '.[] | select(.user.login == "github-actions[bot]") | "\(.id) \(.body | startswith("<!-- image-diff -->"))"')
+        comment_id=$(awk '$2 == "true" {id = $1} END {print id}' <<< "$bot_comments")
+        last_id=$(tail -n 1 <<< "$bot_comments" | cut -d' ' -f1)
+        if [ -s attach.txt ]; then
+          # `gh pr comment --attach` needs gh >= 2.106
+          if ! gh pr comment --help | grep -q -- --attach; then
+            curl -fsSL https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_linux_amd64.tar.gz | tar xz -C "$RUNNER_TEMP" || true
+            export PATH="$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin:$PATH"
+          fi
+          attach=()
+          while read -r png; do attach+=(--attach "$png"); done < attach.txt
+          # --edit-last edits the bot's last comment, so use it only when that is the report
+          if [ -n "$comment_id" ] && [ "$comment_id" = "$last_id" ]; then
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --edit-last --body-file report-images.md "${attach[@]}" && exit 0
+          else
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file report-images.md "${attach[@]}" || true
+            # gh posts the comment even if only some images uploaded, so look for it
+            new_id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate \
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- image-diff -->"))) | .id' | tail -n 1)
+            if [ -n "$new_id" ] && [ "$new_id" != "$comment_id" ]; then
+              [ -z "$comment_id" ] || gh api --method DELETE "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}"
+              exit 0
+            fi
+          fi
+          echo "::warning::Could not attach the images; posting the report without them"
+        fi
         if [ -n "$comment_id" ]; then
           gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" -F body=@report.md > /dev/null
         else
