@@ -169,11 +169,6 @@ jobs:
         comment_id=$(awk '$2 == "true" {id = $1} END {print id}' <<< "$bot_comments")
         last_id=$(tail -n 1 <<< "$bot_comments" | cut -d' ' -f1)
         if [ -s attach.txt ]; then
-          # `gh pr comment --attach` needs gh >= 2.106
-          if ! gh pr comment --help | grep -q -- --attach; then
-            curl -fsSL https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_linux_amd64.tar.gz | tar xz -C "$RUNNER_TEMP" || true
-            export PATH="$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin:$PATH"
-          fi
           attach=()
           while read -r png; do attach+=(--attach "$png"); done < attach.txt
           # --edit-last edits the bot's last comment, so use it only when that is the report
