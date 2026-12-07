@@ -27,6 +27,7 @@
  */
 
 #include "gmt_dev.h"
+#include "gmt_version_git.h"
 
 #define PROGRAM_NAME	"gmt"
 

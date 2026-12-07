@@ -52,6 +52,7 @@
 
 #include "gmt_dev.h"
 #include "gmt_internals.h"
+#include "gmt_version_git.h"
 #include <curl/curl.h>
 #ifdef WIN32
 #include <sys/utime.h>

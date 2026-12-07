@@ -1,0 +1,28 @@
+/*--------------------------------------------------------------------
+ *
+ *  Copyright (c) 1991-2026 by the GMT Team (https://www.generic-mapping-tools.org/team.html)
+ *  See LICENSE.TXT file for copying and redistribution conditions.
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU Lesser General Public License as published by
+ *  the Free Software Foundation; version 3 or any later version.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU Lesser General Public License for more details.
+ *
+ *  Contact info: www.generic-mapping-tools.org
+ *--------------------------------------------------------------------*/
+
+/* Version strings that change with every commit, kept out of config.h and gmt_version.h so only their few users recompile */
+
+#pragma once
+#ifndef GMT_VERSION_GIT_H_
+#define GMT_VERSION_GIT_H_
+
+#define GMT_PACKAGE_VERSION_WITH_GIT_REVISION "@GMT_PACKAGE_VERSION_WITH_GIT_REVISION@"
+#define GMT_BUILD_DATE "@GMT_BUILD_DATE@"
+#define GMT_STRING GMT_PACKAGE_VERSION_WITH_GIT_REVISION
+
+#endif /* !GMT_VERSION_GIT_H_ */

@@ -216,6 +216,7 @@
 
 #include "gmt_dev.h"
 #include "gmt_internals.h"
+#include "gmt_version_git.h"
 #include "gmt_sharedlibs.h" 	/* Common shared libs structures */
 #include <stdarg.h>
 #include "gmt_gsformats.h"
