@@ -4,7 +4,9 @@
 name: Docs
 
 on:
-  # pull_request:
+  # Pull requests only build the documentation when they have the "preview-docs" label
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
   push:
     branches:
       - master
@@ -13,6 +15,7 @@ on:
       - 'ci/**'
       - 'doc/**'
       - '**/CMakeLists.txt'
+      - '.github/actions/**'
       - '.github/workflows/docs.yml'
   release:
     types:
@@ -24,15 +27,21 @@ defaults:
     # default to use bash shell
     shell: bash -el {0}
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
-
 jobs:
   docs:
     name: ${{ matrix.name }}
+    # On pull requests, only run when the PR has the "preview-docs" label, and don't
+    # run again when another label is added
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'preview-docs') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'preview-docs'))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    # Job-level, so that a skipped run (e.g., adding another label) doesn't cancel a running build
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.os }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
     env:
       # directories
@@ -82,18 +91,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - name: Download DVC cache from GitHub Artifacts
-        continue-on-error: true
-        run: gh run download -n dvc-cache -D .dvc/cache/
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-      - name: Pull missing baseline image data from dvc remote
-        run: |
-          dvc remote modify origin url https://${DAGSHUB_TOKEN}@dagshub.com/GenericMappingTools/gmt.dvc --local
-          dvc pull --remote origin --no-run-cache --force || dvc checkout --force
-        env:
-          DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
+      - name: Checkout the Git LFS objects (i.e., the baseline images)
+        uses: ./.github/actions/checkout-lfs
 
       - name: Configure GMT
         run: bash ci/config-gmt.sh
@@ -108,7 +107,7 @@ jobs:
 
       - name: Setup MSVC (Windows)
         if: runner.os == 'Windows'
-        uses: TheMrMilchmann/setup-msvc-dev@v4.1.0
+        uses: TheMrMilchmann/setup-msvc-dev@v4.1.1
         with:
           arch: x64
 
@@ -136,6 +135,19 @@ jobs:
           # Show warnings saved in html.log and man.log but filter out "duplicate label" warnings.
           # See https://github.com/GenericMappingTools/gmt/issues/7253
           grep -v 'WARNING: duplicate label -' doc/rst/html.log
+
+      # Pull requests get a preview on Read the Docs. Secrets aren't available to
+      # pull requests from forks, so the upload is skipped for them.
+      - name: Upload documentation to Read the Docs
+        uses: readthedocs/upload-action@v1
+        with:
+          token: ${{ secrets.READTHEDOCS_TOKEN }}
+          project-slug: gmt-dev-docs
+          html: build/doc/rst/html
+        if: >-
+          matrix.os == 'ubuntu-latest' &&
+          (github.event_name != 'pull_request' ||
+           github.event.pull_request.head.repo.full_name == github.repository)
 
       - name: Install GMT
         run: |

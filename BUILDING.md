@@ -23,7 +23,7 @@ for instructions to install these dependencies on various operation systems.
 
 To build GMT, you have to install:
 
-- [CMake](https://cmake.org/) (>=3.16)
+- [CMake](https://cmake.org/) (>=3.17)
 - [netCDF](https://www.unidata.ucar.edu/software/netcdf/) (>=4.0, netCDF-4/HDF5 support mandatory)
 - [curl](https://curl.haxx.se/)
 - [GDAL](https://www.gdal.org/) (Ability to read and write numerous grid and image formats)
@@ -56,7 +56,7 @@ Install for building GMT documentation and running tests (not required for gener
 
 - [Sphinx](http://www.sphinx-doc.org) (>=1.8, for building the documentation)
 - [GraphicsMagick](http://www.graphicsmagick.org/) (for running the tests)
-- [dvc](https://dvc.org/) (for running the tests and building the documentation)
+- [Git LFS](https://git-lfs.com/) (for running the tests and building the documentation)
 - [pngquant](https://pngquant.org/) (optional, for optimizing PNG images in the documentation)
 
 ### Required support data
