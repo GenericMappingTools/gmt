@@ -9728,7 +9728,13 @@ int gmtlib_write_cpt (struct GMT_CTRL *GMT, void *dest, unsigned int dest_type, 
 		gmt_ascii_format_col (GMT, hi, P->data[i].z_high, GMT_OUT, GMT_Z);
 
 		if (P->categorical) {
-			if (P->categorical & GMT_CPT_CATEGORICAL_KEY) strncpy (lo, P->data[i].key, GMT_LEN64-1);
+			if (P->categorical & GMT_CPT_CATEGORICAL_KEY) {
+				char *key = P->data[i].key;
+				if (key[0] && key[1] == '\0' && strchr ("BFN", key[0]))	/* Escape key so it is not read as a B, F, or N record */
+					snprintf (lo, GMT_LEN64, "\\%s", key);
+				else
+					strncpy (lo, key, GMT_LEN64-1);
+			}
 			if (P->model & GMT_GRAY)
 				fprintf (fp, format, lo, gmt_putgray (GMT, P->data[i].hsv_low), '\t');
 			if (P->model & GMT_HSV)
