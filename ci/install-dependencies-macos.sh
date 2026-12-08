@@ -17,19 +17,24 @@ PACKAGE="${PACKAGE:-false}"
 
 # packages for compiling GMT
 # cmake is pre-installed on GitHub Actions
-packages="ninja curl pcre2 netcdf gdal geos fftw libomp"
-mamba_packages="ghostscript=10.03.0"
+if [ "$PACKAGE" = "true" ]; then
+    packages="ninja curl pcre2 netcdf gdal geos fftw libomp"
+    mamba_packages="ghostscript=10.03.0"
+else
+    # conda-forge's libgdal-core starts much faster than Homebrew's gdal, which loads ~130 extra dylibs
+    packages="ninja curl pcre2"
+    mamba_packages="ghostscript=10.03.0 libgdal-core libgdal-netcdf libnetcdf=*=nompi_* geos fftw=*=nompi_* llvm-openmp"
+fi
 
 # packages for build documentation
 if [ "$BUILD_DOCS" = "true" ]; then
     packages+=" pngquant"
-    mamba_packages+=" sphinx dvc pip"
+    mamba_packages+=" sphinx pip"
 fi
 
 # packages for running GMT tests
 if [ "$RUN_TESTS" = "true" ]; then
     packages+=" graphicsmagick"
-    mamba_packages+=" dvc"
 fi
 
 if [ "$PACKAGE" = "true" ]; then
@@ -44,6 +49,7 @@ brew install ${packages}
 # Install packages via micromamba into a dedicated environment
 micromamba create --yes --name gmt ${mamba_packages} -c conda-forge
 MAMBA_PREFIX="${MAMBA_ROOT_PREFIX}/envs/gmt"
+micromamba list --name gmt
 echo "${MAMBA_PREFIX}/bin" >> $GITHUB_PATH
 
 # Remove pcre-config from micromamba's path so cmake won't find the micromamba's one

@@ -39,6 +39,7 @@ jobs:
               - 'test/**'
               - 'doc/examples/**'
               - 'doc/scripts/**'
+              - '.github/actions/**'
               - '.github/workflows/tests.yml'
 
   test:
@@ -65,7 +66,7 @@ jobs:
           - name: Linux
             os: ubuntu-latest
           - name: macOS
-            os: macos-15-intel # macos-14 use M1 chips, which causes many failures
+            os: macos-26
           - name: Windows
             os: windows-latest
 
@@ -81,7 +82,7 @@ jobs:
 
       - name: Setup micromamba
         uses: mamba-org/setup-micromamba@v3.2.1
-        if: runner.os == 'macOS'
+        if: runner.os != 'Windows'
 
       - name: Install GMT dependencies
         run: |
@@ -119,7 +120,7 @@ jobs:
 
       - name: Setup MSVC (Windows)
         if: runner.os == 'Windows'
-        uses: TheMrMilchmann/setup-msvc-dev@v4.1.0
+        uses: TheMrMilchmann/setup-msvc-dev@v4.1.1
         with:
           arch: x64
 
@@ -129,26 +130,11 @@ jobs:
         run: |
           mkdir build
           cd build
-          cmake -G Ninja .. -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%\scripts\buildsystems\vcpkg.cmake -DCMAKE_BUILD_TYPE=Release
+          cmake -G Ninja .. -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%\scripts\buildsystems\vcpkg.cmake -DCMAKE_BUILD_TYPE=Release -DVCPKG_APPLOCAL_DEPS=OFF
           cmake --build .
 
-      - name: Pull baseline image data from dvc remote
-        id: dvc-pull
-        continue-on-error: true
-        run: |
-          dvc remote modify origin url https://${DAGSHUB_TOKEN}@dagshub.com/GenericMappingTools/gmt.dvc --local
-          dvc pull --remote origin --no-run-cache --force
-        env:
-          DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
-
-      - name: Download DVC cache from GitHub Artifacts and restore baseline image data
-        if: steps.dvc-pull.outcome == 'failure'
-        run: |
-          rm -rf .dvc/cache
-          gh run download -n dvc-cache -D .dvc/cache/
-          dvc checkout --force
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Checkout the Git LFS objects (i.e., the baseline images)
+        uses: ./.github/actions/checkout-lfs
 
       - name: Install GMT
         run: |
@@ -185,6 +171,7 @@ jobs:
           head -n 30 /tmp/cost.txt | awk 'NF==3 {printf("%50-s %d %5.1f\n", $1, $2, $3)}'
         env:
           CTEST_ARGS : "--output-on-failure --force-new-ctest-process -j4 --timeout 480"
+          OMP_NUM_THREADS : 1    # ctest -j4 already fills the cores; more threads per test oversubscribe them
 
       - name: Run DOS batch examples (Windows)
         shell: cmd
@@ -201,12 +188,12 @@ jobs:
         if: failure()
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v6.0.1
+        uses: codecov/codecov-action@v7.1.1
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         with:
           fail_ci_if_error: false
-        if: always()
+        if: always() && runner.os != 'Windows'
 
   # Twin of "test" - see build-skip in build.yml.
   test-skip:

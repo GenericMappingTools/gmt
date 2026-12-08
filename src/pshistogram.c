@@ -297,6 +297,21 @@ GMT_LOCAL int pshistogram_fill_boxes (struct GMT_CTRL *GMT, struct PSHISTOGRAM_I
 	return (0);
 }
 
+GMT_LOCAL bool pshistogram_auto_annot (struct GMT_CTRL *GMT, unsigned int axis) {
+	/* True if we may pick the annotation interval for this axis: not when -B only set ticks, gridlines or no intervals (e.g., -Bf, -B0) */
+	unsigned int k;
+	struct GMT_PLOT_AXIS *A = &GMT->current.map.frame.axis[axis];
+	if (A->item[GMT_ANNOT_UPPER].interval != 0.0)
+		return false;
+	if (A->item[GMT_ANNOT_UPPER].active)
+		return true;
+	for (k = GMT_ANNOT_UPPER; k <= GMT_GRID_LOWER; k++) {
+		if (A->item[k].active)
+			return false;
+	}
+	return !GMT->current.map.frame.set[axis];
+}
+
 GMT_LOCAL double pshistogram_set_xy_array (struct GMT_CTRL *GMT, struct PSHISTOGRAM_CTRL *Ctrl, struct PSHISTOGRAM_INFO *F, uint64_t ibox, double *x, double *y, double *px, double *py) {
 	/* Compute the x- and y-coordinates for this bar given bin ibox and return polygon coordinates via px, py.
 	 * We also return the z-value of the bar for CPT lookup purposes. */
@@ -968,11 +983,13 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 	F.weights = Ctrl->Z.weights;
 	F.T = &(Ctrl->T.T);
 	if (!Ctrl->I.active && (!GMT->common.R.active[RSET] || GMT->common.R.wesn[YLO] == GMT->common.R.wesn[YHI])) automatic = true;
-	if (GMT->common.R.active[RSET]) {	/* Gave -R which initially defines the bins also */
+	if (GMT->common.R.active[RSET]) {	/* Gave -R which defines the plot region */
 		gmt_M_memcpy (F.wesn, GMT->common.R.wesn, 4, double);
-		Ctrl->T.T.min = F.wesn[XLO]; Ctrl->T.T.max = F.wesn[XHI];
+		if (Ctrl->T.T.set != 3) {	/* No -T<min>/<max>/<inc> so the x-range in -R also defines the bins */
+			Ctrl->T.T.min = F.wesn[XLO]; Ctrl->T.T.max = F.wesn[XHI];
+		}
 	}
-	if (Ctrl->T.T.set == 3) {	/* Gave a specific -Tmin/max/inc setting */
+	else if (Ctrl->T.T.set == 3) {	/* No -R but gave a specific -T<min>/<max>/<inc> so use that x-range for the plot region */
 		F.wesn[XLO] = Ctrl->T.T.min; F.wesn[XHI] = Ctrl->T.T.max;
 	}
 	n_cols = (F.weights) ? 2 : 1;
@@ -985,10 +1002,6 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 	}
 	if (GMT_Begin_IO (API, GMT_IS_DATASET, GMT_IN, GMT_HEADER_ON) != GMT_NOERROR) {	/* Enables data input and sets access mode */
 		Return (API->error);
-	}
-
-	if (Ctrl->C.active && (P = GMT_Read_Data (API, GMT_IS_PALETTE, GMT_IS_FILE, GMT_IS_NONE, GMT_READ_NORMAL, NULL, Ctrl->C.file, NULL)) == NULL) {
-		Return (GMT_DATA_READ_ERROR);
 	}
 
 	data = gmt_M_memory (GMT, NULL, n_alloc , double);
@@ -1111,7 +1124,7 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 			F.wesn[XHI] = ceil  (b_max / tmp) * tmp;
 		}
 		if (GMT->current.proj.xyz_projection[GMT_X] == GMT_LOG10 && F.wesn[XLO] == 0.0) F.wesn[XLO] = 1.0;	/* To avoid any log10 of zero issues */
-		if (GMT->current.map.frame.axis[GMT_X].item[GMT_ANNOT_UPPER].interval == 0.0) {
+		if (pshistogram_auto_annot (GMT, GMT_X)) {	/* Annotations not set */
 			GMT->current.map.frame.axis[GMT_X].item[GMT_ANNOT_UPPER].interval = GMT->current.map.frame.axis[GMT_X].item[GMT_TICK_UPPER].interval = tmp;
 			GMT->current.map.frame.axis[GMT_X].item[GMT_ANNOT_UPPER].parent = 0;
 			GMT->current.map.frame.axis[GMT_X].item[GMT_ANNOT_UPPER].active = true;
@@ -1260,6 +1273,30 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 		Return (GMT_NOERROR);
 	}
 
+	if (Ctrl->C.active) {	/* A master CPT is stretched to the bin midpoints or to the bin values (+b) */
+		double z_min, z_max;
+		if (Ctrl->C.binval) {
+			z_min = z_max = 0.0;
+			for (uint64_t ibox = 0; ibox < F.n_boxes; ibox++) {
+				z_min = MIN (z_min, F.boxh[ibox]);
+				z_max = MAX (z_max, F.boxh[ibox]);
+			}
+			if (F.hist_type == PSHISTOGRAM_FREQ_PCT || F.hist_type == PSHISTOGRAM_LOG_FREQ_PCT || F.hist_type == PSHISTOGRAM_LOG10_FREQ_PCT) {
+				z_min = (F.sum_w > 0.0) ? 100.0 * z_min / F.sum_w : 0.0;
+				z_max = (F.sum_w > 0.0) ? 100.0 * z_max / F.sum_w : 0.0;
+			}
+		}
+		else {	/* Must include the first and last bin midpoints used for the lookup */
+			z_min = MIN (F.wesn[XLO], 0.5 * (F.T->array[0] + F.T->array[1]));
+			z_max = MAX (F.wesn[XHI], 0.5 * (F.T->array[F.n_boxes-1] + F.T->array[F.n_boxes]));
+		}
+		if ((P = gmt_get_palette (GMT, Ctrl->C.file, GMT_CPT_OPTIONAL, z_min, z_max, 0.0)) == NULL) {
+			gmt_M_free (GMT, data);		gmt_M_free (GMT, F.boxh);
+			if (F.weights) gmt_M_free (GMT, weights);
+			Return (GMT_DATA_READ_ERROR);
+		}
+	}
+
 	if (automatic) {	/* Set up s/n based on 'clever' rounding up of the minmax values */
 		GMT->common.R.active[RSET] = true;
 		if (GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].interval == 0.0) {
@@ -1291,7 +1328,7 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 			F.wesn[YLO] = 0.0;
 			F.wesn[YHI] = ceil (F.yy1 / tmp) * tmp;
 		}
-		if (GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].interval == 0.0) {	/* Tickmarks not set */
+		if (pshistogram_auto_annot (GMT, GMT_Y)) {	/* Annotations not set */
 			GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].interval = GMT->current.map.frame.axis[GMT_Y].item[GMT_TICK_UPPER].interval = tmp;
 			GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].parent = 1;
 			GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].active = true;
