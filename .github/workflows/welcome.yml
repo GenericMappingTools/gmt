@@ -1,18 +1,17 @@
 # Greet first-time contributors.
+#
+# Only in issues: in PRs from forks the token is read-only, so it can't comment.
+# pr_message is kept because actions/first-interaction requires it.
 
 name: Greet First-Time Contributors
 
 on:
-  pull_request:
-    types:
-      - opened
   issues:
     types:
       - opened
 
 permissions:
   issues: write
-  pull-requests: write
   id-token: write
   contents: read
 

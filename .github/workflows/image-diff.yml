@@ -19,6 +19,9 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: image-diff-${{ github.event.pull_request.number }}
+
 jobs:
   image-diff:
     name: Image diff
@@ -116,8 +119,6 @@ jobs:
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       run: |
         {
-          # Marker to find this comment again among other comments by the same bot
-          echo "<!-- image-diff -->"
           echo -e "## Summary of changed images\n"
           echo "| Status | Path |"
           echo "|---|---|"
@@ -163,31 +164,12 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
       run: |
-        set -o pipefail
-        bot_comments=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate \
-          --jq '.[] | select(.user.login == "github-actions[bot]") | "\(.id) \(.body | startswith("<!-- image-diff -->"))"')
-        comment_id=$(awk '$2 == "true" {id = $1} END {print id}' <<< "$bot_comments")
-        last_id=$(tail -n 1 <<< "$bot_comments" | cut -d' ' -f1)
+        # The report is the only comment of the bot in a PR, so edit its last comment
+        args=(--repo "$GITHUB_REPOSITORY" --edit-last --create-if-none)
         if [ -s attach.txt ]; then
           attach=()
           while read -r png; do attach+=(--attach "$png"); done < attach.txt
-          # --edit-last edits the bot's last comment, so use it only when that is the report
-          if [ -n "$comment_id" ] && [ "$comment_id" = "$last_id" ]; then
-            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --edit-last --body-file report-images.md "${attach[@]}" && exit 0
-          else
-            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file report-images.md "${attach[@]}" || true
-            # gh posts the comment even if only some images uploaded, so look for it
-            new_id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate \
-              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- image-diff -->"))) | .id' | tail -n 1)
-            if [ -n "$new_id" ] && [ "$new_id" != "$comment_id" ]; then
-              [ -z "$comment_id" ] || gh api --method DELETE "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}"
-              exit 0
-            fi
-          fi
+          gh pr comment "$PR_NUMBER" "${args[@]}" --body-file report-images.md "${attach[@]}" && exit 0
           echo "::warning::Could not attach the images; posting the report without them"
         fi
-        if [ -n "$comment_id" ]; then
-          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" -F body=@report.md > /dev/null
-        else
-          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file report.md
-        fi
+        gh pr comment "$PR_NUMBER" "${args[@]}" --body-file report.md
