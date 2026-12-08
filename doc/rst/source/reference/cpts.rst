@@ -40,6 +40,9 @@ Choose a color map that matches the data. Sequential maps show a progression fro
 diverging maps emphasize deviations from a meaningful midpoint, and cyclic maps suit periodic data
 such as direction. For guidance on perceptual uniformity and color vision deficiencies, see
 Crameri et al. (2020), `The misuse of colour in science communication <https://doi.org/10.1038/s41467-020-19160-7>`_.
+For more on color map design, see Peter Kovesi's
+`Good Colour Maps: How to Design Them <https://arxiv.org/abs/1509.03700>`_ (2015)
+and the examples in the `ColorCET <https://colorcet.com/>`_ collection.
 
 .. _CPT_files_a:
 
