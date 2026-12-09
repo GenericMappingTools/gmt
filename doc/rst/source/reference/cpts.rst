@@ -38,11 +38,8 @@ Color maps can be selected in various of the GMT tools using **-C**\ [*section*/
 
 Choose a color map that matches the data. Sequential maps show a progression from low to high,
 diverging maps emphasize deviations from a meaningful midpoint, and cyclic maps suit periodic data
-such as direction. For guidance on perceptual uniformity and color vision deficiencies, see
-Crameri et al. (2020), `The misuse of colour in science communication <https://doi.org/10.1038/s41467-020-19160-7>`_.
-For more on color map design, see Peter Kovesi's
-`Good Colour Maps: How to Design Them <https://arxiv.org/abs/1509.03700>`_ (2015)
-and the examples in the `ColorCET <https://colorcet.com/>`_ collection.
+such as direction. Consider perceptual uniformity and accessibility for readers with color vision
+deficiencies.
 
 .. _CPT_files_a:
 
@@ -110,3 +107,12 @@ annotation code to **B**.
 .. figure:: /_images/GMT_App_M_2.*
    :width: 600 px
    :align: center
+
+Further Reading
+---------------
+
+* Crameri et al. (2020), `The misuse of colour in science communication
+  <https://doi.org/10.1038/s41467-020-19160-7>`_.
+* Peter Kovesi (2015), `Good Colour Maps: How to Design Them
+  <https://arxiv.org/abs/1509.03700>`_.
+* `ColorCET <https://colorcet.com/>`_, a collection of perceptually uniform color maps.
