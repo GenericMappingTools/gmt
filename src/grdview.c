@@ -397,6 +397,20 @@ GMT_LOCAL void grdview_paint_it (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, str
 	PSL_plotpolygon (PSL, x, y, n);
 }
 
+struct GRDVIEW_CELL {	/* A grid cell and its position along the view direction */
+	double depth;	/* Larger is nearer the viewer */
+	int j, i;	/* Outer and inner loop indices of the cell */
+};
+
+GMT_LOCAL int grdview_compare_cells (const void *p1, const void *p2) {
+	const struct GRDVIEW_CELL *a = p1, *b = p2;
+	if (a->depth < b->depth) return -1;
+	if (a->depth > b->depth) return +1;
+	if (a->j != b->j) return (a->j < b->j) ? -1 : +1;
+	if (a->i != b->i) return (a->i < b->i) ? -1 : +1;
+	return 0;
+}
+
 GMT_LOCAL void grdview_set_loop_order (struct GMT_CTRL *GMT, struct GMT_GRID *Z, int start[], int stop[], int inc[], unsigned int id[]) {
 	/* We want to loop over the grid from "back" to "front".  What is back and what is front depends on the
 	 * projection (-J) and view angles (-p).  We pick a point in the middle of the grid and the point above it
@@ -471,6 +485,48 @@ GMT_LOCAL void grdview_set_loop_order (struct GMT_CTRL *GMT, struct GMT_GRID *Z,
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Octant %d (az = %g) one = %d\n", oct, az, one);
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Outer loop over %c doing %d:%d:%d\n", kind[id[0]], start[0], inc[0], stop[0]);
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Inner loop over %c doing %d:%d:%d\n", kind[id[1]], start[1], inc[1], stop[1]);
+}
+
+GMT_LOCAL struct GRDVIEW_CELL *grdview_sort_cells (struct GMT_CTRL *GMT, struct GMT_GRID *Z, int start[], int stop[], int inc[], unsigned int id[], uint64_t n_cells) {
+	/* The row/column loop only paints from back to front where the projected grid is close to affine.  For azimuthal
+	 * and polar 3-D views we return the cells sorted by the depth of their projected center, else NULL to use the loop */
+	int j, i;
+	uint64_t n = 0;
+	double x_c, y_c, x, y;
+	struct GRDVIEW_CELL *cell = NULL;
+
+	if (n_cells == 0 || !GMT->current.proj.three_D || !gmt_M_is_azimuthal (GMT)) return NULL;
+
+	cell = gmt_M_memory (GMT, NULL, n_cells, struct GRDVIEW_CELL);
+	for (j = start[0]; j != stop[0]; j += inc[0]) {
+		for (i = start[1]; i != stop[1]; i += inc[1]) {
+			if (id[0] == GMT_Y) {
+				x_c = Z->x[i];	y_c = Z->y[j];
+			}
+			else {
+				x_c = Z->x[j];	y_c = Z->y[i];
+			}
+			gmt_geo_to_xy (GMT, x_c + 0.5 * Z->header->inc[GMT_X], y_c + 0.5 * Z->header->inc[GMT_Y], &x, &y);
+			cell[n].depth = x * GMT->current.proj.z_project.sin_az + y * GMT->current.proj.z_project.cos_az;
+			if (gmt_M_is_dnan (cell[n].depth)) cell[n].depth = -DBL_MAX;	/* E.g., the antipode in -JE: paint it first */
+			cell[n].j = j;	cell[n].i = i;
+			n++;
+		}
+	}
+	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Sort %" PRIu64 " cells by depth\n", n);
+	qsort (cell, n, sizeof (struct GRDVIEW_CELL), grdview_compare_cells);
+	return cell;
+}
+
+GMT_LOCAL void grdview_get_cell (struct GRDVIEW_CELL *cell, uint64_t k, int start[], int inc[], uint64_t n_inner, int *j, int *i) {
+	/* Return the loop indices of the k'th cell to paint */
+	if (cell) {
+		*j = cell[k].j;	*i = cell[k].i;
+	}
+	else {
+		*j = start[0] + (int)(k / n_inner) * inc[0];
+		*i = start[1] + (int)(k % n_inner) * inc[1];
+	}
 }
 
 static void *New_Ctrl (struct GMT_CTRL *GMT) {	/* Allocate and initialize a new control structure */
@@ -930,7 +986,7 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 	int i, j, i_bin, j_bin, i_bin_old, j_bin_old, way, bin_inc[4], ij_inc[4], error = 0;
 	int start[2], stop[2], inc[2];
 
-	uint64_t sw, se, nw, ne, n, pt, ij, bin;
+	uint64_t sw, se, nw, ne, n, pt, ij, bin, kc, n_cells = 0, n_inner = 0;
 	int64_t ns;
 
 	size_t max_alloc;
@@ -947,6 +1003,7 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 	struct GRDVIEW_POINT *this_point = NULL, *last_point = NULL;
 	struct GMT_GRID *Drape[3] = {NULL, NULL, NULL}, *Topo = NULL, *Intens = NULL, *Z = NULL;
 	struct GRDVIEW_BIN *binij = NULL;
+	struct GRDVIEW_CELL *cell = NULL;
 	struct GMT_PALETTE *P = NULL;
 	struct GRDVIEW_CTRL *Ctrl = NULL;
 	struct GMT_CTRL *GMT = NULL, *GMT_cpy = NULL;	/* General GMT internal parameters */
@@ -1427,6 +1484,12 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 		}
 	}
 
+	if (!Ctrl->T.active && (Ctrl->Q.mode == GRDVIEW_IMAGE || Ctrl->Q.mode == GRDVIEW_MESH || Ctrl->Q.mode == GRDVIEW_SURF)) {
+		n_inner = (uint64_t)abs (stop[1] - start[1]);	/* Length of the inner loop */
+		n_cells = (uint64_t)abs (stop[0] - start[0]) * n_inner;	/* Number of cells to paint */
+		cell = grdview_sort_cells (GMT, Z, start, stop, inc, id, n_cells);	/* NULL unless azimuthal 3-D */
+	}
+
 	if (Ctrl->T.active)	/* Plot colored graticules instead */
 		gmt_plot_grid_graticules (GMT, Topo, Intens, P, (Ctrl->T.outline) ? &Ctrl->T.pen : NULL, Ctrl->T.skip, Ctrl->I.constant ? &Ctrl->I.value : NULL, true);
 	else if (Ctrl->Q.mode == GRDVIEW_IMAGE) {	/* Plot image */
@@ -1557,8 +1620,8 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 		gmt_M_memset(rgb, 4, double);
 		GMT_Report(API, GMT_MSG_INFORMATION, "Start rasterization\n");
 		GMT_Report(API, GMT_MSG_DEBUG, "Scan line conversion at j-line %.6ld\n", start[0]);
-		for (j = start[0]; j != stop[0]; j += inc[0]) {
-		for (i = start[1]; i != stop[1]; i += inc[1]) {
+		for (kc = 0; kc < n_cells; kc++) {	/* Paint cells from back to front */
+			grdview_get_cell (cell, kc, start, inc, n_inner, &j, &i);
 			if (id[0] == GMT_Y) {
 				bin = gmt_M_ij0 (Z->header, j, i);
 				ij = gmt_M_ijp (Z->header, j, i);
@@ -1641,8 +1704,7 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 				}
 			}
 		}
-		}
-		GMT_Report(API, GMT_MSG_DEBUG, "Scan line conversion at j-line %.6ld\n", j-1);
+		GMT_Report(API, GMT_MSG_DEBUG, "Scan line conversion done for %" PRIu64 " cells\n", n_cells);
 
 		if (!Ctrl->Q.mask) {	/* Must implement the clip path for the perspective image */
 			/* We now have the top and bottom j-pixel per i-pixel and will build a closed clip path.
@@ -1770,8 +1832,8 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 		gmt_setpen (GMT, &Ctrl->W.pen[1]);
 		if (Ctrl->Q.monochrome)
 			Ctrl->Q.fill.rgb[0] = Ctrl->Q.fill.rgb[1] = Ctrl->Q.fill.rgb[2] = gmt_M_yiq (Ctrl->Q.fill.rgb);	/* Do gmt_M_yiq transformation */
-		for (j = start[0]; j != stop[0]; j += inc[0]) {
-		for (i = start[1]; i != stop[1]; i += inc[1]) {
+		for (kc = 0; kc < n_cells; kc++) {	/* Paint cells from back to front */
+			grdview_get_cell (cell, kc, start, inc, n_inner, &j, &i);
 			if (id[0] == GMT_Y) {
 				y_bottom = yval[j];
 				x_left = xval[i];
@@ -1813,7 +1875,6 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 				if (pen_set) gmt_setpen (GMT, &Ctrl->W.pen[1]);
 			}
 		}
-		}
 	}
 
 	else if (Ctrl->Q.mode == GRDVIEW_SURF) {	/* Plot surface using closed polygons */
@@ -1854,8 +1915,8 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 		PSL_comment(PSL, "Start of filled surface\n");
 		if (Ctrl->Q.outline) gmt_setpen(GMT, &Ctrl->W.pen[1]);
 
-		for (j = start[0]; j != stop[0]; j += inc[0]) {
-		for (i = start[1]; i != stop[1]; i += inc[1]) {
+		for (kc = 0; kc < n_cells; kc++) {	/* Paint cells from back to front */
+			grdview_get_cell (cell, kc, start, inc, n_inner, &j, &i);
 			if (id[0] == GMT_Y) {
 				y_bottom = yval[j];
 				x_left = xval[i];
@@ -2199,7 +2260,6 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 				}
 			}
 		}
-		}
 		gmt_M_free(GMT, xcont);
 		gmt_M_free(GMT, ycont);
 		gmt_M_free(GMT, zcont);
@@ -2296,6 +2356,7 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 			Intens->data = saved_data_pointer;
 		}
 	}
+	gmt_M_free (GMT, cell);
 	gmt_M_free(GMT, xx);
 	gmt_M_free(GMT, yy);
 	gmt_M_free(GMT, x);
