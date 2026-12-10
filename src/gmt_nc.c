@@ -893,6 +893,8 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 			HH->row_order = k_nc_start_south;
 
 		/* Determine grid step */
+		/* Next line also fixes issue #9261. Apparently accessing has_range makes dummy survive to an MSVC compiler bug. */
+		has_range && GMT_Report(GMT->parent, GMT_MSG_DEBUG, "y-coordinate range: %g %g\n", dummy[0], dummy[1]);
 		header->inc[GMT_Y] = gmt_M_get_inc (GMT, dummy[0], dummy[1], header->n_rows, registration);
 		if (gmt_M_is_dnan(header->inc[GMT_Y]) || gmt_M_is_zero (header->inc[GMT_Y])) header->inc[GMT_Y] = 1.0;
 		if (header->n_rows == 1) registration = GMT_GRID_PIXEL_REG;	/* The only way to have a grid like that */
