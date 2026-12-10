@@ -942,9 +942,13 @@ is a sum of bit flags and the various bits control the following settings:
    has this feature you should leave this bit alone.
 #. Bit 2 (2 or GMT_SESSION_EXTERNAL): If set, then it means we are calling the GMT API from an external
    API, such as MATLAB, Octave, or Python.  Normal C/C++ programs should
-   leave this bit alone.  Its effect is to enable two additional modules
+   leave this bit alone.  This flag enables two additional modules
    for reading and writing GMT resources from these environments (those modules
    would not make any sense in a Unix command-line environment).
+
+   Since GMT 6.7, :doc:`/mapproject` **-W** with no argument appends the map
+   scale denominator as a third column after the width and height.
+   Use **-W -o0,1** to return only the width and height.
 #. Bit 3 (4 or GMT_SESSION_COLMAJOR): If set, then it means the external API uses a column-major format for
    matrices (e.g., MATLAB, FORTRAN).  If not set we default to row-major
    format (C/C++, Python, etc.).
