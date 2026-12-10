@@ -397,6 +397,20 @@ GMT_LOCAL void grdview_paint_it (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, str
 	PSL_plotpolygon (PSL, x, y, n);
 }
 
+struct GRDVIEW_CELL {	/* A grid cell and its position along the view direction */
+	double depth;	/* Larger is nearer the viewer */
+	int j, i;	/* Outer and inner loop indices of the cell */
+};
+
+GMT_LOCAL int grdview_compare_cells (const void *p1, const void *p2) {
+	const struct GRDVIEW_CELL *a = p1, *b = p2;
+	if (a->depth < b->depth) return -1;
+	if (a->depth > b->depth) return +1;
+	if (a->j != b->j) return (a->j < b->j) ? -1 : +1;
+	if (a->i != b->i) return (a->i < b->i) ? -1 : +1;
+	return 0;
+}
+
 GMT_LOCAL void grdview_set_loop_order (struct GMT_CTRL *GMT, struct GMT_GRID *Z, int start[], int stop[], int inc[], unsigned int id[]) {
 	/* We want to loop over the grid from "back" to "front".  What is back and what is front depends on the
 	 * projection (-J) and view angles (-p).  We pick a point in the middle of the grid and the point above it
@@ -471,6 +485,48 @@ GMT_LOCAL void grdview_set_loop_order (struct GMT_CTRL *GMT, struct GMT_GRID *Z,
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Octant %d (az = %g) one = %d\n", oct, az, one);
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Outer loop over %c doing %d:%d:%d\n", kind[id[0]], start[0], inc[0], stop[0]);
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Inner loop over %c doing %d:%d:%d\n", kind[id[1]], start[1], inc[1], stop[1]);
+}
+
+GMT_LOCAL struct GRDVIEW_CELL *grdview_sort_cells (struct GMT_CTRL *GMT, struct GMT_GRID *Z, int start[], int stop[], int inc[], unsigned int id[], uint64_t n_cells) {
+	/* The row/column loop only paints from back to front where the projected grid is close to affine.  For azimuthal
+	 * and polar 3-D views we return the cells sorted by the depth of their projected center */
+	int j, i;
+	uint64_t n = 0;
+	double x_c, y_c, x, y;
+	struct GRDVIEW_CELL *cell = NULL;
+
+	if (n_cells == 0) return NULL;
+
+	cell = gmt_M_memory (GMT, NULL, n_cells, struct GRDVIEW_CELL);
+	for (j = start[0]; j != stop[0]; j += inc[0]) {
+		for (i = start[1]; i != stop[1]; i += inc[1]) {
+			if (id[0] == GMT_Y) {
+				x_c = Z->x[i];	y_c = Z->y[j];
+			}
+			else {
+				x_c = Z->x[j];	y_c = Z->y[i];
+			}
+			gmt_geo_to_xy (GMT, x_c + 0.5 * Z->header->inc[GMT_X], y_c + 0.5 * Z->header->inc[GMT_Y], &x, &y);
+			cell[n].depth = x * GMT->current.proj.z_project.sin_az + y * GMT->current.proj.z_project.cos_az;
+			if (gmt_M_is_dnan (cell[n].depth)) cell[n].depth = -DBL_MAX;	/* E.g., the antipode in -JE: paint it first */
+			cell[n].j = j;	cell[n].i = i;
+			n++;
+		}
+	}
+	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Sort %" PRIu64 " cells by depth\n", n);
+	qsort (cell, n, sizeof (struct GRDVIEW_CELL), grdview_compare_cells);
+	return cell;
+}
+
+GMT_LOCAL void grdview_get_cell (struct GRDVIEW_CELL *cell, uint64_t k, int start[], int inc[], uint64_t n_inner, int *j, int *i) {
+	/* Return the loop indices of the k'th cell to paint */
+	if (cell) {
+		*j = cell[k].j;	*i = cell[k].i;
+	}
+	else {
+		*j = start[0] + (int)(k / n_inner) * inc[0];
+		*i = start[1] + (int)(k % n_inner) * inc[1];
+	}
 }
 
 static void *New_Ctrl (struct GMT_CTRL *GMT) {	/* Allocate and initialize a new control structure */
@@ -930,7 +986,7 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 	int i, j, i_bin, j_bin, i_bin_old, j_bin_old, way, bin_inc[4], ij_inc[4], error = 0;
 	int start[2], stop[2], inc[2];
 
-	uint64_t sw, se, nw, ne, n, pt, ij, bin;
+	uint64_t sw, se, nw, ne, n, pt, ij, bin, kc, n_cells = 0, n_inner = 0;
 	int64_t ns;
 
 	size_t max_alloc;
@@ -947,6 +1003,7 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 	struct GRDVIEW_POINT *this_point = NULL, *last_point = NULL;
 	struct GMT_GRID *Drape[3] = {NULL, NULL, NULL}, *Topo = NULL, *Intens = NULL, *Z = NULL;
 	struct GRDVIEW_BIN *binij = NULL;
+	struct GRDVIEW_CELL *cell = NULL;
 	struct GMT_PALETTE *P = NULL;
 	struct GRDVIEW_CTRL *Ctrl = NULL;
 	struct GMT_CTRL *GMT = NULL, *GMT_cpy = NULL;	/* General GMT internal parameters */
@@ -1427,6 +1484,13 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 		}
 	}
 
+	if (!Ctrl->T.active && (Ctrl->Q.mode == GRDVIEW_IMAGE || Ctrl->Q.mode == GRDVIEW_MESH || Ctrl->Q.mode == GRDVIEW_SURF)) {
+		n_inner = (uint64_t)abs (stop[1] - start[1]);	/* Length of the inner loop */
+		n_cells = (uint64_t)abs (stop[0] - start[0]) * n_inner;	/* Number of cells to paint */
+		if (GMT->current.proj.three_D && gmt_M_is_azimuthal (GMT))	/* No row/column order is back to front here */
+			cell = grdview_sort_cells (GMT, Z, start, stop, inc, id, n_cells);
+	}
+
 	if (Ctrl->T.active)	/* Plot colored graticules instead */
 		gmt_plot_grid_graticules (GMT, Topo, Intens, P, (Ctrl->T.outline) ? &Ctrl->T.pen : NULL, Ctrl->T.skip, Ctrl->I.constant ? &Ctrl->I.value : NULL, true);
 	else if (Ctrl->Q.mode == GRDVIEW_IMAGE) {	/* Plot image */
@@ -1557,92 +1621,91 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 		gmt_M_memset(rgb, 4, double);
 		GMT_Report(API, GMT_MSG_INFORMATION, "Start rasterization\n");
 		GMT_Report(API, GMT_MSG_DEBUG, "Scan line conversion at j-line %.6ld\n", start[0]);
-		for (j = start[0]; j != stop[0]; j += inc[0]) {
-			for (i = start[1]; i != stop[1]; i += inc[1]) {
-				if (id[0] == GMT_Y) {
-					bin = gmt_M_ij0 (Z->header, j, i);
-					ij = gmt_M_ijp (Z->header, j, i);
-				}
-				else {
-					bin = gmt_M_ij0 (Z->header, i, j);
-					ij = gmt_M_ijp (Z->header, i, j);
-				}
-				for (k = bad = 0; !bad && k < 4; k++) bad = (ix[bin+bin_inc[k]] < 0 || iy[bin+bin_inc[k]] < 0);
-				if (bad) continue;
-				min_i = max_i = ix[bin];
-				min_j = max_j = iy[bin];
-				for (k = 1; k < 4; k++) {	/* Loop over the tile made up of bin and its 3 neighbors to the E, NE, and N */
-					p = bin+bin_inc[k];
-					if (ix[p] < min_i) min_i = ix[p];
-					if (ix[p] > max_i) max_i = ix[p];
-					if (iy[p] < min_j) min_j = iy[p];
-					if (iy[p] > max_j) max_j = iy[p];
-				}
-				for (jp = min_j; jp <= max_j; jp++) {	/* Loop over all the pixels (rectangular domain) that may make up this tile */
-					if (jp < 0 || jp >= ny_i) continue;
-					for (ip = min_i; ip <= max_i; ip++) {
-						if (ip < 0 || ip >= nx_i) continue;
-						if (!grdview_pixel_inside (GMT, ip, jp, ix, iy, bin, bin_inc)) continue;	/* Checks if actually inside the projected tile polygon */
-						/* These pixels are part of the current tile */
-						if (!Ctrl->Q.mask) {	/* Update clip mask */
-							if (jp > top_jp[ip]) top_jp[ip] = jp;
-							if (jp < bottom_jp[ip]) bottom_jp[ip] = jp;
-						}
+		for (kc = 0; kc < n_cells; kc++) {	/* Paint cells from back to front */
+			grdview_get_cell (cell, kc, start, inc, n_inner, &j, &i);
+			if (id[0] == GMT_Y) {
+				bin = gmt_M_ij0 (Z->header, j, i);
+				ij = gmt_M_ijp (Z->header, j, i);
+			}
+			else {
+				bin = gmt_M_ij0 (Z->header, i, j);
+				ij = gmt_M_ijp (Z->header, i, j);
+			}
+			for (k = bad = 0; !bad && k < 4; k++) bad = (ix[bin+bin_inc[k]] < 0 || iy[bin+bin_inc[k]] < 0);
+			if (bad) continue;
+			min_i = max_i = ix[bin];
+			min_j = max_j = iy[bin];
+			for (k = 1; k < 4; k++) {	/* Loop over the tile made up of bin and its 3 neighbors to the E, NE, and N */
+				p = bin+bin_inc[k];
+				if (ix[p] < min_i) min_i = ix[p];
+				if (ix[p] > max_i) max_i = ix[p];
+				if (iy[p] < min_j) min_j = iy[p];
+				if (iy[p] > max_j) max_j = iy[p];
+			}
+			for (jp = min_j; jp <= max_j; jp++) {	/* Loop over all the pixels (rectangular domain) that may make up this tile */
+				if (jp < 0 || jp >= ny_i) continue;
+				for (ip = min_i; ip <= max_i; ip++) {
+					if (ip < 0 || ip >= nx_i) continue;
+					if (!grdview_pixel_inside (GMT, ip, jp, ix, iy, bin, bin_inc)) continue;	/* Checks if actually inside the projected tile polygon */
+					/* These pixels are part of the current tile */
+					if (!Ctrl->Q.mask) {	/* Update clip mask */
+						if (jp > top_jp[ip]) top_jp[ip] = jp;
+						if (jp < bottom_jp[ip]) bottom_jp[ip] = jp;
+					}
 
-						sum_r = sum_g = sum_b = sum_w = sum_i = 0.0;
-						done = false;
-						for (k = good = 0; !done && k < 4; k++) {	/* Loop over the 4 corners of the present tile */
-							node = bin + bin_inc[k];
-							d_node = ij + ij_inc[k];
-							if (Ctrl->G.image) {	/* Have 3 grids with R,G,B values */
-								for (kk = 0; kk < 3; kk++) {
-									rgb[kk] = gmt_M_is255 (Drape[kk]->data[d_node]);
-									if (rgb[kk] < 0.0) rgb[kk] = 0; else if (rgb[kk] > 1.0) rgb[kk] = 1.0;
-								}
-								if (Ctrl->C.active && gmt_M_same_rgb (rgb, P->bfn[GMT_NAN].rgb)) continue;	/* Skip NaN colors */
+					sum_r = sum_g = sum_b = sum_w = sum_i = 0.0;
+					done = false;
+					for (k = good = 0; !done && k < 4; k++) {	/* Loop over the 4 corners of the present tile */
+						node = bin + bin_inc[k];
+						d_node = ij + ij_inc[k];
+						if (Ctrl->G.image) {	/* Have 3 grids with R,G,B values */
+							for (kk = 0; kk < 3; kk++) {
+								rgb[kk] = gmt_M_is255 (Drape[kk]->data[d_node]);
+								if (rgb[kk] < 0.0) rgb[kk] = 0; else if (rgb[kk] > 1.0) rgb[kk] = 1.0;
 							}
-							else {		/* Use lookup to get color from either relief or drape grid (Z points to it) */
-								gmt_get_rgb_from_z (GMT, P, Z->data[d_node], rgb);
-								if (gmt_M_is_fnan (Z->data[d_node])) continue;	/* Skip NaNs in the z-data*/
-							}
-							if (use_intensity_grid && gmt_M_is_fnan (Intens->data[d_node])) continue;	/* Skip NaNs in the intensity data*/
-							/* We don't want to blend in the (typically) gray NaN colors with the others. */
+							if (Ctrl->C.active && gmt_M_same_rgb (rgb, P->bfn[GMT_NAN].rgb)) continue;	/* Skip NaN colors */
+						}
+						else {		/* Use lookup to get color from either relief or drape grid (Z points to it) */
+							gmt_get_rgb_from_z (GMT, P, Z->data[d_node], rgb);
+							if (gmt_M_is_fnan (Z->data[d_node])) continue;	/* Skip NaNs in the z-data*/
+						}
+						if (use_intensity_grid && gmt_M_is_fnan (Intens->data[d_node])) continue;	/* Skip NaNs in the intensity data*/
+						/* We don't want to blend in the (typically) gray NaN colors with the others. */
 
-							good++;
-							dist = grdview_quick_idist (ip, jp, ix[node], iy[node]);
-							if (dist == 0) {	/* Only need this node value */
-								done = true;
-								if (Ctrl->I.active) intval = (use_intensity_grid) ? Intens->data[d_node] : Ctrl->I.value;
-							}
-							else {	/* Crude weighted average based on 1/distance to the nearest node */
-								w = 1.0 / (double)dist;
-								sum_r += rgb[0] * w;
-								sum_g += rgb[1] * w;
-								sum_b += rgb[2] * w;
-								if (use_intensity_grid) sum_i += Intens->data[d_node] * w;
-								sum_w += w;
-							}
+						good++;
+						dist = grdview_quick_idist (ip, jp, ix[node], iy[node]);
+						if (dist == 0) {	/* Only need this node value */
+							done = true;
+							if (Ctrl->I.active) intval = (use_intensity_grid) ? Intens->data[d_node] : Ctrl->I.value;
 						}
-						if (!done && good) {	/* Must get weighted value when more than one non-nan value was found */
-							sum_w = 1.0 / sum_w;
-							rgb[0] = sum_r * sum_w;
-							rgb[1] = sum_g * sum_w;
-							rgb[2] = sum_b * sum_w;
-							if (Ctrl->I.active) intval = (use_intensity_grid) ? sum_i * sum_w : Ctrl->I.value;
+						else {	/* Crude weighted average based on 1/distance to the nearest node */
+							w = 1.0 / (double)dist;
+							sum_r += rgb[0] * w;
+							sum_g += rgb[1] * w;
+							sum_b += rgb[2] * w;
+							if (use_intensity_grid) sum_i += Intens->data[d_node] * w;
+							sum_w += w;
 						}
-						if (Ctrl->Q.special) gmt_get_rgb_from_z (GMT, P, Z->data[ij], rgb);
-						if (Ctrl->I.active && good) gmt_illuminate (GMT, intval, rgb);
-						kk = layers * ((ny_i-jp-1) * nx_i + ip) + PS_colormask_off;
-						if (Ctrl->Q.monochrome) /* gmt_M_yiq transformation */
-							bitimage_8[kk] = (unsigned char) gmt_M_yiq (rgb);
-						else {
-							for (k = 0; k < 3; k++) bitimage_24[kk++] = gmt_M_u255 (rgb[k]);
-						}
+					}
+					if (!done && good) {	/* Must get weighted value when more than one non-nan value was found */
+						sum_w = 1.0 / sum_w;
+						rgb[0] = sum_r * sum_w;
+						rgb[1] = sum_g * sum_w;
+						rgb[2] = sum_b * sum_w;
+						if (Ctrl->I.active) intval = (use_intensity_grid) ? sum_i * sum_w : Ctrl->I.value;
+					}
+					if (Ctrl->Q.special) gmt_get_rgb_from_z (GMT, P, Z->data[ij], rgb);
+					if (Ctrl->I.active && good) gmt_illuminate (GMT, intval, rgb);
+					kk = layers * ((ny_i-jp-1) * nx_i + ip) + PS_colormask_off;
+					if (Ctrl->Q.monochrome) /* gmt_M_yiq transformation */
+						bitimage_8[kk] = (unsigned char) gmt_M_yiq (rgb);
+					else {
+						for (k = 0; k < 3; k++) bitimage_24[kk++] = gmt_M_u255 (rgb[k]);
 					}
 				}
 			}
 		}
-		GMT_Report(API, GMT_MSG_DEBUG, "Scan line conversion at j-line %.6ld\n", j-1);
+		GMT_Report(API, GMT_MSG_DEBUG, "Scan line conversion done for %" PRIu64 " cells\n", n_cells);
 
 		if (!Ctrl->Q.mask) {	/* Must implement the clip path for the perspective image */
 			/* We now have the top and bottom j-pixel per i-pixel and will build a closed clip path.
@@ -1770,48 +1833,47 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 		gmt_setpen (GMT, &Ctrl->W.pen[1]);
 		if (Ctrl->Q.monochrome)
 			Ctrl->Q.fill.rgb[0] = Ctrl->Q.fill.rgb[1] = Ctrl->Q.fill.rgb[2] = gmt_M_yiq (Ctrl->Q.fill.rgb);	/* Do gmt_M_yiq transformation */
-		for (j = start[0]; j != stop[0]; j += inc[0]) {
-			for (i = start[1]; i != stop[1]; i += inc[1]) {
-				if (id[0] == GMT_Y) {
-					y_bottom = yval[j];
-					x_left = xval[i];
-					bin = gmt_M_ij0 (Z->header, j, i);
-					ij = gmt_M_ijp (Topo->header, j, i);
-				}
-				else {
-					y_bottom = yval[i];
-					x_left = xval[j];
-					bin = gmt_M_ij0 (Z->header, i, j);
-					ij = gmt_M_ijp (Topo->header, i, j);
-				}
-				for (k = bad = 0; !bad && k < 4; k++) bad += gmt_M_is_fnan (Topo->data[ij+ij_inc[k]]);
-				if (bad) continue;
-				y_top = y_bottom + Z->header->inc[GMT_Y];
-				x_right = x_left + Z->header->inc[GMT_X];
-				gmt_geoz_to_xy (GMT, x_left, y_bottom, (double)(Topo->data[ij+ij_inc[0]]), &xx[0], &yy[0]);
-				gmt_geoz_to_xy (GMT, x_right, y_bottom, (double)(Topo->data[ij+ij_inc[1]]), &xx[1], &yy[1]);
-				gmt_geoz_to_xy (GMT, x_right, y_top, (double)(Topo->data[ij+ij_inc[2]]), &xx[2], &yy[2]);
-				gmt_geoz_to_xy (GMT, x_left, y_top, (double)(Topo->data[ij+ij_inc[3]]), &xx[3], &yy[3]);
-				gmt_setfill (GMT, &Ctrl->Q.fill, 1);
-				PSL_plotpolygon (PSL, xx, yy, 4);
-				if (Ctrl->W.contour) {
-					pen_set = false;
-					if (binij[bin].first_cont == NULL) continue;
-					for (this_cont = binij[bin].first_cont->next_cont; this_cont; this_cont = this_cont->next_cont) {
-						for (k = 0, this_point = this_cont->first_point; this_point; this_point = this_point->next_point) {
-							z_val = (Ctrl->G.active) ? gmt_bcr_get_z (GMT, Topo, (double)this_point->x, (double)this_point->y) : this_cont->value;
-							if (gmt_M_is_dnan (z_val)) continue;
-							gmt_geoz_to_xy (GMT, (double)this_point->x, (double)this_point->y, z_val, &xx[k], &yy[k]);
-							k++;
-						}
-						if (!pen_set) {
-							gmt_setpen (GMT, &Ctrl->W.pen[0]);
-							pen_set = true;
-						}
-						PSL_plotline (PSL, xx, yy, k, PSL_MOVE|PSL_STROKE);
+		for (kc = 0; kc < n_cells; kc++) {	/* Paint cells from back to front */
+			grdview_get_cell (cell, kc, start, inc, n_inner, &j, &i);
+			if (id[0] == GMT_Y) {
+				y_bottom = yval[j];
+				x_left = xval[i];
+				bin = gmt_M_ij0 (Z->header, j, i);
+				ij = gmt_M_ijp (Topo->header, j, i);
+			}
+			else {
+				y_bottom = yval[i];
+				x_left = xval[j];
+				bin = gmt_M_ij0 (Z->header, i, j);
+				ij = gmt_M_ijp (Topo->header, i, j);
+			}
+			for (k = bad = 0; !bad && k < 4; k++) bad += gmt_M_is_fnan (Topo->data[ij+ij_inc[k]]);
+			if (bad) continue;
+			y_top = y_bottom + Z->header->inc[GMT_Y];
+			x_right = x_left + Z->header->inc[GMT_X];
+			gmt_geoz_to_xy (GMT, x_left, y_bottom, (double)(Topo->data[ij+ij_inc[0]]), &xx[0], &yy[0]);
+			gmt_geoz_to_xy (GMT, x_right, y_bottom, (double)(Topo->data[ij+ij_inc[1]]), &xx[1], &yy[1]);
+			gmt_geoz_to_xy (GMT, x_right, y_top, (double)(Topo->data[ij+ij_inc[2]]), &xx[2], &yy[2]);
+			gmt_geoz_to_xy (GMT, x_left, y_top, (double)(Topo->data[ij+ij_inc[3]]), &xx[3], &yy[3]);
+			gmt_setfill (GMT, &Ctrl->Q.fill, 1);
+			PSL_plotpolygon (PSL, xx, yy, 4);
+			if (Ctrl->W.contour) {
+				pen_set = false;
+				if (binij[bin].first_cont == NULL) continue;
+				for (this_cont = binij[bin].first_cont->next_cont; this_cont; this_cont = this_cont->next_cont) {
+					for (k = 0, this_point = this_cont->first_point; this_point; this_point = this_point->next_point) {
+						z_val = (Ctrl->G.active) ? gmt_bcr_get_z (GMT, Topo, (double)this_point->x, (double)this_point->y) : this_cont->value;
+						if (gmt_M_is_dnan (z_val)) continue;
+						gmt_geoz_to_xy (GMT, (double)this_point->x, (double)this_point->y, z_val, &xx[k], &yy[k]);
+						k++;
 					}
-					if (pen_set) gmt_setpen (GMT, &Ctrl->W.pen[1]);
+					if (!pen_set) {
+						gmt_setpen (GMT, &Ctrl->W.pen[0]);
+						pen_set = true;
+					}
+					PSL_plotline (PSL, xx, yy, k, PSL_MOVE|PSL_STROKE);
 				}
+				if (pen_set) gmt_setpen (GMT, &Ctrl->W.pen[1]);
 			}
 		}
 	}
@@ -1854,210 +1916,119 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 		PSL_comment(PSL, "Start of filled surface\n");
 		if (Ctrl->Q.outline) gmt_setpen(GMT, &Ctrl->W.pen[1]);
 
-		for (j = start[0]; j != stop[0]; j += inc[0]) {
-			for (i = start[1]; i != stop[1]; i += inc[1]) {
-				if (id[0] == GMT_Y) {
-					y_bottom = yval[j];
-					x_left = xval[i];
-					bin = gmt_M_ij0(Topo->header, j, i);
-					ij = gmt_M_ijp(Topo->header, j, i);
-				}
-				else {
-					y_bottom = yval[i];
-					x_left = xval[j];
-					bin = gmt_M_ij0 (Topo->header, i, j);
-					ij = gmt_M_ijp (Topo->header, i, j);
-				}
-				y_top = y_bottom + Z->header->inc[GMT_Y];
-				x_right = x_left + Z->header->inc[GMT_X];
-				for (k = bad = 0; !bad && k < 4; k++) bad += gmt_M_is_fnan(Topo->data[ij+ij_inc[k]]);
-				if (bad) {
-					if (P->bfn[GMT_NAN].skip || GMT->current.proj.three_D) continue;
+		for (kc = 0; kc < n_cells; kc++) {	/* Paint cells from back to front */
+			grdview_get_cell (cell, kc, start, inc, n_inner, &j, &i);
+			if (id[0] == GMT_Y) {
+				y_bottom = yval[j];
+				x_left = xval[i];
+				bin = gmt_M_ij0(Topo->header, j, i);
+				ij = gmt_M_ijp(Topo->header, j, i);
+			}
+			else {
+				y_bottom = yval[i];
+				x_left = xval[j];
+				bin = gmt_M_ij0 (Topo->header, i, j);
+				ij = gmt_M_ijp (Topo->header, i, j);
+			}
+			y_top = y_bottom + Z->header->inc[GMT_Y];
+			x_right = x_left + Z->header->inc[GMT_X];
+			for (k = bad = 0; !bad && k < 4; k++) bad += gmt_M_is_fnan(Topo->data[ij+ij_inc[k]]);
+			if (bad) {
+				if (P->bfn[GMT_NAN].skip || GMT->current.proj.three_D) continue;
 
-					X_vert[0] = X_vert[3] = x_left;	X_vert[1] = X_vert[2] = x_right;
-					Y_vert[0] = Y_vert[1] = y_bottom;	Y_vert[2] = Y_vert[3] = y_top;
-					for (k = 0; k < 4; k++) gmt_geoz_to_xy(GMT, X_vert[k], Y_vert[k], 0.0, &xmesh[k], &ymesh[k]);
-					grdview_paint_it(GMT, PSL, P, xmesh, ymesh, 4, GMT->session.d_NaN, false, Ctrl->Q.monochrome, 0.0, Ctrl->Q.outline);
-					continue;
-				}
-
-				if (Ctrl->I.active) {
-					if (use_intensity_grid) {
-						this_intensity = grdview_get_intensity (Intens, ij);
-						if (gmt_M_is_dnan (this_intensity)) continue;
-					}
-					else
-						this_intensity = Ctrl->I.value;
-				}
-
-				PSL_comment(PSL, "Filled surface bin (%d, %d)\n", j, i);
-				/* Get mesh polygon */
-
-				X_vert[0] = X_vert[3] = x_left;		X_vert[1] = X_vert[2] = x_right;
+				X_vert[0] = X_vert[3] = x_left;	X_vert[1] = X_vert[2] = x_right;
 				Y_vert[0] = Y_vert[1] = y_bottom;	Y_vert[2] = Y_vert[3] = y_top;
+				for (k = 0; k < 4; k++) gmt_geoz_to_xy(GMT, X_vert[k], Y_vert[k], 0.0, &xmesh[k], &ymesh[k]);
+				grdview_paint_it(GMT, PSL, P, xmesh, ymesh, 4, GMT->session.d_NaN, false, Ctrl->Q.monochrome, 0.0, Ctrl->Q.outline);
+				continue;
+			}
 
-				/* Also get z-values at the 4 nodes.  Because some nodes may have been adjusted by small during
-				 * the contouring stage we need to make the same adjustments below */
+			if (Ctrl->I.active) {
+				if (use_intensity_grid) {
+					this_intensity = grdview_get_intensity (Intens, ij);
+					if (gmt_M_is_dnan (this_intensity)) continue;
+				}
+				else
+					this_intensity = Ctrl->I.value;
+			}
 
-				for (k = 0; k < 4; k++) Z_vert[k] = Z->data[ij+ij_inc[k]];	/* First a straight copy */
-				if (get_contours && binij[bin].first_cont) {	/* Contours go through here */
+			PSL_comment(PSL, "Filled surface bin (%d, %d)\n", j, i);
+			/* Get mesh polygon */
 
-					/* Determine if this bin will give us saddle trouble */
+			X_vert[0] = X_vert[3] = x_left;		X_vert[1] = X_vert[2] = x_right;
+			Y_vert[0] = Y_vert[1] = y_bottom;	Y_vert[2] = Y_vert[3] = y_top;
 
-					start_cont = this_cont = binij[bin].first_cont->next_cont;
-					saddle = false;
-					while (!saddle && this_cont->next_cont) {
-						if (this_cont->next_cont->value == this_cont->value)
-							saddle = true;
-						else
-							this_cont = this_cont->next_cont;
+			/* Also get z-values at the 4 nodes.  Because some nodes may have been adjusted by small during
+			 * the contouring stage we need to make the same adjustments below */
+
+			for (k = 0; k < 4; k++) Z_vert[k] = Z->data[ij+ij_inc[k]];	/* First a straight copy */
+			if (get_contours && binij[bin].first_cont) {	/* Contours go through here */
+
+				/* Determine if this bin will give us saddle trouble */
+
+				start_cont = this_cont = binij[bin].first_cont->next_cont;
+				saddle = false;
+				while (!saddle && this_cont->next_cont) {
+					if (this_cont->next_cont->value == this_cont->value)
+						saddle = true;
+					else
+						this_cont = this_cont->next_cont;
+				}
+				for (k = 0; k < 4; k++) {	/* Deal with the fact that some nodes may have had small added to them */
+					Z_vert[k] -= (gmt_grdfloat)this_cont->value;	/* Note we cast to gmt_grdfloat to get the same precision as for contours */
+					if (Z_vert[k] == 0.0) Z_vert[k] += (gmt_grdfloat)small;
+					Z_vert[k] += (gmt_grdfloat)this_cont->value;
+				}
+				/* Here, Z_vert reflects what the grid was when contouring was determined */
+
+				if (saddle) {	/* Must deal with this separately */
+
+					this_point = this_cont->first_point;
+					entry_side = grdview_get_side (this_point->x, this_point->y, x_left, y_bottom, Z->header->inc, inc2);
+					while (this_point->next_point) this_point = this_point->next_point;	/* Go to end */
+					exit_side  = grdview_get_side (this_point->x, this_point->y, x_left, y_bottom, Z->header->inc, inc2);
+
+
+					if (MIN (Z_vert[1], Z_vert[3]) > MAX (Z_vert[0], Z_vert[2])) {
+						saddle_sign = +1;
+						check = true;
 					}
-					for (k = 0; k < 4; k++) {	/* Deal with the fact that some nodes may have had small added to them */
-						Z_vert[k] -= (gmt_grdfloat)this_cont->value;	/* Note we cast to gmt_grdfloat to get the same precision as for contours */
-						if (Z_vert[k] == 0.0) Z_vert[k] += (gmt_grdfloat)small;
-						Z_vert[k] += (gmt_grdfloat)this_cont->value;
+					else if (MAX (Z_vert[1], Z_vert[3]) < MIN (Z_vert[0], Z_vert[2])) {
+						saddle_sign = -1;
+						check = true;
 					}
-					/* Here, Z_vert reflects what the grid was when contouring was determined */
-
-					if (saddle) {	/* Must deal with this separately */
-
-						this_point = this_cont->first_point;
-						entry_side = grdview_get_side (this_point->x, this_point->y, x_left, y_bottom, Z->header->inc, inc2);
-						while (this_point->next_point) this_point = this_point->next_point;	/* Go to end */
-						exit_side  = grdview_get_side (this_point->x, this_point->y, x_left, y_bottom, Z->header->inc, inc2);
-
-
-						if (MIN (Z_vert[1], Z_vert[3]) > MAX (Z_vert[0], Z_vert[2])) {
-							saddle_sign = +1;
-							check = true;
-						}
-						else if (MAX (Z_vert[1], Z_vert[3]) < MIN (Z_vert[0], Z_vert[2])) {
-							saddle_sign = -1;
-							check = true;
-						}
-						else if (MIN (Z_vert[0], Z_vert[2]) > MAX (Z_vert[1], Z_vert[3])) {
-							saddle_sign = +1;
-							check = false;
-						}
-						else {
-							saddle_sign = -1;
-							check = false;
-						}
-						nw_se_diagonal = ((entry_side + exit_side) == 3);
-						if (nw_se_diagonal != check) saddle_sign = -saddle_sign;
-						if (nw_se_diagonal) {	/* Diagonal goes NW - SE */
-							corner[0] = 0;	bad_side[0][0] = 1;	bad_side[0][1] = 2;
-							corner[1] = 2;	bad_side[1][0] = 0;	bad_side[1][1] = 3;
-						}
-						else {	/* Diagonal goes NE -SW */
-							corner[0] = 1;	bad_side[0][0] = 2;	bad_side[0][1] = 3;
-							corner[1] = 3;	bad_side[1][0] = 0;	bad_side[1][1] = 1;
-						}
-						saddle_small = saddle_sign * small;
-
-						for (p = 0; p < 2; p++) {	/* For each triangular half */
-
-							/* Set this points as the start anchor */
-
-							low = corner[p];
-							n = 0;
-							grdview_add_node (NULL, x, y, z, v, &n, low, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[low]);
-							next_side = low;
-							way = 0;
-
-							for (this_cont = start_cont; this_cont; this_cont = this_cont->next_cont) {
-
-								/* First get all the x/y pairs for this contour */
-
-								for (k = 0, this_point = this_cont->first_point; this_point; this_point = this_point->next_point) {
-									xcont[k] = this_point->x;
-									ycont[k] = this_point->y;
-									zcont[k] = (Ctrl->G.active) ? gmt_bcr_get_z (GMT, Topo, xcont[k], ycont[k]) : this_cont->value;
-									if (gmt_M_is_dnan (zcont[k])) continue;
-									vcont[k] = this_cont->value;
-									k++;
-								}
-								ncont = k;
-
-								entry_side = grdview_get_side (xcont[0], ycont[0], x_left, y_bottom, Z->header->inc, inc2);
-								exit_side  = grdview_get_side (xcont[ncont-1], ycont[ncont-1], x_left, y_bottom, Z->header->inc, inc2);
-
-								if (entry_side == bad_side[p][0] || entry_side == bad_side[p][1]) continue;
-								if (exit_side == bad_side[p][0] || exit_side == bad_side[p][1]) continue;
-
-								/* OK, got the correct contour */
-
-								next_up = (this_cont->next_cont) ? this_cont->next_cont->value : DBL_MAX;
-
-								exit_side  = grdview_get_side (xcont[ncont-1], ycont[ncont-1], x_left, y_bottom, Z->header->inc, inc2);
-
-								if (way == 0 || next_side == entry_side)	/* Just hook up */
-									grdview_copy_points_fw (x, y, z, v, xcont, ycont, zcont, vcont, ncont, &n);
-								else if (next_side == exit_side)	/* Just hook up but reverse */
-									grdview_copy_points_bw (x, y, z, v, xcont, ycont, zcont, vcont, ncont, &n);
-
-								/* Compute the xy from the xyz triplets */
-
-								for (k = 0; k < n; k++) gmt_geoz_to_xy (GMT, x[k], y[k], z[k], &xx[k], &yy[k]);
-								z_ave = (P->is_continuous) ? grdview_get_z_ave (v, next_up, n) : this_cont->value;
-
-								/* Now paint the polygon piece */
-
-								grdview_paint_it (GMT, PSL, P, xx, yy, (int)n, z_ave-saddle_small, Ctrl->I.active, Ctrl->Q.monochrome, this_intensity, 0);
-
-								/* Reset the anchor points to previous contour */
-
-								n = 0;
-								grdview_copy_points_fw (x, y, z, v, xcont, ycont, zcont, vcont, ncont, &n);
-								next_side = exit_side;
-								way = (Z_vert[low] < (gmt_grdfloat)this_cont->value) ? -1 : 1;
-							}
-
-							/* Final contour needs to add diagonal */
-
-							if (corner[p] == 0 || corner[p] == 2) {
-								p1 = (next_side < 2) ? 1 : 3;
-								p2 = (next_side < 2) ? 3 : 1;
-							}
-							else {
-								p1 = (next_side % 3) ? 2 : 0;
-								p2 = (next_side % 3) ? 0 : 2;
-							}
-							grdview_add_node (NULL, x, y, z, v, &n, p1, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[p1]);
-							grdview_add_node (NULL, x, y, z, v, &n, p2, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[p2]);
-
-							/* Compute the xy from the xyz triplets */
-
-							for (k = 0; k < n; k++) gmt_geoz_to_xy (GMT, x[k], y[k], z[k], &xx[k], &yy[k]);
-
-							z_ave = (P->is_continuous) ? grdview_get_z_ave (v, next_up, n) : v[0];
-
-							/* Now paint the polygon piece */
-
-							grdview_paint_it (GMT, PSL, P, xx, yy, (int)n, z_ave+saddle_small, Ctrl->I.active, Ctrl->Q.monochrome, this_intensity, 0);
-
-						} /* End triangular piece */
-
-					} /* End Saddle section */
+					else if (MIN (Z_vert[0], Z_vert[2]) > MAX (Z_vert[1], Z_vert[3])) {
+						saddle_sign = +1;
+						check = false;
+					}
 					else {
-						bool nused[4] = {false, false, false, false};	/* PW: Used to avoid using nodes twice - I did not extend this to the saddle case as not sure if it is needed */
-						/* Ok, here we do not have to worry about saddles */
+						saddle_sign = -1;
+						check = false;
+					}
+					nw_se_diagonal = ((entry_side + exit_side) == 3);
+					if (nw_se_diagonal != check) saddle_sign = -saddle_sign;
+					if (nw_se_diagonal) {	/* Diagonal goes NW - SE */
+						corner[0] = 0;	bad_side[0][0] = 1;	bad_side[0][1] = 2;
+						corner[1] = 2;	bad_side[1][0] = 0;	bad_side[1][1] = 3;
+					}
+					else {	/* Diagonal goes NE -SW */
+						corner[0] = 1;	bad_side[0][0] = 2;	bad_side[0][1] = 3;
+						corner[1] = 3;	bad_side[1][0] = 0;	bad_side[1][1] = 1;
+					}
+					saddle_small = saddle_sign * small;
 
-						/* Find lowest corner (id = low) */
-
-						for (k = 1, low = 0; k < 4; k++) if (Z_vert[k] < Z_vert[low]) low = k;
+					for (p = 0; p < 2; p++) {	/* For each triangular half */
 
 						/* Set this points as the start anchor */
 
+						low = corner[p];
 						n = 0;
-						grdview_add_node (nused, x, y, z, v, &n, low, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[low]);
-						start_side = next_side = low;
-						way = 1;
+						grdview_add_node (NULL, x, y, z, v, &n, low, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[low]);
+						next_side = low;
+						way = 0;
 
-						this_cont = start_cont;
-						while (this_cont) {
+						for (this_cont = start_cont; this_cont; this_cont = this_cont->next_cont) {
 
-							next_up = (this_cont->next_cont) ? this_cont->next_cont->value : DBL_MAX;
 							/* First get all the x/y pairs for this contour */
 
 							for (k = 0, this_point = this_cont->first_point; this_point; this_point = this_point->next_point) {
@@ -2073,26 +2044,19 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 							entry_side = grdview_get_side (xcont[0], ycont[0], x_left, y_bottom, Z->header->inc, inc2);
 							exit_side  = grdview_get_side (xcont[ncont-1], ycont[ncont-1], x_left, y_bottom, Z->header->inc, inc2);
 
-							while (!(next_side == entry_side || next_side == exit_side)) {	/* Must add intervening corner */
-								if (way == 1) next_side = (next_side + 1) % 4;
-								grdview_add_node (nused, x, y, z, v, &n, next_side, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[next_side]);
-								if (way == -1) next_side = (next_side - 1 + 4) % 4;
-							}
-							if (next_side == entry_side) {	/* Just hook up */
-								grdview_copy_points_fw (x, y, z, v, xcont, ycont, zcont, vcont, ncont, &n);
-								next_side = exit_side;
-							}
-							else if (next_side == exit_side) {	/* Just hook up but reverse */
-								grdview_copy_points_bw (x, y, z, v, xcont, ycont, zcont, vcont, ncont, &n);
-								next_side = entry_side;
-							}
-							/* Now we must complete the polygon if necessary */
+							if (entry_side == bad_side[p][0] || entry_side == bad_side[p][1]) continue;
+							if (exit_side == bad_side[p][0] || exit_side == bad_side[p][1]) continue;
 
-							while (!(start_side == next_side)) {	/* Must add intervening corner */
-								if (way == 1) next_side = (next_side + 1) % 4;
-								grdview_add_node (nused, x, y, z, v, &n, next_side, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[next_side]);
-								if (way == -1) next_side = (next_side - 1 + 4) % 4;
-							}
+							/* OK, got the correct contour */
+
+							next_up = (this_cont->next_cont) ? this_cont->next_cont->value : DBL_MAX;
+
+							exit_side  = grdview_get_side (xcont[ncont-1], ycont[ncont-1], x_left, y_bottom, Z->header->inc, inc2);
+
+							if (way == 0 || next_side == entry_side)	/* Just hook up */
+								grdview_copy_points_fw (x, y, z, v, xcont, ycont, zcont, vcont, ncont, &n);
+							else if (next_side == exit_side)	/* Just hook up but reverse */
+								grdview_copy_points_bw (x, y, z, v, xcont, ycont, zcont, vcont, ncont, &n);
 
 							/* Compute the xy from the xyz triplets */
 
@@ -2101,26 +2065,28 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 
 							/* Now paint the polygon piece */
 
-							grdview_paint_it (GMT, PSL, P, xx, yy, (int)n, z_ave-small, Ctrl->I.active, Ctrl->Q.monochrome, this_intensity, 0);
+							grdview_paint_it (GMT, PSL, P, xx, yy, (int)n, z_ave-saddle_small, Ctrl->I.active, Ctrl->Q.monochrome, this_intensity, 0);
 
 							/* Reset the anchor points to previous contour */
 
 							n = 0;
 							grdview_copy_points_fw (x, y, z, v, xcont, ycont, zcont, vcont, ncont, &n);
 							next_side = exit_side;
-							start_side = entry_side;
-							way = (Z_vert[start_side] < (gmt_grdfloat)this_cont->value) ? -1 : 1;
-
-							this_cont = this_cont->next_cont;	/* Goto next contour */
- 						}
-
-						/* Final contour needs to compete with corners only */
-
-						while (!(start_side == next_side)) {	/* Must add intervening corner */
-							if (way == 1) next_side = (next_side +1) % 4;
-							grdview_add_node (nused, x, y, z, v, &n, next_side, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[next_side]);
-							if (way == -1) next_side = (next_side - 1 + 4) % 4;
+							way = (Z_vert[low] < (gmt_grdfloat)this_cont->value) ? -1 : 1;
 						}
+
+						/* Final contour needs to add diagonal */
+
+						if (corner[p] == 0 || corner[p] == 2) {
+							p1 = (next_side < 2) ? 1 : 3;
+							p2 = (next_side < 2) ? 3 : 1;
+						}
+						else {
+							p1 = (next_side % 3) ? 2 : 0;
+							p2 = (next_side % 3) ? 0 : 2;
+						}
+						grdview_add_node (NULL, x, y, z, v, &n, p1, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[p1]);
+						grdview_add_node (NULL, x, y, z, v, &n, p2, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[p2]);
 
 						/* Compute the xy from the xyz triplets */
 
@@ -2130,12 +2096,140 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 
 						/* Now paint the polygon piece */
 
-						grdview_paint_it (GMT, PSL, P, xx, yy, (int)n, z_ave+small, Ctrl->I.active, Ctrl->Q.monochrome, this_intensity, 0);
+						grdview_paint_it (GMT, PSL, P, xx, yy, (int)n, z_ave+saddle_small, Ctrl->I.active, Ctrl->Q.monochrome, this_intensity, 0);
 
-					} /* End non-saddle case */
+					} /* End triangular piece */
 
+				} /* End Saddle section */
+				else {
+					bool nused[4] = {false, false, false, false};	/* PW: Used to avoid using nodes twice - I did not extend this to the saddle case as not sure if it is needed */
+					/* Ok, here we do not have to worry about saddles */
+
+					/* Find lowest corner (id = low) */
+
+					for (k = 1, low = 0; k < 4; k++) if (Z_vert[k] < Z_vert[low]) low = k;
+
+					/* Set this points as the start anchor */
+
+					n = 0;
+					grdview_add_node (nused, x, y, z, v, &n, low, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[low]);
+					start_side = next_side = low;
+					way = 1;
+
+					this_cont = start_cont;
+					while (this_cont) {
+
+						next_up = (this_cont->next_cont) ? this_cont->next_cont->value : DBL_MAX;
+						/* First get all the x/y pairs for this contour */
+
+						for (k = 0, this_point = this_cont->first_point; this_point; this_point = this_point->next_point) {
+							xcont[k] = this_point->x;
+							ycont[k] = this_point->y;
+							zcont[k] = (Ctrl->G.active) ? gmt_bcr_get_z (GMT, Topo, xcont[k], ycont[k]) : this_cont->value;
+							if (gmt_M_is_dnan (zcont[k])) continue;
+							vcont[k] = this_cont->value;
+							k++;
+						}
+						ncont = k;
+
+						entry_side = grdview_get_side (xcont[0], ycont[0], x_left, y_bottom, Z->header->inc, inc2);
+						exit_side  = grdview_get_side (xcont[ncont-1], ycont[ncont-1], x_left, y_bottom, Z->header->inc, inc2);
+
+						while (!(next_side == entry_side || next_side == exit_side)) {	/* Must add intervening corner */
+							if (way == 1) next_side = (next_side + 1) % 4;
+							grdview_add_node (nused, x, y, z, v, &n, next_side, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[next_side]);
+							if (way == -1) next_side = (next_side - 1 + 4) % 4;
+						}
+						if (next_side == entry_side) {	/* Just hook up */
+							grdview_copy_points_fw (x, y, z, v, xcont, ycont, zcont, vcont, ncont, &n);
+							next_side = exit_side;
+						}
+						else if (next_side == exit_side) {	/* Just hook up but reverse */
+							grdview_copy_points_bw (x, y, z, v, xcont, ycont, zcont, vcont, ncont, &n);
+							next_side = entry_side;
+						}
+						/* Now we must complete the polygon if necessary */
+
+						while (!(start_side == next_side)) {	/* Must add intervening corner */
+							if (way == 1) next_side = (next_side + 1) % 4;
+							grdview_add_node (nused, x, y, z, v, &n, next_side, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[next_side]);
+							if (way == -1) next_side = (next_side - 1 + 4) % 4;
+						}
+
+						/* Compute the xy from the xyz triplets */
+
+						for (k = 0; k < n; k++) gmt_geoz_to_xy (GMT, x[k], y[k], z[k], &xx[k], &yy[k]);
+						z_ave = (P->is_continuous) ? grdview_get_z_ave (v, next_up, n) : this_cont->value;
+
+						/* Now paint the polygon piece */
+
+						grdview_paint_it (GMT, PSL, P, xx, yy, (int)n, z_ave-small, Ctrl->I.active, Ctrl->Q.monochrome, this_intensity, 0);
+
+						/* Reset the anchor points to previous contour */
+
+						n = 0;
+						grdview_copy_points_fw (x, y, z, v, xcont, ycont, zcont, vcont, ncont, &n);
+						next_side = exit_side;
+						start_side = entry_side;
+						way = (Z_vert[start_side] < (gmt_grdfloat)this_cont->value) ? -1 : 1;
+
+						this_cont = this_cont->next_cont;	/* Goto next contour */
+ 						}
+
+					/* Final contour needs to compete with corners only */
+
+					while (!(start_side == next_side)) {	/* Must add intervening corner */
+						if (way == 1) next_side = (next_side +1) % 4;
+						grdview_add_node (nused, x, y, z, v, &n, next_side, X_vert, Y_vert, Topo->data, Z_vert, ij+ij_inc[next_side]);
+						if (way == -1) next_side = (next_side - 1 + 4) % 4;
+					}
+
+					/* Compute the xy from the xyz triplets */
+
+					for (k = 0; k < n; k++) gmt_geoz_to_xy (GMT, x[k], y[k], z[k], &xx[k], &yy[k]);
+
+					z_ave = (P->is_continuous) ? grdview_get_z_ave (v, next_up, n) : v[0];
+
+					/* Now paint the polygon piece */
+
+					grdview_paint_it (GMT, PSL, P, xx, yy, (int)n, z_ave+small, Ctrl->I.active, Ctrl->Q.monochrome, this_intensity, 0);
+
+				} /* End non-saddle case */
+
+				/* Draw contour lines if desired */
+
+				pen_set = false;
+				for (this_cont = start_cont; Ctrl->W.contour && this_cont; this_cont = this_cont->next_cont) {
+					for (k = 0, this_point = this_cont->first_point; this_point; this_point = this_point->next_point) {
+						z_val = (Ctrl->G.active) ? gmt_bcr_get_z (GMT, Topo, (double)this_point->x, (double)this_point->y) : this_cont->value;
+						if (gmt_M_is_dnan (z_val)) continue;
+
+						gmt_geoz_to_xy (GMT, (double)this_point->x, (double)this_point->y, z_val, &xx[k], &yy[k]);
+						k++;
+					}
+					if (!pen_set) {
+						gmt_setpen (GMT, &Ctrl->W.pen[0]);
+						pen_set = true;
+					}
+					PSL_plotline (PSL, xx, yy, k, PSL_MOVE|PSL_STROKE);
+				}
+				if (pen_set) gmt_setpen (GMT, &Ctrl->W.pen[1]);
+				if (Ctrl->Q.outline) {
+					for (k = 0; k < 4; k++) gmt_geoz_to_xy (GMT, X_vert[k], Y_vert[k], (double)(Topo->data[ij+ij_inc[k]]), &xmesh[k], &ymesh[k]);
+					PSL_setfill (PSL, GMT->session.no_rgb, 1);
+					PSL_plotpolygon (PSL, xmesh, ymesh, 4);
+				}
+			}
+			else {	/* No Contours */
+
+				for (k = 0; k < 4; k++)
+					gmt_geoz_to_xy(GMT, X_vert[k], Y_vert[k], (double)(Topo->data[ij+ij_inc[k]]), &xmesh[k], &ymesh[k]);
+
+				if (Ctrl->Q.gouraud) {
+					/* Gouraud shading - vertex-based colors */
+					grdview_paint_gouraud_tile(GMT, PSL, P, Intens, xmesh, ymesh, Z_vert, ij, ij_inc,
+					                           Ctrl->I.active, Ctrl->Q.monochrome, Ctrl->Q.diagonal);
 					/* Draw contour lines if desired */
-
 					pen_set = false;
 					for (this_cont = start_cont; Ctrl->W.contour && this_cont; this_cont = this_cont->next_cont) {
 						for (k = 0, this_point = this_cont->first_point; this_point; this_point = this_point->next_point) {
@@ -2153,50 +2247,17 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 					}
 					if (pen_set) gmt_setpen (GMT, &Ctrl->W.pen[1]);
 					if (Ctrl->Q.outline) {
-						for (k = 0; k < 4; k++) gmt_geoz_to_xy (GMT, X_vert[k], Y_vert[k], (double)(Topo->data[ij+ij_inc[k]]), &xmesh[k], &ymesh[k]);
 						PSL_setfill (PSL, GMT->session.no_rgb, 1);
 						PSL_plotpolygon (PSL, xmesh, ymesh, 4);
 					}
 				}
-				else {	/* No Contours */
+				else {
+					/* Traditional flat shading */
+					/* For stability, take the color corresponding to the average value of the four corners */
+					z_ave = 0.25 * (Z_vert[0] + Z_vert[1] + Z_vert[2] + Z_vert[3]);
 
-					for (k = 0; k < 4; k++)
-						gmt_geoz_to_xy(GMT, X_vert[k], Y_vert[k], (double)(Topo->data[ij+ij_inc[k]]), &xmesh[k], &ymesh[k]);
-
-					if (Ctrl->Q.gouraud) {
-						/* Gouraud shading - vertex-based colors */
-						grdview_paint_gouraud_tile(GMT, PSL, P, Intens, xmesh, ymesh, Z_vert, ij, ij_inc,
-						                           Ctrl->I.active, Ctrl->Q.monochrome, Ctrl->Q.diagonal);
-						/* Draw contour lines if desired */
-						pen_set = false;
-						for (this_cont = start_cont; Ctrl->W.contour && this_cont; this_cont = this_cont->next_cont) {
-							for (k = 0, this_point = this_cont->first_point; this_point; this_point = this_point->next_point) {
-								z_val = (Ctrl->G.active) ? gmt_bcr_get_z (GMT, Topo, (double)this_point->x, (double)this_point->y) : this_cont->value;
-								if (gmt_M_is_dnan (z_val)) continue;
-
-								gmt_geoz_to_xy (GMT, (double)this_point->x, (double)this_point->y, z_val, &xx[k], &yy[k]);
-								k++;
-							}
-							if (!pen_set) {
-								gmt_setpen (GMT, &Ctrl->W.pen[0]);
-								pen_set = true;
-							}
-							PSL_plotline (PSL, xx, yy, k, PSL_MOVE|PSL_STROKE);
-						}
-						if (pen_set) gmt_setpen (GMT, &Ctrl->W.pen[1]);
-						if (Ctrl->Q.outline) {
-							PSL_setfill (PSL, GMT->session.no_rgb, 1);
-							PSL_plotpolygon (PSL, xmesh, ymesh, 4);
-						}
-					}
-					else {
-						/* Traditional flat shading */
-						/* For stability, take the color corresponding to the average value of the four corners */
-						z_ave = 0.25 * (Z_vert[0] + Z_vert[1] + Z_vert[2] + Z_vert[3]);
-
-						/* Now paint the polygon piece */
-						grdview_paint_it(GMT, PSL, P, xmesh, ymesh, 4, z_ave+small, Ctrl->I.active, Ctrl->Q.monochrome, this_intensity, Ctrl->Q.outline);
-					}
+					/* Now paint the polygon piece */
+					grdview_paint_it(GMT, PSL, P, xmesh, ymesh, 4, z_ave+small, Ctrl->I.active, Ctrl->Q.monochrome, this_intensity, Ctrl->Q.outline);
 				}
 			}
 		}
@@ -2296,6 +2357,7 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 			Intens->data = saved_data_pointer;
 		}
 	}
+	gmt_M_free (GMT, cell);
 	gmt_M_free(GMT, xx);
 	gmt_M_free(GMT, yy);
 	gmt_M_free(GMT, x);
