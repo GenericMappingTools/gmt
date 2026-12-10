@@ -489,13 +489,13 @@ GMT_LOCAL void grdview_set_loop_order (struct GMT_CTRL *GMT, struct GMT_GRID *Z,
 
 GMT_LOCAL struct GRDVIEW_CELL *grdview_sort_cells (struct GMT_CTRL *GMT, struct GMT_GRID *Z, int start[], int stop[], int inc[], unsigned int id[], uint64_t n_cells) {
 	/* The row/column loop only paints from back to front where the projected grid is close to affine.  For azimuthal
-	 * and polar 3-D views we return the cells sorted by the depth of their projected center, else NULL to use the loop */
+	 * and polar 3-D views we return the cells sorted by the depth of their projected center */
 	int j, i;
 	uint64_t n = 0;
 	double x_c, y_c, x, y;
 	struct GRDVIEW_CELL *cell = NULL;
 
-	if (n_cells == 0 || !GMT->current.proj.three_D || !gmt_M_is_azimuthal (GMT)) return NULL;
+	if (n_cells == 0) return NULL;
 
 	cell = gmt_M_memory (GMT, NULL, n_cells, struct GRDVIEW_CELL);
 	for (j = start[0]; j != stop[0]; j += inc[0]) {
@@ -1487,7 +1487,8 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 	if (!Ctrl->T.active && (Ctrl->Q.mode == GRDVIEW_IMAGE || Ctrl->Q.mode == GRDVIEW_MESH || Ctrl->Q.mode == GRDVIEW_SURF)) {
 		n_inner = (uint64_t)abs (stop[1] - start[1]);	/* Length of the inner loop */
 		n_cells = (uint64_t)abs (stop[0] - start[0]) * n_inner;	/* Number of cells to paint */
-		cell = grdview_sort_cells (GMT, Z, start, stop, inc, id, n_cells);	/* NULL unless azimuthal 3-D */
+		if (GMT->current.proj.three_D && gmt_M_is_azimuthal (GMT))	/* No row/column order is back to front here */
+			cell = grdview_sort_cells (GMT, Z, start, stop, inc, id, n_cells);
 	}
 
 	if (Ctrl->T.active)	/* Plot colored graticules instead */
