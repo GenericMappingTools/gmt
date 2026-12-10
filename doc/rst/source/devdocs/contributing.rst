@@ -253,7 +253,7 @@ To build the documentation, you also need to install some Python packages (the S
 After `configuring and building GMT from source <https://github.com/GenericMappingTools/gmt/tree/master/BUILDING.md>`_,
 you can then build the GMT documentation using the following commands within the ``build`` directory::
 
-  dvc pull
+  git lfs pull
   cmake --build . --target docs_depends     # Generate images included in the documentation
   cmake --build . --target optimize_images  # Optimize PNG images for documentation [optional]
   cmake --build . --target docs_man         # Build UNIX manual pages
@@ -339,57 +339,32 @@ require a larger tolerance than the default RMS threshold are managed using ``GR
 test script. These tests are tracked in `GitHub issue #2458 <https://github.com/GenericMappingTools/gmt/issues/2458>`_.
 
 
-Managing Test Images Using Data Version Control (dvc)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Managing Test Images Using Git LFS
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-As the baseline images are large blob files that can change often, it is not ideal to store them in ``git``. Instead,
-we use `data version control (dvc) <https://dvc.org/>`_ to track the test images, which is like ``git`` but for data.
-``dvc`` stores the hash (md5sum) of a file or an md5sum that describes the contents of a directory. For each test
-``test/<module>/*.sh`` that generates a .PS file, there is a baseline image file in ``test/baseline/<module>/``
-that is compared to the test result using `GraphicsMagick <http://www.graphicsmagick.org/>`_. Each of the
-directories ``test/baseline/<module>`` are tracked by ``dvc`` using the file ``test/baseline/<module>.dvc``. This file
-contains the hash of a JSON .dir file stored in the .dvc cache. The .dir file contains information about each tracked
-file in the directory, which is used to push/pull the files to/from remote storage. The ``test/baseline/<module>.dvc``
-files are stored as usual on GitHub, while the .PS files are stored separately on the ``dvc`` remote at
-https://dagshub.com/GenericMappingTools/gmt.
+For each test ``test/<module>/*.sh`` that generates a .PS file, there is a baseline image file next to the script
+(e.g., ``test/api/apimat.ps``) that is compared to the test result using `GraphicsMagick <http://www.graphicsmagick.org/>`_.
+The same holds for the documentation figures (e.g., ``doc/examples/ex01/ex01.ps`` or ``doc/scripts/GMT_log.ps``).
+As the baseline images are large files that can change often, they are tracked by
+`Git Large File Storage (LFS) <https://git-lfs.com>`_, as set in ``.gitattributes``: git only stores small pointer
+files, while the images themselves are stored on the Git LFS server of GitHub.
+
+`Install Git LFS <https://git-lfs.com>`_ and run ``git lfs install`` once. After that, ``git clone`` and ``git pull``
+download the images, and ``git add``, ``git commit`` and ``git push`` handle new or updated images as any other file.
+If you cloned the repository before installing Git LFS, run ``git lfs pull`` to download the images.
 
 .. note::
-  The baseline images are being migrated from ``dvc`` to `Git Large File Storage (LFS) <https://git-lfs.com>`_
-  (see `PR #9347 <https://github.com/GenericMappingTools/gmt/pull/9347>`_). Migrated images sit next to the script
-  that produces them (e.g., ``test/api/apimat.ps``) and are tracked by Git LFS, as set in ``.gitattributes``: run
-  ``git lfs install`` once, after which ``git pull`` downloads them and ``git add`` and ``git push`` handle new or
-  updated images. Images that are not migrated yet are still managed with ``dvc`` as described below.
-
-Setting up your local environment for dvc
-*****************************************
-
-#. `Install dvc <https://dvc.org/doc/install>`_
-#. If you will need to push baseline images to the remote, ask a GMT maintainer to add you as a collaborator on
-   `DAGsHub <https://dagshub.com/GenericMappingTools/gmt>`_.
-#. If you will need to push baseline imaged to the remote, set up
-   `authentication for the DVC remote <https://dagshub.com/docs/feature_guide/dagshub_storage/#pushing-files-or-using-a-private-repo>`_.
-
-Pulling files from the remote for testing
-*****************************************
-
-To pull or sync files from the ``dvc`` remote to your local repository, the commands are similar to ``git``:
-
-::
-
-    dvc status  # should report any files 'not_in_cache'
-    dvc pull    # pull down files from DVC remote cache (fetch + checkout)
-
-
-Once the sync is complete, you should notice that there are images stored in the ``test/baseline/<module>``
-directories (e.g., ``test/baseline/api/api_matrix_as_grid.ps``). These images are technically reflinks/symlinks/copies
-of the files under the ``.dvc/cache`` directory. You can now run the test suite as usual.
+  The baseline images were previously tracked by `data version control (dvc) <https://dvc.org/>`_. If you used
+  ``dvc``, you can delete the ``.dvc/``, ``test/baseline/``, ``doc/examples/images/`` and ``doc/scripts/images/``
+  directories left in your local repository.
 
 Running tests
 ^^^^^^^^^^^^^
 
-First, pull any baseline images stored in the DAGsHub repository using dvc::
+First, make sure that you have the baseline images (see
+:ref:`Managing Test Images Using Git LFS <devdocs/contributing:Managing Test Images Using Git LFS>`)::
 
-  dvc pull
+  git lfs pull
 
 After configuring CMake and building GMT, you can run all the tests by running this command in the build directory::
 
@@ -432,29 +407,24 @@ files, running the failing tests with verbose output can be helpful for evaluati
 Updating reference plots for tests
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Pull requests should avoid needing to change PostScript files in the ``test/baseline/``, ``doc/scripts/images/``, and
-``doc/examples/images/`` directories. However, if this is unavoidable, new PostScript reference files can be generated
+Pull requests should avoid needing to change the PostScript reference files in ``test/``, ``doc/scripts/``, and
+``doc/examples/``. However, if this is unavoidable, new PostScript reference files can be generated
 using the following steps:
 
-- Run ``dvc pull`` to ensure that you have the latest versions of the images.
+- Run ``git lfs pull`` to ensure that you have the latest versions of the images.
 - Run ``ctest -R <test-script-name>`` in the build directory after following the
   `building guide <https://github.com/GenericMappingTools/gmt/tree/master/BUILDING.md>`_, the
   :ref:`setting up your environment <devdocs/contributing:setting up your environment>` instructions, and the
   :ref:`running tests <devdocs/contributing:Running tests>` instructions.
 - Copy the modified PostScript file from the appropriate subdirectory within ``build/test/``, ``build/doc/scripts/``, or
-  ``build/doc/examples/`` to ``test/baseline/<module>``, ``doc/scripts/images/``, or ``doc/examples/images/`` respectively.
+  ``build/doc/examples/`` to the directory of the test script: ``test/<module>/``, ``doc/scripts/``, or
+  ``doc/examples/exNN/`` respectively.
 - Run the tests to ensure that the failing tests now pass.
-- Run ``dvc diff`` to check that modified files are in the correct directory.
-- Add the modified images to dvc using ``dvc add test/baseline/<module>/<newplot.ps>``, ``dvc add doc/scripts/images/<newplot.ps>``,
-  or ``dvc add doc/examples/images/<newplot.ps>``
-  depending on the type of test modified. Run one dvc add command per updated PostScript plot.
-- Check that the .dvc file was updated by running ``git status``.
-- Stage the modified .dvc files in git using ``git add test/baseline/<module>/<newplot.ps>.dvc``, ``git add doc/scripts/images/<newplot.ps>.dvc``,
-  or ``git add doc/examples/images/<newplot.ps>.dvc``, again per updated file.
+- Check with ``git status`` that the modified files are in the correct directory, and stage them using ``git add``
+  (e.g., ``git add test/<module>/<newplot.ps>``). Git LFS stores them as set in ``.gitattributes``.
 - Commit the changes using ``git commit``.
-- Open a pull request on GitHub with your changes.
-- Push the new images to the DAGsHub repository using ``dvc push``. Optionally, use ``dvc status --remote origin`` first
-  to query the diff between your local environment and the remote repository.
+- Open a pull request on GitHub with your changes. A bot comments on the pull request with the list of changed images,
+  and the old and new images converted to PNG are uploaded as an artifact of the "Image diff" workflow.
 
 Adding new tests
 ^^^^^^^^^^^^^^^^
@@ -478,20 +448,13 @@ To add a PostScript based test (e.g., `box.sh <https://github.com/GenericMapping
 - Run the tests using the instructions in the :ref:`running tests <devdocs/contributing:Running tests>` section.
 - Check that the new PostScript file in ``build/test/<module>`` or ``build/doc/scripts/`` is as-expected.
 - Copy the new PostScript file from the appropriate subdirectory within ``build/test/``, ``build/doc/scripts/``, or
-  ``build/doc/examples/`` to ``test/baseline/<module>``, ``doc/scripts/images/``, or ``doc/examples/images/`` respectively.
+  ``build/doc/examples/`` to the directory of the test script: ``test/<module>/``, ``doc/scripts/``, or
+  ``doc/examples/exNN/`` respectively.
 - Run the tests to ensure that the new test passes.
-- Run ``dvc diff`` to check that the new file is in the correct directory.
-- For the first test of a module, you add the directory via ``dvc add test/baseline/<module>``, ``dvc add doc/scripts/images``,
-  or ``dvc add doc/scripts/examples``. For later addition you do so per file, e.g. ``dvc add test/baseline/<module>/<newplot.ps>``,
-  ``dvc add doc/scripts/images/<newplot.ps>``, or ``dvc add doc/scripts/examples/<newplot.ps>``
-  depending on the type of test modified.
-- Check that the .dvc file was updated by running ``git status``.
-- Add the modified .dvc file to git using ``git add test/baseline/<module>/<newplot.ps>.dvc``, ``git add doc/scripts/images/<newplot.ps>.dvc``, or
-  ``git add doc/examples/images/<newplot.ps>.dvc``.
+- Check with ``git status`` that the new file is in the correct directory, and stage it using ``git add``
+  (e.g., ``git add test/<module>/<newplot.ps>``). Git LFS stores it as set in ``.gitattributes``.
 - Commit the changes using ``git commit``.
 - Open a pull request on GitHub with your changes.
-- Push the new images to the DAGsHub repository using ``dvc push``. Optionally, use ``dvc status --remote origin`` first
-  to query the diff between your local environment and the remote repository.
 
 To add a non-PostScript based test (e.g., `gmean.sh <https://github.com/GenericMappingTools/gmt/blob/master/test/blockmean/gmean.sh>`_):
 
