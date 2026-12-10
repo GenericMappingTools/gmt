@@ -1223,13 +1223,14 @@ EXTERN_MSC int GMT_mapproject (void *V_API, int mode, void *args) {
 				w_out[GMT_X] = 1.0 / fabs(0.0254 * GMT->current.proj.scale[GMT_X]);
 				break;
 			default:
-				GMT_Report (API, GMT_MSG_INFORMATION, "Reporting map width and height in %s\n", unit_name);
+				GMT_Report(API, GMT_MSG_INFORMATION, "Reporting map width and height in %s\n", unit_name);
 				w_out[GMT_X] = GMT->current.proj.rect[XHI] * inch_to_unit;
 				w_out[GMT_Y] = GMT->current.proj.rect[YHI] * inch_to_unit;
 				n_output = 2;
-				if (API->external)			/* For externals, report also the map i_scale*/
+				if (API->external && !strstr(API->session_tag, "pygmt")) {	/* For externals non PyGMT, report also the map i_scale*/
 					w_out[GMT_Z] = 1.0 / fabs(0.0254 * GMT->current.proj.scale[GMT_X]);
-				n_output = (API->external) ? 3 : 2;
+					n_output = 3;
+				}
 			break;
 		}
 		if (GMT_Init_IO (API, GMT_IS_DATASET, GMT_IS_POINT, GMT_OUT, GMT_ADD_DEFAULT, 0, options) != GMT_NOERROR) {	/* Establishes data output */
