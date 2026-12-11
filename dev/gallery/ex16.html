@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>(16) Gridding of data, continued &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -213,18 +207,18 @@ and place the four panels, and place the colorbar beneath the subplot.</p>
 <span class="c1"># Unix progs:	rm</span>
 <span class="c1">#</span>
 gmt<span class="w"> </span>begin<span class="w"> </span>ex16
-<span class="w">	</span>gmt<span class="w"> </span>subplot<span class="w"> </span>begin<span class="w"> </span>2x2<span class="w"> </span>-M0.1c<span class="w"> </span>-Fs8c/0<span class="w"> </span>-R-0.2/6.6/-0.2/6.6<span class="w"> </span>-Jx1c<span class="w"> </span>-Scb<span class="w"> </span>-Srl+t<span class="w"> </span>-Bwesn<span class="w"> </span>-T<span class="s2">&quot;Gridding of Data&quot;</span>
+<span class="w">	</span>gmt<span class="w"> </span>subplot<span class="w"> </span>begin<span class="w"> </span>2x2<span class="w"> </span>-M0.1c<span class="w"> </span>-Fs8c/0<span class="w"> </span>-R-0.2/6.6/-0.2/6.6<span class="w"> </span>-Jx1c<span class="w"> </span>-Scb<span class="w"> </span>-Srl+t<span class="w"> </span>-Bwesn<span class="w"> </span>-T<span class="s2">"Gridding of Data"</span>
 <span class="w">		</span>gmt<span class="w"> </span>surface<span class="w"> </span>@Table_5_11.txt<span class="w"> </span>-I0.2<span class="w"> </span>-Graws0.nc
-<span class="w">		</span>gmt<span class="w"> </span>contour<span class="w"> </span>@Table_5_11.txt<span class="w"> </span>-C@ex_16.cpt<span class="w"> </span>-I<span class="w"> </span>-B+t<span class="s2">&quot;contour (triangulate)&quot;</span><span class="w"> </span>-c0,0
+<span class="w">		</span>gmt<span class="w"> </span>contour<span class="w"> </span>@Table_5_11.txt<span class="w"> </span>-C@ex_16.cpt<span class="w"> </span>-I<span class="w"> </span>-B+t<span class="s2">"contour (triangulate)"</span><span class="w"> </span>-c0,0
 <span class="w">		</span><span class="c1">#</span>
-<span class="w">		</span>gmt<span class="w"> </span>grdview<span class="w"> </span>raws0.nc<span class="w"> </span>-C@ex_16.cpt<span class="w"> </span>-Qs<span class="w"> </span>-B+t<span class="s2">&quot;surface (tension = 0)&quot;</span><span class="w"> </span>-c0,1
+<span class="w">		</span>gmt<span class="w"> </span>grdview<span class="w"> </span>raws0.nc<span class="w"> </span>-C@ex_16.cpt<span class="w"> </span>-Qs<span class="w"> </span>-B+t<span class="s2">"surface (tension = 0)"</span><span class="w"> </span>-c0,1
 <span class="w">		</span><span class="c1">#</span>
 <span class="w">		</span>gmt<span class="w"> </span>surface<span class="w"> </span>@Table_5_11.txt<span class="w"> </span>-Graws5.nc<span class="w"> </span>-T0.5
-<span class="w">		</span>gmt<span class="w"> </span>grdview<span class="w"> </span>raws5.nc<span class="w"> </span>-C@ex_16.cpt<span class="w"> </span>-Qs<span class="w"> </span>-B+t<span class="s2">&quot;surface (tension = 0.5)&quot;</span><span class="w"> </span>-c1,0
+<span class="w">		</span>gmt<span class="w"> </span>grdview<span class="w"> </span>raws5.nc<span class="w"> </span>-C@ex_16.cpt<span class="w"> </span>-Qs<span class="w"> </span>-B+t<span class="s2">"surface (tension = 0.5)"</span><span class="w"> </span>-c1,0
 <span class="w">		</span><span class="c1">#</span>
 <span class="w">		</span>gmt<span class="w"> </span>triangulate<span class="w"> </span>@Table_5_11.txt<span class="w"> </span>-Grawt.nc
 <span class="w">		</span>gmt<span class="w"> </span>grdfilter<span class="w"> </span>rawt.nc<span class="w"> </span>-Gfiltered.nc<span class="w"> </span>-D0<span class="w"> </span>-Fc1
-<span class="w">		</span>gmt<span class="w"> </span>grdview<span class="w"> </span>filtered.nc<span class="w"> </span>-C@ex_16.cpt<span class="w"> </span>-Qs<span class="w"> </span>-B+t<span class="s2">&quot;triangulate @~\256@~ grdfilter&quot;</span><span class="w"> </span>-c1,1
+<span class="w">		</span>gmt<span class="w"> </span>grdview<span class="w"> </span>filtered.nc<span class="w"> </span>-C@ex_16.cpt<span class="w"> </span>-Qs<span class="w"> </span>-B+t<span class="s2">"triangulate @~\256@~ grdfilter"</span><span class="w"> </span>-c1,1
 <span class="w">	</span>gmt<span class="w"> </span>subplot<span class="w"> </span>end
 <span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-DJBC<span class="w"> </span>-C@ex_16.cpt
 gmt<span class="w"> </span>end<span class="w"> </span>show
@@ -232,7 +226,8 @@ rm<span class="w"> </span>-f<span class="w"> </span>raws0.nc<span class="w"> </s
 </pre></div>
 </div>
 <figure class="align-center" id="id1">
-<span id="fig-ex16"></span><a class="reference internal image-reference" href="../_images/ex16.png"><img alt="../_images/ex16.png" src="../_images/ex16.png" style="width: 500px;" /></a>
+<span id="fig-ex16"></span><a class="reference internal image-reference" href="../_images/ex16.png"><img alt="../_images/ex16.png" src="../_images/ex16.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">More ways to grid data</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
 </figcaption>
@@ -251,7 +246,7 @@ rm<span class="w"> </span>-f<span class="w"> </span>raws0.nc<span class="w"> </s
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 11, 2026.
       </span></p>
   </div>
 

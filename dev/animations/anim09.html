@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>(9) Flying over the Antarctic Ridge and the East Pacific Rise &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -179,7 +173,7 @@ P. Wessel, 2019, GMT science animations for the masses, Abstract IN21B-11.</p>
 <span class="c1">#</span>
 <span class="c1"># Animation of a simulated fly-over of the Pacific basin mid-ocean ridge system.</span>
 <span class="c1"># It uses a premade flight path that originally was derived from a data file</span>
-<span class="c1"># of the world&#39;s ridges, then filtered and manipulated to give the equidistant</span>
+<span class="c1"># of the world's ridges, then filtered and manipulated to give the equidistant</span>
 <span class="c1"># path to simulate a constant velocity at the given altitude, with synthetic</span>
 <span class="c1"># banking as we turn to follow the path.  We use the 30 arc second global relief</span>
 <span class="c1"># grid and overlay a few labels for named features.</span>
@@ -196,14 +190,14 @@ P. Wessel, 2019, GMT science animations for the masses, Abstract IN21B-11.</p>
 <span class="c1"># The movie took ~2 hours to render on a 10-core M1 MacBook Pro 2021.</span>
 
 <span class="c1"># 0. A set of parameters needed by all frames</span>
-cat<span class="w"> </span><span class="s">&lt;&lt; &#39;EOF&#39; &gt; inc.sh</span>
+cat<span class="w"> </span><span class="s">&lt;&lt; 'EOF' &gt; inc.sh</span>
 <span class="s">ALTITUDE=1000</span>
 <span class="s">TILT=55</span>
 <span class="s">WIDTH=36</span>
 <span class="s">HEIGHT=34</span>
 <span class="s">EOF</span>
 <span class="c1"># 1. Pre-script: Runs once to produce files needed for all frames</span>
-cat<span class="w"> </span><span class="s">&lt;&lt; &#39;EOF&#39; &gt; pre.sh</span>
+cat<span class="w"> </span><span class="s">&lt;&lt; 'EOF' &gt; pre.sh</span>
 <span class="s">#!/usr/bin/env bash</span>
 <span class="s">gmt begin</span>
 <span class="s">	gmt grdcut -Rd @earth_relief_30s -Gearth_relief_30s.nc</span>
@@ -213,7 +207,7 @@ cat<span class="w"> </span><span class="s">&lt;&lt; &#39;EOF&#39; &gt; pre.sh</s
 <span class="s">EOF</span>
 <span class="c1"># 2. Main frame script that makes a single frame given the location and twist from the data file</span>
 <span class="c1"># and the other view parameters from the include file.</span>
-cat<span class="w"> </span><span class="s">&lt;&lt; &#39;EOF&#39; &gt; main.sh</span>
+cat<span class="w"> </span><span class="s">&lt;&lt; 'EOF' &gt; main.sh</span>
 <span class="s">#!/usr/bin/env bash</span>
 <span class="s">gmt begin</span>
 <span class="s">	gmt grdimage -Rg -JG${MOVIE_COL0}/${MOVIE_COL1}/${MOVIE_WIDTH}+z${ALTITUDE}+a${MOVIE_COL2}+t${TILT}+w${MOVIE_COL3}+v${WIDTH}/${HEIGHT} \</span>
@@ -243,7 +237,7 @@ rm<span class="w"> </span>-f<span class="w"> </span>gmt.conf
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 11, 2026.
       </span></p>
   </div>
 

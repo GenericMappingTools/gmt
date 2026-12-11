@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>(49) Analysis of the Atlantic seafloor depth/age relationship &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -196,7 +190,7 @@ gmt<span class="w"> </span>begin<span class="w"> </span>ex49
 <span class="w">	</span>gmt<span class="w"> </span>makecpt<span class="w"> </span>-Cabyss<span class="w"> </span>-T0/7<span class="w"> </span>-H<span class="w"> </span>-I<span class="w"> </span>&gt;<span class="w"> </span>z.cpt
 <span class="w">	</span>gmt<span class="w"> </span>subplot<span class="w"> </span>begin<span class="w"> </span>2x1<span class="w"> </span>-Fs15c/11.3c<span class="w"> </span>-Sc
 <span class="w">		</span><span class="c1"># Image depth distribution, modal depths, and competing predictions</span>
-<span class="w">		</span>gmt<span class="w"> </span>grdimage<span class="w"> </span>density.nc<span class="w"> </span>-Q<span class="w"> </span>-Ct.cpt<span class="w"> </span>-JX15c/-11.3c<span class="w"> </span>-Bxaf+u<span class="s2">&quot; Myr&quot;</span><span class="w"> </span>-Byaf+u<span class="s2">&quot; km&quot;</span><span class="w"> </span>-c
+<span class="w">		</span>gmt<span class="w"> </span>grdimage<span class="w"> </span>density.nc<span class="w"> </span>-Q<span class="w"> </span>-Ct.cpt<span class="w"> </span>-JX15c/-11.3c<span class="w"> </span>-Bxaf+u<span class="s2">" Myr"</span><span class="w"> </span>-Byaf+u<span class="s2">" km"</span><span class="w"> </span>-c
 <span class="w">		</span><span class="c1"># Compute Parsons &amp; Sclater [1977] depth-age curve (in km)</span>
 <span class="w">		</span><span class="c1"># depth(t) =   0.35 * sqrt(t) + 2.500, t &lt; 70 Myr</span>
 <span class="w">		</span><span class="c1">#	   =  6.4 - 3.2 exp (-t/62.8), t &gt; 70 Myr</span>
@@ -226,14 +220,15 @@ gmt<span class="w"> </span>begin<span class="w"> </span>ex49
 <span class="w">		</span>gmt<span class="w"> </span>grdimage<span class="w"> </span>depth_pixel.nc<span class="w"> </span>-R30W/5E/30S/5S<span class="w"> </span>-JM?<span class="w"> </span>-Cz.cpt<span class="w"> </span>-c
 <span class="w">		</span>gmt<span class="w"> </span>plot<span class="w"> </span>-W1p<span class="w"> </span>@ridge_49.txt
 <span class="w">		</span>gmt<span class="w"> </span>grdcontour<span class="w"> </span>age_pixel.nc<span class="w"> </span>-A+f14p<span class="w"> </span>-Ct.cpt<span class="w"> </span>-Wa0.1p+c<span class="w"> </span>-GL30W/22S/5E/13S
-<span class="w">		</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-Cz.cpt<span class="w"> </span>-DjTR+w4.7c/0.4c+h+r+o0.85c/0.35c<span class="w"> </span>-Baf+u<span class="s2">&quot; km&quot;</span><span class="w"> </span>-F+p1p+gbeige+s+c0p/10p/4p/4p
+<span class="w">		</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-Cz.cpt<span class="w"> </span>-DjTR+w4.7c/0.4c+h+r+o0.85c/0.35c<span class="w"> </span>-Baf+u<span class="s2">" km"</span><span class="w"> </span>-F+p1p+gbeige+s+c0p/10p/4p/4p
 <span class="w">	</span>gmt<span class="w"> </span>subplot<span class="w"> </span>end
 <span class="w">	</span>rm<span class="w"> </span>-f<span class="w"> </span>age_pixel.nc<span class="w"> </span>depth_pixel.nc<span class="w"> </span>age.bin<span class="w"> </span>depth.bin<span class="w"> </span>depth-age.bin<span class="w"> </span>density.nc<span class="w"> </span>modal.txt<span class="w"> </span>ps.txt<span class="w"> </span>ss.txt<span class="w"> </span>z.cpt<span class="w"> </span>t.cpt
 gmt<span class="w"> </span>end<span class="w"> </span>show
 </pre></div>
 </div>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/ex49.png"><img alt="../_images/ex49.png" src="../_images/ex49.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/ex49.png"><img alt="../_images/ex49.png" src="../_images/ex49.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Seafloor depth vs. age in the south Atlantic.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
 </figcaption>
@@ -252,7 +247,7 @@ gmt<span class="w"> </span>end<span class="w"> </span>show
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 11, 2026.
       </span></p>
   </div>
 

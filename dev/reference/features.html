@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>3. General Features &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,25 +20,20 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -61,9 +58,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -464,7 +458,8 @@ command line (see below) will take precedent over the default values.
 E.g., if your <code class="docutils literal notranslate"><span class="pre">gmt.conf</span></code> file has <em>x</em> offset = 3<strong>c</strong> as default, the
 <strong>-X</strong>5<strong>c</strong> option will override the default and set the offset to 5 cm.</p>
 <figure class="align-center" id="id20">
-<span id="gmt-defaults-a"></span><a class="reference internal image-reference" href="../_images/GMT_Defaults_1a.png"><img alt="../_images/GMT_Defaults_1a.png" src="../_images/GMT_Defaults_1a.png" style="width: 500px;" /></a>
+<span id="gmt-defaults-a"></span><a class="reference internal image-reference" href="../_images/GMT_Defaults_1a.png"><img alt="../_images/GMT_Defaults_1a.png" src="../_images/GMT_Defaults_1a.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Some GMT parameters that affect plot appearance.</span><a class="headerlink" href="#id20" title="Link to this image"></a></p>
 </figcaption>
@@ -473,7 +468,7 @@ E.g., if your <code class="docutils literal notranslate"><span class="pre">gmt.c
 <p>Here is the source script for the figure above:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>begin<span class="w"> </span>GMT_Defaults_1a
 <span class="w">	</span>gmt<span class="w"> </span><span class="nb">set</span><span class="w"> </span>MAP_FRAME_TYPE<span class="w"> </span>fancy<span class="w"> </span>FORMAT_GEO_MAP<span class="w"> </span>ddd:mm:ssF<span class="w"> </span>MAP_GRID_CROSS_SIZE_PRIMARY<span class="w"> </span><span class="m">0</span>.1i<span class="w"> </span>FONT_ANNOT_PRIMARY<span class="w"> </span>+8p
-<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-X2i<span class="w"> </span>-R-60/-30/-10/10<span class="w"> </span>-JM2.25i<span class="w"> </span>-Ba10f5g5<span class="w"> </span>-BWSne+t<span class="s2">&quot;Plot Title&quot;</span>
+<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-X2i<span class="w"> </span>-R-60/-30/-10/10<span class="w"> </span>-JM2.25i<span class="w"> </span>-Ba10f5g5<span class="w"> </span>-BWSne+t<span class="s2">"Plot Title"</span>
 <span class="w">	</span>gmt<span class="w"> </span>text<span class="w"> </span>-N<span class="w"> </span>-F+f7p,Helvetica-Bold,blue+j<span class="w"> </span><span class="s">&lt;&lt; EOF</span>
 <span class="s">-62  -7 RT MAP_FRAME_TYPE</span>
 <span class="s">-38 -14 RT MAP_ANNOT_OFFSET_PRIMARY</span>
@@ -503,7 +498,8 @@ gmt<span class="w"> </span>end<span class="w"> </span>show
 </div>
 </div>
 <figure class="align-center" id="id21">
-<span id="gmt-defaults-b"></span><a class="reference internal image-reference" href="../_images/GMT_Defaults_1b.png"><img alt="../_images/GMT_Defaults_1b.png" src="../_images/GMT_Defaults_1b.png" style="width: 500px;" /></a>
+<span id="gmt-defaults-b"></span><a class="reference internal image-reference" href="../_images/GMT_Defaults_1b.png"><img alt="../_images/GMT_Defaults_1b.png" src="../_images/GMT_Defaults_1b.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">More GMT parameters that affect plot appearance.</span><a class="headerlink" href="#id21" title="Link to this image"></a></p>
 </figcaption>
@@ -555,7 +551,8 @@ gmt<span class="w"> </span>end<span class="w"> </span>show
 </div>
 </div>
 <figure class="align-center" id="id22">
-<span id="gmt-defaults-c"></span><a class="reference internal image-reference" href="../_images/GMT_Defaults_1c.png"><img alt="../_images/GMT_Defaults_1c.png" src="../_images/GMT_Defaults_1c.png" style="width: 500px;" /></a>
+<span id="gmt-defaults-c"></span><a class="reference internal image-reference" href="../_images/GMT_Defaults_1c.png"><img alt="../_images/GMT_Defaults_1c.png" src="../_images/GMT_Defaults_1c.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Even more GMT parameters that affect plot appearance.</span><a class="headerlink" href="#id22" title="Link to this image"></a></p>
 </figcaption>
@@ -563,10 +560,10 @@ gmt<span class="w"> </span>end<span class="w"> </span>show
 <div class="toggle docutils container">
 <p>Here is the source script for the figure above:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>begin<span class="w"> </span>GMT_Defaults_1c
-<span class="w">	</span>gmt<span class="w"> </span><span class="nb">set</span><span class="w"> </span>MAP_FRAME_TYPE<span class="w"> </span>plain<span class="w"> </span>FORMAT_DATE_MAP<span class="w"> </span><span class="s2">&quot;o dd&quot;</span><span class="w"> </span>FORMAT_CLOCK_MAP<span class="w"> </span>hh<span class="w"> </span>FONT_ANNOT_PRIMARY<span class="w"> </span>+8p
-<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R2001-9-11T/2001-9-13T/0.01/100<span class="w"> </span>-JX2.25iT/2.25il<span class="w"> </span>-Bpxa6Hf1hg6h+l<span class="s2">&quot;x-axis label&quot;</span><span class="w"> </span>-Bpya1g3p+l<span class="s2">&quot;y-axis label&quot;</span><span class="w"> </span>-BWSne<span class="w"> </span><span class="se">\</span>
-<span class="w">		</span>-X2i<span class="w"> </span>-Bsxa1D<span class="w"> </span>-U<span class="s2">&quot;Dazed and Confused&quot;</span>+o-0.75i/-0.85i<span class="w"> </span>--GMT_LANGUAGE<span class="o">=</span>pt<span class="w"> </span><span class="se">\</span>
-<span class="w">		</span>--FORMAT_TIME_STAMP<span class="o">=</span><span class="s2">&quot;2011 Jun 13 22:10:02&quot;</span>
+<span class="w">	</span>gmt<span class="w"> </span><span class="nb">set</span><span class="w"> </span>MAP_FRAME_TYPE<span class="w"> </span>plain<span class="w"> </span>FORMAT_DATE_MAP<span class="w"> </span><span class="s2">"o dd"</span><span class="w"> </span>FORMAT_CLOCK_MAP<span class="w"> </span>hh<span class="w"> </span>FONT_ANNOT_PRIMARY<span class="w"> </span>+8p
+<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R2001-9-11T/2001-9-13T/0.01/100<span class="w"> </span>-JX2.25iT/2.25il<span class="w"> </span>-Bpxa6Hf1hg6h+l<span class="s2">"x-axis label"</span><span class="w"> </span>-Bpya1g3p+l<span class="s2">"y-axis label"</span><span class="w"> </span>-BWSne<span class="w"> </span><span class="se">\</span>
+<span class="w">		</span>-X2i<span class="w"> </span>-Bsxa1D<span class="w"> </span>-U<span class="s2">"Dazed and Confused"</span>+o-0.75i/-0.85i<span class="w"> </span>--GMT_LANGUAGE<span class="o">=</span>pt<span class="w"> </span><span class="se">\</span>
+<span class="w">		</span>--FORMAT_TIME_STAMP<span class="o">=</span><span class="s2">"2011 Jun 13 22:10:02"</span>
 <span class="w">	</span>gmt<span class="w"> </span>text<span class="w"> </span>-R0/2.25/0/2.25<span class="w"> </span>-Jx1i<span class="w"> </span>-N<span class="w"> </span>-F+f7p,Helvetica-Bold,blue+j<span class="w"> </span><span class="s">&lt;&lt; EOF</span>
 <span class="s">-0.4   2.1 RM MAP_ANNOT_ORTHO</span>
 <span class="s">-0.4   1.9 RM MAP_FRAME_AXES</span>
@@ -905,7 +902,8 @@ can be cleared via the command <strong>gmt clear data</strong>. Finally, when a 
 we also check if that file has changed at the server and re-download the updated file;
 this check is only performed no more often than once a day.</p>
 <figure class="align-center" id="id23">
-<a class="reference internal image-reference" href="../_images/GMT_SRTM.png"><img alt="../_images/GMT_SRTM.png" src="../_images/GMT_SRTM.png" style="width: 700px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_SRTM.png"><img alt="../_images/GMT_SRTM.png" src="../_images/GMT_SRTM.png" style="width: 700px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">The 14297 1x1 degree tiles (red) for which SRTM 1 and 3 arc second data are available.</span><a class="headerlink" href="#id23" title="Link to this image"></a></p>
 </figcaption>
@@ -915,7 +913,7 @@ this check is only performed no more often than once a day.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>begin<span class="w"> </span>GMT_SRTM
 <span class="w">	</span>gmt<span class="w"> </span><span class="nb">set</span><span class="w"> </span>MAP_FRAME_TYPE<span class="w"> </span>plain
 <span class="w">	</span>gmt<span class="w"> </span>coast<span class="w"> </span>-R-180/180/-60/60<span class="w"> </span>-JQ0/15c<span class="w"> </span>-B<span class="w"> </span>-BWStr<span class="w"> </span>-Dc<span class="w"> </span>-A5000<span class="w"> </span>-Glightgray<span class="w"> </span>--FORMAT_GEO_MAP<span class="o">=</span>dddF
-<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;1	red 2 red&quot;</span><span class="w"> </span>&gt;<span class="w"> </span>t.cpt
+<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"1	red 2 red"</span><span class="w"> </span>&gt;<span class="w"> </span>t.cpt
 <span class="w">	</span>gmt<span class="w"> </span>grdmath<span class="w"> </span>@srtm_tiles.nc<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="nv">NAN</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>t.nc
 <span class="w">	</span>gmt<span class="w"> </span>grdimage<span class="w"> </span>t.nc<span class="w"> </span>-Ct.cpt
 <span class="w">	</span>gmt<span class="w"> </span>coast<span class="w"> </span>-Dc<span class="w"> </span>-A5000<span class="w"> </span>-W0.25p
@@ -1179,7 +1177,8 @@ at the end of all dashed line segments making up a line, and how a
 straight lines of finite thickness should behave when joined at a common
 point, as shown in Figures <a class="reference internal" href="#cap-settings"><span class="std std-ref">Cap</span></a> and <a class="reference internal" href="#miter-settings"><span class="std std-ref">Miter</span></a>.</p>
 <figure class="align-center" id="id24">
-<span id="cap-settings"></span><a class="reference internal image-reference" href="../_images/GMT_cap.png"><img alt="../_images/GMT_cap.png" src="../_images/GMT_cap.png" style="width: 400px;" /></a>
+<span id="cap-settings"></span><a class="reference internal image-reference" href="../_images/GMT_cap.png"><img alt="../_images/GMT_cap.png" src="../_images/GMT_cap.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Line appearance can be varied by using <a class="reference internal" href="../gmt.conf.html#term-PS_LINE_CAP"><span class="xref std std-term">PS_LINE_CAP</span></a>, choosing from <strong>SQUARE</strong> [Default],
 <strong>ROUND</strong>, or <strong>BUTT</strong>.  The circles and thin lines indicate the coordinates.  All lines
@@ -1223,7 +1222,8 @@ gmt<span class="w"> </span>end<span class="w"> </span>show
 </div>
 </div>
 <figure class="align-center" id="id25">
-<span id="miter-settings"></span><a class="reference internal image-reference" href="../_images/GMT_joint.png"><img alt="../_images/GMT_joint.png" src="../_images/GMT_joint.png" style="width: 550px;" /></a>
+<span id="miter-settings"></span><a class="reference internal image-reference" href="../_images/GMT_joint.png"><img alt="../_images/GMT_joint.png" src="../_images/GMT_joint.png" style="width: 550px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Given lines have finite thickness, there are three types of joints where line-segments
 meet that can be adjusted with <a class="reference internal" href="../gmt.conf.html#term-PS_LINE_JOIN"><span class="xref std std-term">PS_LINE_JOIN</span></a>.  There is <strong>BEVEL</strong>, <strong>ROUND</strong>, and
@@ -1280,7 +1280,8 @@ Figure <a class="reference internal" href="#line-appearance"><span class="std st
 fashion by adjusting the joint and cap settings as well as plotting lines twice with
 different phase <em>offset</em> and color. See the <a class="reference internal" href="../gmt.conf.html"><span class="doc">gmt.conf</span></a> man page for more information.</p>
 <figure class="align-center" id="id26">
-<span id="line-appearance"></span><a class="reference internal image-reference" href="../_images/GMT_linecap.png"><img alt="../_images/GMT_linecap.png" src="../_images/GMT_linecap.png" style="width: 500px;" /></a>
+<span id="line-appearance"></span><a class="reference internal image-reference" href="../_images/GMT_linecap.png"><img alt="../_images/GMT_linecap.png" src="../_images/GMT_linecap.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Line appearance can be varied by using <a class="reference internal" href="../gmt.conf.html#term-PS_LINE_CAP"><span class="xref std std-term">PS_LINE_CAP</span></a>.</span><a class="headerlink" href="#id26" title="Link to this image"></a></p>
 </figcaption>
@@ -1312,7 +1313,8 @@ exactly as intended.  This can be accomplished by using the GMT Defaults <a clas
 and <a class="reference internal" href="../gmt.conf.html#term-PS_LINE_JOIN"><span class="xref std std-term">PS_LINE_JOIN</span></a> by setting both to <em>round</em>.  Figure <a class="reference internal" href="#line-badrender"><span class="std std-ref">Line appearance</span></a>
 displays the difference in results.</p>
 <figure class="align-center" id="id27">
-<span id="line-badrender"></span><a class="reference internal image-reference" href="../_images/GMT_fatline.png"><img alt="../_images/GMT_fatline.png" src="../_images/GMT_fatline.png" style="width: 500px;" /></a>
+<span id="line-badrender"></span><a class="reference internal image-reference" href="../_images/GMT_fatline.png"><img alt="../_images/GMT_fatline.png" src="../_images/GMT_fatline.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Very thick line appearance using the default (left) and round line cap and join (right).  The
 red line (1p width) illustrates the extent of the input coordinates.</span><a class="headerlink" href="#id27" title="Link to this image"></a></p>
@@ -1357,7 +1359,8 @@ beginning and end of the line (and use 0 to indicate no offset at one end).</p>
 </li>
 </ul>
 <figure class="align-center" id="id28">
-<span id="line-offset"></span><a class="reference internal image-reference" href="../_images/GMT_lineoffset.png"><img alt="../_images/GMT_lineoffset.png" src="../_images/GMT_lineoffset.png" style="width: 500px;" /></a>
+<span id="line-offset"></span><a class="reference internal image-reference" href="../_images/GMT_lineoffset.png"><img alt="../_images/GMT_lineoffset.png" src="../_images/GMT_lineoffset.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">The thin red line shows an original line segment, whereas the 2-point thick pen illustrates the effect
 of plotting the same line while requesting offsets of 1 cm at the beginning and 500 km
@@ -1390,7 +1393,8 @@ line using Bezier splines for a smoother curve. <strong>Note</strong>: The splin
 </li>
 </ul>
 <figure class="align-center" id="id29">
-<span id="line-bezier"></span><a class="reference internal image-reference" href="../_images/GMT_bezier.png"><img alt="../_images/GMT_bezier.png" src="../_images/GMT_bezier.png" style="width: 500px;" /></a>
+<span id="line-bezier"></span><a class="reference internal image-reference" href="../_images/GMT_bezier.png"><img alt="../_images/GMT_bezier.png" src="../_images/GMT_bezier.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">(left) Normal plotting of line given input points (red circles) via <strong>-W</strong>2p. (right) Letting
 the projected points be interpolated by a Bezier cubic spline via <strong>-W</strong>2p<strong>+s</strong>.</span><a class="headerlink" href="#id29" title="Link to this image"></a></p>
@@ -1429,7 +1433,8 @@ vector head (see <a class="reference internal" href="../plot.html"><span class="
 </li>
 </ul>
 <figure class="align-center" id="id30">
-<span id="line-vector"></span><a class="reference internal image-reference" href="../_images/GMT_linearrow.png"><img alt="../_images/GMT_linearrow.png" src="../_images/GMT_linearrow.png" style="width: 500px;" /></a>
+<span id="line-vector"></span><a class="reference internal image-reference" href="../_images/GMT_linearrow.png"><img alt="../_images/GMT_linearrow.png" src="../_images/GMT_linearrow.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Same line as above but now we have requested a blue vector head at the end of the line and a
 red circle at the beginning of the line with <strong>-W</strong>2p<strong>+o</strong>1c/500k<strong>+vb</strong>0.2i<strong>+g</strong>red<strong>+p</strong>faint<strong>+b</strong>c<strong>+ve</strong>0.3i<strong>+g</strong>blue.
@@ -1586,7 +1591,8 @@ in locations of your choice you will need to understand how we
 reference text to locations on the map.  Figure <a class="reference internal" href="#text-justify"><span class="std std-ref">Text justification</span></a>
 discusses the various ways to do this.</p>
 <figure class="align-center" id="id31">
-<span id="text-justify"></span><a class="reference internal image-reference" href="../_images/GMT_pstext_justify.png"><img alt="../_images/GMT_pstext_justify.png" src="../_images/GMT_pstext_justify.png" style="width: 400px;" /></a>
+<span id="text-justify"></span><a class="reference internal image-reference" href="../_images/GMT_pstext_justify.png"><img alt="../_images/GMT_pstext_justify.png" src="../_images/GMT_pstext_justify.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Text strings are placed on maps by associating an <em>anchor</em> point on
 the string with a <em>reference</em> point on the map.  Nine anchor points
@@ -1672,7 +1678,8 @@ surrounding it.  Programs that allows for such clearance will let you
 specify offsets <em>dx</em> and <em>dy</em> that is used to enlarge the bounding box,
 as illustrated in Figure <a class="reference internal" href="#text-clearance"><span class="std std-ref">Text clearance</span></a>.</p>
 <figure class="align-center" id="id32">
-<span id="text-clearance"></span><a class="reference internal image-reference" href="../_images/GMT_pstext_clearance.png"><img alt="../_images/GMT_pstext_clearance.png" src="../_images/GMT_pstext_clearance.png" style="width: 300px;" /></a>
+<span id="text-clearance"></span><a class="reference internal image-reference" href="../_images/GMT_pstext_clearance.png"><img alt="../_images/GMT_pstext_clearance.png" src="../_images/GMT_pstext_clearance.png" style="width: 300px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">The bounding box of any text string can be enlarged by specifying the
 adjustments <em>dx</em> and <em>dy</em> in the horizontal and vertical dimension.  The shape of the
@@ -1975,7 +1982,8 @@ from data), reversing the order of colors, and even isolating a section
 of an incoming CPT.  Here, <a class="reference internal" href="../makecpt.html"><span class="doc">makecpt</span></a> can be told the data range or compute
 it from data tables while <a class="reference internal" href="../grd2cpt.html"><span class="doc">grd2cpt</span></a> can derive the range from one or more grids.</p>
 <figure class="align-center" id="id33">
-<a class="reference internal image-reference" href="../_images/GMT_hinge.png"><img alt="../_images/GMT_hinge.png" src="../_images/GMT_hinge.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_hinge.png"><img alt="../_images/GMT_hinge.png" src="../_images/GMT_hinge.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">The top color bar is a dynamic master CPT (here, globe) with a hard hinge at sea level and
 a natural range from -10,000 to +10,000 meters. However, our data range
@@ -2023,7 +2031,8 @@ Modules that obtain the <em>z</em>-range indirectly (e.g., <a class="reference i
 to set the equivalent of a <strong>-T</strong><em>min/max</em> option.  You may append <strong>+i</strong><em>dz</em> to the
 color list to have the <em>min</em> and <em>max</em> values rounded down and up to nearest multiple of <em>dz</em>, respectively.</p>
 <figure class="align-center" id="id34">
-<a class="reference internal image-reference" href="../_images/GMT_colorlist.png"><img alt="../_images/GMT_colorlist.png" src="../_images/GMT_colorlist.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_colorlist.png"><img alt="../_images/GMT_colorlist.png" src="../_images/GMT_colorlist.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Lists of colors (here red,yellow,purple) can be turned into discrete or continuous CPT tables on the fly.</span><a class="headerlink" href="#id34" title="Link to this image"></a></p>
 </figcaption>
@@ -2032,17 +2041,17 @@ color list to have the <em>min</em> and <em>max</em> values rounded down and up 
 <p>Here is the source script for the figure above:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>begin<span class="w"> </span>GMT_colorlist
 <span class="w">	</span>gmt<span class="w"> </span>makecpt<span class="w"> </span>-T0,2,6<span class="w"> </span>-Cred,yellow,purple<span class="w"> </span>-Z
-<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-R0/4/0/4<span class="w"> </span>-Jx1i<span class="w"> </span>-C<span class="w"> </span>-Bx<span class="w"> </span>-By+l<span class="s2">&quot;d)&quot;</span><span class="w"> </span>-Dx0/0+w5i/0.2i+h+mu
-<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;5.1 0 -T0,2,6 -Cred,yellow,purple -Z&quot;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-F+f12p+jLB<span class="w"> </span>-N
+<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-R0/4/0/4<span class="w"> </span>-Jx1i<span class="w"> </span>-C<span class="w"> </span>-Bx<span class="w"> </span>-By+l<span class="s2">"d)"</span><span class="w"> </span>-Dx0/0+w5i/0.2i+h+mu
+<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"5.1 0 -T0,2,6 -Cred,yellow,purple -Z"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-F+f12p+jLB<span class="w"> </span>-N
 <span class="w">	</span>gmt<span class="w"> </span>makecpt<span class="w"> </span>-T0,4,5.5,6<span class="w"> </span>-Cred,yellow,purple
-<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-C<span class="w"> </span>-Bxf1<span class="w"> </span>-By+l<span class="s2">&quot;c)&quot;</span><span class="w"> </span>-Dx0/0+w5i/0.2i+h+mu<span class="w"> </span>-Y0.3i
-<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;5.1 0 -T0,4,5.5,6 -Cred,yellow,purple&quot;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-F+f12p+jLB<span class="w"> </span>-N
+<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-C<span class="w"> </span>-Bxf1<span class="w"> </span>-By+l<span class="s2">"c)"</span><span class="w"> </span>-Dx0/0+w5i/0.2i+h+mu<span class="w"> </span>-Y0.3i
+<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"5.1 0 -T0,4,5.5,6 -Cred,yellow,purple"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-F+f12p+jLB<span class="w"> </span>-N
 <span class="w">	</span>gmt<span class="w"> </span>makecpt<span class="w"> </span>-T0/6/2<span class="w"> </span>-Cred,yellow,purple
-<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-C<span class="w"> </span>-Bxf1<span class="w"> </span>-By+l<span class="s2">&quot;b)&quot;</span><span class="w"> </span>-Dx0/0+w5i/0.2i+h+mu<span class="w"> </span>-Y0.3i
-<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;5.1 0 -T0/6/2 -Cred,yellow,purple&quot;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-F+f12p+jLB<span class="w"> </span>-N
+<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-C<span class="w"> </span>-Bxf1<span class="w"> </span>-By+l<span class="s2">"b)"</span><span class="w"> </span>-Dx0/0+w5i/0.2i+h+mu<span class="w"> </span>-Y0.3i
+<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"5.1 0 -T0/6/2 -Cred,yellow,purple"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-F+f12p+jLB<span class="w"> </span>-N
 <span class="w">	</span>gmt<span class="w"> </span>makecpt<span class="w"> </span>-T0/6<span class="w"> </span>-Cred,yellow,purple
-<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-C<span class="w"> </span>-Bxf1<span class="w"> </span>-By+l<span class="s2">&quot;a)&quot;</span><span class="w"> </span>-Dx0/0+w5i/0.2i+h+mu<span class="w"> </span>-Y0.3i
-<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;5.1 0 -T0/6 -Cred,yellow,purple&quot;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-F+f12p+jLB<span class="w"> </span>-N
+<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-C<span class="w"> </span>-Bxf1<span class="w"> </span>-By+l<span class="s2">"a)"</span><span class="w"> </span>-Dx0/0+w5i/0.2i+h+mu<span class="w"> </span>-Y0.3i
+<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"5.1 0 -T0/6 -Cred,yellow,purple"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-F+f12p+jLB<span class="w"> </span>-N
 gmt<span class="w"> </span>end<span class="w"> </span>show
 </pre></div>
 </div>
@@ -2062,7 +2071,8 @@ color table so that we are always inside the range of the color table.  This
 means that the fore- and back-ground colors can never be activated.  Wrapped
 color tables are useful for highlighting small changes.</p>
 <figure class="align-center" id="id35">
-<a class="reference internal image-reference" href="../_images/GMT_cyclic.png"><img alt="../_images/GMT_cyclic.png" src="../_images/GMT_cyclic.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_cyclic.png"><img alt="../_images/GMT_cyclic.png" src="../_images/GMT_cyclic.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Cyclic color bars are indicated by a cycle symbol on the left side of the bar.</span><a class="headerlink" href="#id35" title="Link to this image"></a></p>
 </figcaption>
@@ -2102,7 +2112,8 @@ your actual data range or a sub-range thereof.</p></li>
 then all other <em>z</em>-values need to be referred to the new sign convention. For most
 applications only the last transformation is needed.</p>
 <figure class="align-center" id="id36">
-<a class="reference internal image-reference" href="../_images/GMT_CPTscale.png"><img alt="../_images/GMT_CPTscale.png" src="../_images/GMT_CPTscale.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_CPTscale.png"><img alt="../_images/GMT_CPTscale.png" src="../_images/GMT_CPTscale.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Examples of two user CPTs for the range -0.5 to 3 created from the same master.  One (left) extracted a
 subset of the master before scaling while the other (right) used the entire range.</span><a class="headerlink" href="#id36" title="Link to this image"></a></p>
@@ -2183,7 +2194,8 @@ a beginning point and the azimuth and length (in km) of the vector,
 or by its beginning and end point.</p></li>
 </ol>
 <figure class="align-center" id="id37">
-<a class="reference internal image-reference" href="../_images/GMT_arrows.png"><img alt="../_images/GMT_arrows.png" src="../_images/GMT_arrows.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_arrows.png"><img alt="../_images/GMT_arrows.png" src="../_images/GMT_arrows.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Examples of Cartesian (left), circular (middle), and geo-vectors (right)
 for different attribute specifications. Note that both full and half
@@ -2229,7 +2241,8 @@ vectors whose length are less than a given cutoff length, and the size
 and shape of the head. These attributes are detailed further in the
 relevant manual pages.</p>
 <figure class="align-center" id="id38">
-<a class="reference internal image-reference" href="../_images/GMT_arrows_types.png"><img alt="../_images/GMT_arrows_types.png" src="../_images/GMT_arrows_types.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_arrows_types.png"><img alt="../_images/GMT_arrows_types.png" src="../_images/GMT_arrows_types.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Examples of different vector heads and attributes.  The default is the standard
 triangular arrow head, which can be modified by adjusting the apex angle [30] or
@@ -2425,7 +2438,8 @@ the background panel attribute settings.</p>
 <section id="reference-and-anchor-point-specification">
 <span id="reference-points"></span><h3><span class="section-number">3.23.1. </span>Reference and anchor point specification<a class="headerlink" href="#reference-and-anchor-point-specification" title="Link to this heading"></a></h3>
 <figure class="align-center" id="id39">
-<a class="reference internal image-reference" href="../_images/GMT_anchor.png"><img alt="../_images/GMT_anchor.png" src="../_images/GMT_anchor.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_anchor.png"><img alt="../_images/GMT_anchor.png" src="../_images/GMT_anchor.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">The placement of a map feature (here represented by a green rectangle) in relation
 to the underlying map.  The nine named <em>reference</em> points (blue circles) on the map perimeter (and center)
@@ -2591,7 +2605,8 @@ shade [Default is 4p/-4p/gray50].  If happy with the placement but desiring a da
 shadow, add <strong>+s</strong>darkblue.</p></li>
 </ol>
 <figure class="align-center" id="id40">
-<a class="reference internal image-reference" href="../_images/GMT_panel.png"><img alt="../_images/GMT_panel.png" src="../_images/GMT_panel.png" style="width: 400px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_panel.png"><img alt="../_images/GMT_panel.png" src="../_images/GMT_panel.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">A map panel is a rectangular background placed behind any of the map features.  It has
 several attributes that can be changed with panel option modifiers.  The light green rounded
@@ -2649,7 +2664,8 @@ with <strong>+w</strong> to all distance annotations along the bar, while for th
 the default scale label with the unit abbreviation.</p></li>
 </ol>
 <figure class="align-center" id="id41">
-<a class="reference internal image-reference" href="../_images/GMT_mapscale.png"><img alt="../_images/GMT_mapscale.png" src="../_images/GMT_mapscale.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_mapscale.png"><img alt="../_images/GMT_mapscale.png" src="../_images/GMT_mapscale.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Example of two map scales for a Mercator projection evaluated at 53 degrees north.
 The left-most scale was placed with <strong>-Lj</strong><em>ML</em><strong>+c</strong>53<strong>+w</strong>1000k<strong>+f+l</strong>“Scale at 53&#64;.N”
@@ -2659,7 +2675,7 @@ while the scale on the right was placed with <strong>-Lj</strong><em>BR</em><str
 <div class="toggle docutils container">
 <p>Here is the source script for the figure above:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>begin<span class="w"> </span>GMT_mapscale
-<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R0/40/50/56<span class="w"> </span>-JM5i<span class="w"> </span>-B<span class="w"> </span>-LjML+c53+w1000k+f+l<span class="s2">&quot;Scale at 53@.N&quot;</span><span class="w"> </span>-F+glightcyan+c0+p
+<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R0/40/50/56<span class="w"> </span>-JM5i<span class="w"> </span>-B<span class="w"> </span>-LjML+c53+w1000k+f+l<span class="s2">"Scale at 53@.N"</span><span class="w"> </span>-F+glightcyan+c0+p
 <span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-LjBR+c53+w1000k+l+f<span class="w"> </span>-F+p1p+i+gwhite+c0.1i
 <span class="w">	</span><span class="nv">h</span><span class="o">=</span><span class="k">$(</span>gmt<span class="w"> </span>mapproject<span class="w"> </span>-Wh<span class="w"> </span>-Di<span class="k">)</span>
 <span class="w">	</span><span class="nv">h</span><span class="o">=</span><span class="k">$(</span>gmt<span class="w"> </span>math<span class="w"> </span>-Q<span class="w"> </span><span class="nv">$h</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="nv">DIV</span><span class="w"> </span><span class="o">=</span><span class="k">)</span>
@@ -2706,7 +2722,8 @@ would write Down and Up at the south and north cardinal point, respectively.  No
 directional rose only the north annotation will be placed.</p></li>
 </ol>
 <figure class="align-center" id="id42">
-<a class="reference internal image-reference" href="../_images/GMT_dir_rose.png"><img alt="../_images/GMT_dir_rose.png" src="../_images/GMT_dir_rose.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_dir_rose.png"><img alt="../_images/GMT_dir_rose.png" src="../_images/GMT_dir_rose.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Plain and fancy directional map roses. (left) Bare-bones plain rose showing arrow towards north
 and a cross indicating the cardinal directions, specified by <strong>-Tdg</strong>0/0<strong>+w</strong>1i. (middle) Fancy rose
@@ -2767,7 +2784,8 @@ If only three intervals are given then we assume you want the same intervals for
 to annotate every 90 degrees and tick every 15 and 5 degrees, add <strong>+t</strong>90/15/5.</p></li>
 </ol>
 <figure class="align-center" id="id43">
-<a class="reference internal image-reference" href="../_images/GMT_mag_rose.png"><img alt="../_images/GMT_mag_rose.png" src="../_images/GMT_mag_rose.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_mag_rose.png"><img alt="../_images/GMT_mag_rose.png" src="../_images/GMT_mag_rose.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Magnetic direction map rose. This symbol is quite complicated and has many items whose attributes are
 in part controlled by GMT defaults parameters and in part by the above modifiers.  The color-coded legend
@@ -2787,7 +2805,7 @@ See <a class="reference internal" href="../gmt.conf.html"><span class="doc">gmt.
 <span class="w">		</span>--MAP_VECTOR_SHAPE<span class="o">=</span><span class="m">0</span>.5<span class="w"> </span>--MAP_TICK_PEN_SECONDARY<span class="o">=</span>thinner,red<span class="w"> </span>--MAP_TICK_PEN_PRIMARY<span class="o">=</span>thinner,blue
 <span class="w">	</span>gmt<span class="w"> </span>inset<span class="w"> </span>begin<span class="w"> </span>-DjTR+w2.9i/3.9i+o0.05i<span class="w"> </span>-F+p+ggray95
 <span class="w">	</span>gmt<span class="w"> </span>inset<span class="w"> </span>end
-<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;5.5 3.8 GMT DEFAULTS&quot;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-R0/7/0/4<span class="w"> </span>-Jx1i<span class="w"> </span>-F+f14p,Helvetica-Bold+jCM
+<span class="w">	</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"5.5 3.8 GMT DEFAULTS"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gmt<span class="w"> </span>text<span class="w"> </span>-R0/7/0/4<span class="w"> </span>-Jx1i<span class="w"> </span>-F+f14p,Helvetica-Bold+jCM
 <span class="w">	</span>gmt<span class="w"> </span>text<span class="w"> </span>-F+f11.5p+jLM<span class="w"> </span><span class="s">&lt;&lt; EOF</span>
 <span class="s">4.1 3.50 FONT_TITLE</span>
 <span class="s">4.1 3.25 MAP_TITLE_OFFSET</span>
@@ -2835,7 +2853,8 @@ only [Default is both].  Optionally, append triangle height [Default is half the
 Optionally, append a replacement <em>text</em>.  One example might be <strong>+n</strong>“No data”.</p></li>
 </ol>
 <figure class="align-center" id="id44">
-<a class="reference internal image-reference" href="../_images/GMT_colorbar.png"><img alt="../_images/GMT_colorbar.png" src="../_images/GMT_colorbar.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_colorbar.png"><img alt="../_images/GMT_colorbar.png" src="../_images/GMT_colorbar.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Color bar placed beneath a map (here truncated).  We extended the bar to show background and foreground
 colors, and used the frame-annotation machinery to add labels.  The bar was placed with
@@ -2847,7 +2866,7 @@ colors, and used the frame-annotation machinery to add labels.  The bar was plac
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>begin<span class="w"> </span>GMT_colorbar
 <span class="w">	</span>gmt<span class="w"> </span>makecpt<span class="w"> </span>-T-15/15<span class="w"> </span>-Cpolar
 <span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R0/20/0/1<span class="w"> </span>-JM5i<span class="w"> </span>-BWse<span class="w"> </span>-B
-<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-C<span class="w"> </span>-Bx+u<span class="s2">&quot;@.&quot;</span><span class="w"> </span>-By+l@~D@~T<span class="w"> </span>-DJBC+e
+<span class="w">	</span>gmt<span class="w"> </span>colorbar<span class="w"> </span>-C<span class="w"> </span>-Bx+u<span class="s2">"@."</span><span class="w"> </span>-By+l@~D@~T<span class="w"> </span>-DJBC+e
 gmt<span class="w"> </span>end<span class="w"> </span>show
 </pre></div>
 </div>
@@ -2874,7 +2893,8 @@ font setting, i.e., <a class="reference internal" href="../gmt.conf.html#term-FO
 is 1.1; change this with <strong>+l</strong><em>linefactor</em>.</p></li>
 </ol>
 <figure class="align-center" id="id45">
-<a class="reference internal image-reference" href="../_images/GMT_legend.png"><img alt="../_images/GMT_legend.png" src="../_images/GMT_legend.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_legend.png"><img alt="../_images/GMT_legend.png" src="../_images/GMT_legend.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Example of a map legend placed with <a class="reference internal" href="../legend.html"><span class="doc">legend</span></a>.  Apart from the placement and dimensions discussed
 here, <a class="reference internal" href="../legend.html"><span class="doc">legend</span></a> reads macro commands that specifies each item of the legend, including colors,
@@ -3011,7 +3031,8 @@ directions, resulting in a tiling of the map using the selected image.  This may
 in conjunction with an active clip path set by <a class="reference internal" href="../clip.html"><span class="doc">clip</span></a>.</p></li>
 </ol>
 <figure class="align-center" id="id46">
-<a class="reference internal image-reference" href="../_images/GMT_images.png"><img alt="../_images/GMT_images.png" src="../_images/GMT_images.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_images.png"><img alt="../_images/GMT_images.png" src="../_images/GMT_images.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Placement of EPS and raster images. (left) The US National Science Foundation (NSF) has
 generously funded the development of GMT and their JPG logo is reproduced here via
@@ -3041,7 +3062,8 @@ The height is automatically set (it is half the width).  To place a 5 cm wide
 GMT logo, append <strong>+w</strong>5c.</p></li>
 </ol>
 <figure class="align-center" id="id47">
-<a class="reference internal image-reference" href="../_images/GMT_coverlogo.png"><img alt="../_images/GMT_coverlogo.png" src="../_images/GMT_coverlogo.png" style="width: 300px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_coverlogo.png"><img alt="../_images/GMT_coverlogo.png" src="../_images/GMT_coverlogo.png" style="width: 300px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Placement of the GMT logo. The logo itself only has a size modifier but the <a class="reference internal" href="../gmtlogo.html"><span class="doc">logo</span></a>
 module allows additional attributes such as a background map panel.</span><a class="headerlink" href="#id47" title="Link to this image"></a></p>
@@ -3084,7 +3106,8 @@ know what this means in terms of positions on the map in plot units.  In terms o
 this would be <strong>jTR</strong><strong>+w</strong>100k.  See the figure caption for an example.</p></li>
 </ol>
 <figure class="align-center" id="id48">
-<a class="reference internal image-reference" href="../_images/GMT_inset.png"><img alt="../_images/GMT_inset.png" src="../_images/GMT_inset.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_inset.png"><img alt="../_images/GMT_inset.png" src="../_images/GMT_inset.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Demonstration of how a map inset may be used to place a global overview map as an inset in a
 regional map.  Main map shows the regional area of Australia.  We place an inset in the upper
@@ -3122,7 +3145,8 @@ label to the left and reverses the teeth direction as well.</p></li>
 To append nT (nTesla) to the label you would specify <strong>+u</strong>nT.</p></li>
 </ol>
 <figure class="align-center" id="id49">
-<a class="reference internal image-reference" href="../_images/GMT_vertscale.png"><img alt="../_images/GMT_vertscale.png" src="../_images/GMT_vertscale.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_vertscale.png"><img alt="../_images/GMT_vertscale.png" src="../_images/GMT_vertscale.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Placement of a vertical scale bar. As for other embellishments the <a class="reference internal" href="../wiggle.html"><span class="doc">wiggle</span></a>
 module allows additional attributes such as a background map panel.</span><a class="headerlink" href="#id49" title="Link to this image"></a></p>
@@ -3455,7 +3479,7 @@ all others. Alternatively, the user can select the required variable by
 adding the suffix “?<em>varname</em>” to the grid file name. For example, to
 get information on the variable “slp” in file , use:</p>
 <blockquote>
-<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>grdinfo<span class="w"> </span><span class="s2">&quot;file.nc?slp&quot;</span>
+<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>grdinfo<span class="w"> </span><span class="s2">"file.nc?slp"</span>
 </pre></div>
 </div>
 </div></blockquote>
@@ -3492,13 +3516,13 @@ pressure<span class="o">(</span>time,depth,lat,lon<span class="o">)</span>:<span
 <p>To get information on the 10x10 grid of pressure at
 depth 10 and at time 24, one would use:</p>
 <blockquote>
-<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>grdinfo<span class="w"> </span><span class="s2">&quot;file.nc?pressure[2,1]&quot;</span>
+<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>grdinfo<span class="w"> </span><span class="s2">"file.nc?pressure[2,1]"</span>
 </pre></div>
 </div>
 </div></blockquote>
 <p>or (only in case the coordinates increase linearly):</p>
 <blockquote>
-<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>grdinfo<span class="w"> </span><span class="s2">&quot;file.nc?pressure(24,10)&quot;</span>
+<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>grdinfo<span class="w"> </span><span class="s2">"file.nc?pressure(24,10)"</span>
 </pre></div>
 </div>
 </div></blockquote>
@@ -3507,8 +3531,8 @@ or can use multi-dimensional netCDF files in a very similar way. If a
 variable in a netCDF file is one-dimensional, there is nothing more
 needed than name the variables on the command line. For example:</p>
 <blockquote>
-<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>plot<span class="w"> </span><span class="s2">&quot;file.nc?lon/lat&quot;</span><span class="w"> </span>...
-gmt<span class="w"> </span>convert<span class="w"> </span><span class="s2">&quot;file.nc?time/lat/lon&quot;</span>
+<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>plot<span class="w"> </span><span class="s2">"file.nc?lon/lat"</span><span class="w"> </span>...
+gmt<span class="w"> </span>convert<span class="w"> </span><span class="s2">"file.nc?time/lat/lon"</span>
 </pre></div>
 </div>
 </div></blockquote>
@@ -3541,22 +3565,22 @@ dimensions:
 <span class="w">        </span><span class="nv">lat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1441</span><span class="w"> </span><span class="p">;</span>
 variables:
 <span class="w">        </span>float<span class="w"> </span>lon<span class="o">(</span>lon<span class="o">)</span><span class="w"> </span><span class="p">;</span>
-<span class="w">                </span>lon:long_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;longitude&quot;</span><span class="w"> </span><span class="p">;</span>
-<span class="w">                </span>lon:units<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;degrees_east&quot;</span><span class="w"> </span><span class="p">;</span>
+<span class="w">                </span>lon:long_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"longitude"</span><span class="w"> </span><span class="p">;</span>
+<span class="w">                </span>lon:units<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"degrees_east"</span><span class="w"> </span><span class="p">;</span>
 <span class="w">                </span>lon:actual_range<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>.,<span class="w"> </span><span class="m">360</span>.<span class="w"> </span><span class="p">;</span>
 <span class="w">        </span>float<span class="w"> </span>lat<span class="o">(</span>lat<span class="o">)</span><span class="w"> </span><span class="p">;</span>
-<span class="w">                </span>lat:long_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;latitude&quot;</span><span class="w"> </span><span class="p">;</span>
-<span class="w">                </span>lat:units<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;degrees_north&quot;</span><span class="w"> </span><span class="p">;</span>
+<span class="w">                </span>lat:long_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"latitude"</span><span class="w"> </span><span class="p">;</span>
+<span class="w">                </span>lat:units<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"degrees_north"</span><span class="w"> </span><span class="p">;</span>
 <span class="w">                </span>lat:actual_range<span class="w"> </span><span class="o">=</span><span class="w"> </span>-90.,<span class="w"> </span><span class="m">90</span>.<span class="w"> </span><span class="p">;</span>
 <span class="w">        </span>short<span class="w"> </span>amp<span class="o">(</span>lat,<span class="w"> </span>lon<span class="o">)</span><span class="w"> </span><span class="p">;</span>
-<span class="w">                </span>amp:long_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;amplitude&quot;</span><span class="w"> </span><span class="p">;</span>
-<span class="w">                </span>amp:unit<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;m&quot;</span><span class="w"> </span><span class="p">;</span>
+<span class="w">                </span>amp:long_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"amplitude"</span><span class="w"> </span><span class="p">;</span>
+<span class="w">                </span>amp:unit<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"m"</span><span class="w"> </span><span class="p">;</span>
 <span class="w">                </span>amp:scale_factor<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>.0001<span class="w"> </span><span class="p">;</span>
 <span class="w">                </span>amp:add_offset<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span>.<span class="w"> </span><span class="p">;</span>
 <span class="w">                </span>amp:_FillValue<span class="w"> </span><span class="o">=</span><span class="w"> </span>-32768s<span class="w"> </span><span class="p">;</span>
 <span class="w">        </span>short<span class="w"> </span>pha<span class="o">(</span>lat,<span class="w"> </span>lon<span class="o">)</span><span class="w"> </span><span class="p">;</span>
-<span class="w">                </span>pha:long_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;phase&quot;</span><span class="w"> </span><span class="p">;</span>
-<span class="w">                </span>pha:unit<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;degrees&quot;</span><span class="w"> </span><span class="p">;</span>
+<span class="w">                </span>pha:long_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"phase"</span><span class="w"> </span><span class="p">;</span>
+<span class="w">                </span>pha:unit<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"degrees"</span><span class="w"> </span><span class="p">;</span>
 <span class="w">                </span>pha:scale_factor<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>.01<span class="w"> </span><span class="p">;</span>
 <span class="w">                </span>pha:_FillValue<span class="w"> </span><span class="o">=</span><span class="w"> </span>-32768s<span class="w"> </span><span class="p">;</span>
 </pre></div>
@@ -3624,7 +3648,7 @@ must extract the necessary metadata from the file:</p>
 Driver: HDF4/Hierarchical Data Format Release 4
 Files: A20030012003365.L3m_YR_NSST_9
 Size is 512, 512
-Coordinate System is `&#39;
+Coordinate System is `'
 Metadata:
  Product Name=A20030012003365.L3m_YR_NSST_9
  Sensor Name=MODISA
@@ -3640,9 +3664,9 @@ Metadata:
  Data Minimum=-1.999999
  Data Maximum=34.76
 Subdatasets:
- SUBDATASET_1_NAME=HDF4_SDS:UNKNOWN:&quot;A20030012003365.L3m_YR_NSST_9&quot;:0
+ SUBDATASET_1_NAME=HDF4_SDS:UNKNOWN:"A20030012003365.L3m_YR_NSST_9":0
  SUBDATASET_1_DESC=[2160x4320] l3m_data (16-bit unsigned integer)
- SUBDATASET_2_NAME=HDF4_SDS:UNKNOWN:&quot;A20030012003365.L3m_YR_NSST_9&quot;:1
+ SUBDATASET_2_NAME=HDF4_SDS:UNKNOWN:"A20030012003365.L3m_YR_NSST_9":1
  SUBDATASET_2_DESC=[2160x4320] l3m_qual (8-bit unsigned integer)
 </pre></div>
 </div>
@@ -3650,7 +3674,7 @@ Subdatasets:
 append the name of the sub-dataset that we want to extract. Here, a
 simple example using <a class="reference internal" href="../grdinfo.html"><span class="doc">grdinfo</span></a> would be</p>
 <blockquote>
-<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>grdinfo<span class="w"> </span>A20030012003365.L3m_YR_NSST_9<span class="o">=</span>gd?HDF4_SDS:UNKNOWN:<span class="s2">&quot;A20030012003365.L3m_YR_NSST_9&quot;</span>:0
+<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>grdinfo<span class="w"> </span>A20030012003365.L3m_YR_NSST_9<span class="o">=</span>gd?HDF4_SDS:UNKNOWN:<span class="s2">"A20030012003365.L3m_YR_NSST_9"</span>:0
 
 HDF4_SDS:UNKNOWN:A20030012003365.L3m_YR_NSST_9:0:<span class="w"> </span>Title:<span class="w"> </span>Grid<span class="w"> </span>imported<span class="w"> </span>via<span class="w"> </span>GDAL
 HDF4_SDS:UNKNOWN:A20030012003365.L3m_YR_NSST_9:0:<span class="w"> </span>Command:
@@ -3671,7 +3695,7 @@ scaling is not applied by GDAL on reading so it cannot be done
 automatically by GMT. One solution is to do the reading and scaling
 via <a class="reference internal" href="../grdmath.html"><span class="doc">grdmath</span></a> first, i.e.,</p>
 <blockquote>
-<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>grdmath<span class="w"> </span>A20030012003365.L3m_YR_NSST_9<span class="o">=</span>gd?HDF4_SDS:UNKNOWN:<span class="s2">&quot;A20030012003365.L3m_YR_NSST_9&quot;</span>:0<span class="w"> </span><span class="se">\</span>
+<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>grdmath<span class="w"> </span>A20030012003365.L3m_YR_NSST_9<span class="o">=</span>gd?HDF4_SDS:UNKNOWN:<span class="s2">"A20030012003365.L3m_YR_NSST_9"</span>:0<span class="w"> </span><span class="se">\</span>
 <span class="w">            </span><span class="m">0</span>.000717185<span class="w"> </span>MUL<span class="w"> </span>-2<span class="w"> </span><span class="nv">ADD</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>sst.nc
 </pre></div>
 </div>
@@ -3848,7 +3872,7 @@ off; see <a class="reference internal" href="../gmt.conf.html#term-PS_COMMENTS">
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 11, 2026.
       </span></p>
   </div>
 

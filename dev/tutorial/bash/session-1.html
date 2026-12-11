@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Session One &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../../_static/jquery.js"></script>
     <script src="../../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
@@ -60,9 +57,6 @@
           <a href="../../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -222,7 +216,8 @@ now ready to start.</p></li>
 the hood”.  The <a class="reference internal" href="#gmt-environ"><span class="std std-ref">GMT Run-Time Environment</span></a> illustrates the relationships
 you need to be aware of at run-time.</p>
 <figure class="align-center" id="id1">
-<span id="gmt-environ"></span><a class="reference internal image-reference" href="../../_images/GMT_Environment.png"><img alt="../../_images/GMT_Environment.png" src="../../_images/GMT_Environment.png" style="width: 600px;" /></a>
+<span id="gmt-environ"></span><a class="reference internal image-reference" href="../../_images/GMT_Environment.png"><img alt="../../_images/GMT_Environment.png" src="../../_images/GMT_Environment.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">The GMT run-time environment.  The session will initiate with a set of system defaults that
 you can override with having your own gmt.conf file in the current directory, specifying
@@ -391,14 +386,15 @@ from -3 to 8 in <em>y</em>, with automatic annotation intervals.  Finally,
 we let the canvas be painted light red and have dimensions of
 4 by 3 inches.  Here’s how we do it:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>begin<span class="w"> </span>GMT_tut_1
-<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R10/70/-3/8<span class="w"> </span>-JX4i/3i<span class="w"> </span>-B<span class="w"> </span>-B+glightred+t<span class="s2">&quot;My first plot&quot;</span>
+<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R10/70/-3/8<span class="w"> </span>-JX4i/3i<span class="w"> </span>-B<span class="w"> </span>-B+glightred+t<span class="s2">"My first plot"</span>
 gmt<span class="w"> </span>end<span class="w"> </span>show
 </pre></div>
 </div>
 <p>This script will open the result GMT_tut_1.pdf in a PDF viewer and it should look like <a class="reference internal" href="#gmt-tut-1"><span class="std std-ref">our example 1 below</span></a>.
 Examine the <a class="reference internal" href="../../basemap.html"><span class="doc">basemap</span></a> documentation so you understand what each option means.</p>
 <figure class="align-center" id="id2">
-<span id="gmt-tut-1"></span><a class="reference internal image-reference" href="../../_images/GMT_tut_1.png"><img alt="../../_images/GMT_tut_1.png" src="../../_images/GMT_tut_1.png" style="width: 400px;" /></a>
+<span id="gmt-tut-1"></span><a class="reference internal image-reference" href="../../_images/GMT_tut_1.png"><img alt="../../_images/GMT_tut_1.png" src="../../_images/GMT_tut_1.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Result of GMT Tutorial example 1.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
 </figcaption>
@@ -417,13 +413,14 @@ no data set yet but we will
 imagine that the raw <em>x</em> data range from 3 to 9613 and that <em>y</em>
 ranges from 10<sup>20</sup> to 10<sup>24</sup>.  One possibility is</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>begin<span class="w"> </span>GMT_tut_2
-<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R1/10000/1e20/1e25<span class="w"> </span>-JX9il/6il<span class="w"> </span>-Bxa2+l<span class="s2">&quot;Wavelength (m)&quot;</span><span class="w"> </span>-Bya1pf3+l<span class="s2">&quot;Power (W)&quot;</span><span class="w"> </span>-BWS
+<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R1/10000/1e20/1e25<span class="w"> </span>-JX9il/6il<span class="w"> </span>-Bxa2+l<span class="s2">"Wavelength (m)"</span><span class="w"> </span>-Bya1pf3+l<span class="s2">"Power (W)"</span><span class="w"> </span>-BWS
 gmt<span class="w"> </span>end<span class="w"> </span>show
 </pre></div>
 </div>
 <p>Make sure your plot looks like <a class="reference internal" href="#gmt-tut-2"><span class="std std-ref">our example 2 below</span></a></p>
 <figure class="align-center" id="id3">
-<span id="gmt-tut-2"></span><a class="reference internal image-reference" href="../../_images/GMT_tut_2.png"><img alt="../../_images/GMT_tut_2.png" src="../../_images/GMT_tut_2.png" style="width: 400px;" /></a>
+<span id="gmt-tut-2"></span><a class="reference internal image-reference" href="../../_images/GMT_tut_2.png"><img alt="../../_images/GMT_tut_2.png" src="../../_images/GMT_tut_2.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Result of GMT Tutorial example 2.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
 </figcaption>
@@ -490,7 +487,8 @@ gmt<span class="w"> </span>end<span class="w"> </span>show
 </div>
 <p>Your plot should look like <a class="reference internal" href="#gmt-tut-3"><span class="std std-ref">our example 3 below</span></a></p>
 <figure class="align-center" id="id4">
-<span id="gmt-tut-3"></span><a class="reference internal image-reference" href="../../_images/GMT_tut_3.png"><img alt="../../_images/GMT_tut_3.png" src="../../_images/GMT_tut_3.png" style="width: 400px;" /></a>
+<span id="gmt-tut-3"></span><a class="reference internal image-reference" href="../../_images/GMT_tut_3.png"><img alt="../../_images/GMT_tut_3.png" src="../../_images/GMT_tut_3.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Result of GMT Tutorial example 3.</span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
 </figcaption>
@@ -519,13 +517,14 @@ The general syntax is</p>
 are the two standard parallels where the cone intersects the Earth’s surface.
 We try the following command:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>begin<span class="w"> </span>GMT_tut_4
-<span class="w">	</span>gmt<span class="w"> </span>coast<span class="w"> </span>-R-130/-70/24/52<span class="w"> </span>-JB-100/35/33/45/6i<span class="w"> </span>-B<span class="w"> </span>-B+t<span class="s2">&quot;Conic Projection&quot;</span><span class="w"> </span>-N1/thicker<span class="w"> </span>-N2/thinnest<span class="w"> </span>-A500<span class="w"> </span>-Ggray<span class="w"> </span>-Wthinnest
+<span class="w">	</span>gmt<span class="w"> </span>coast<span class="w"> </span>-R-130/-70/24/52<span class="w"> </span>-JB-100/35/33/45/6i<span class="w"> </span>-B<span class="w"> </span>-B+t<span class="s2">"Conic Projection"</span><span class="w"> </span>-N1/thicker<span class="w"> </span>-N2/thinnest<span class="w"> </span>-A500<span class="w"> </span>-Ggray<span class="w"> </span>-Wthinnest
 gmt<span class="w"> </span>end<span class="w"> </span>show
 </pre></div>
 </div>
 <p>Your plot should look like <a class="reference internal" href="#gmt-tut-4"><span class="std std-ref">our example 4 below</span></a></p>
 <figure class="align-center" id="id5">
-<span id="gmt-tut-4"></span><a class="reference internal image-reference" href="../../_images/GMT_tut_4.png"><img alt="../../_images/GMT_tut_4.png" src="../../_images/GMT_tut_4.png" style="width: 400px;" /></a>
+<span id="gmt-tut-4"></span><a class="reference internal image-reference" href="../../_images/GMT_tut_4.png"><img alt="../../_images/GMT_tut_4.png" src="../../_images/GMT_tut_4.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Result of GMT Tutorial example 4.</span><a class="headerlink" href="#id5" title="Link to this image"></a></p>
 </figcaption>
@@ -554,7 +553,8 @@ gmt<span class="w"> </span>end<span class="w"> </span>show
 </div>
 <p>Your plot should look like <a class="reference internal" href="#gmt-tut-5"><span class="std std-ref">our example 5 below</span></a></p>
 <figure class="align-center" id="id6">
-<span id="gmt-tut-5"></span><a class="reference internal image-reference" href="../../_images/GMT_tut_5.png"><img alt="../../_images/GMT_tut_5.png" src="../../_images/GMT_tut_5.png" style="width: 400px;" /></a>
+<span id="gmt-tut-5"></span><a class="reference internal image-reference" href="../../_images/GMT_tut_5.png"><img alt="../../_images/GMT_tut_5.png" src="../../_images/GMT_tut_5.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Result of GMT Tutorial example 5</span><a class="headerlink" href="#id6" title="Link to this image"></a></p>
 </figcaption>
@@ -582,7 +582,8 @@ gmt<span class="w"> </span>end<span class="w"> </span>show
 </div>
 <p>Your plot should look like <a class="reference internal" href="#gmt-tut-6"><span class="std std-ref">our example 6 below</span></a></p>
 <figure class="align-center" id="id7">
-<span id="gmt-tut-6"></span><a class="reference internal image-reference" href="../../_images/GMT_tut_6.png"><img alt="../../_images/GMT_tut_6.png" src="../../_images/GMT_tut_6.png" style="width: 400px;" /></a>
+<span id="gmt-tut-6"></span><a class="reference internal image-reference" href="../../_images/GMT_tut_6.png"><img alt="../../_images/GMT_tut_6.png" src="../../_images/GMT_tut_6.png" style="width: 400px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Result of GMT Tutorial example 6</span><a class="headerlink" href="#id7" title="Link to this image"></a></p>
 </figcaption>
@@ -608,7 +609,7 @@ gmt<span class="w"> </span>end<span class="w"> </span>show
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 11, 2026.
       </span></p>
   </div>
 

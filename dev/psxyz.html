@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="./">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>psxyz &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="_static/style.css?v=32d919f4" />
 
   
@@ -18,25 +20,20 @@
     <script src="_static/jquery.js"></script>
     <script src="_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="_static/jquery.js?v=5d32c60e"></script>
-        <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="_static/documentation_options.js?v=2adddf63"></script>
-        <script src="_static/doctools.js?v=9a2dae69"></script>
-        <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="_static/togglebutton.js?v=b8b12719"></script>
-        <script src="_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=2adddf63"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -61,9 +58,6 @@
           <a href="index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -243,18 +237,28 @@ provided, the region will be automatically determined based on the data in <em>t
 <section id="optional-arguments">
 <h2>Optional Arguments<a class="headerlink" href="#optional-arguments" title="Link to this heading"></a></h2>
 <dl id="a">
-<dt><strong>-A</strong>[<strong>x</strong>|<strong>y</strong>]</dt><dd><p>By default, geographic line segments are drawn as great circle arcs by resampling
-coarse input data along such arcs. To disable this sampling and draw them as
-straight lines, use the <a class="reference internal" href="#a"><span><strong>-A</strong></span></a></strong> flag.  For Cartesian data, points are simply connected.
-To adjust these behaviors, append a directive:</p>
+<dt><strong>-A</strong>[<strong>x</strong>|<strong>y</strong>]</dt><dd><p>Control how consecutive geographic points are connected:</p>
 <ul class="simple">
-<li><p><strong>x</strong> - First follow <em>x</em>, then <em>y</em> for staircase curves.</p></li>
-<li><p><strong>y</strong> - First follow <em>y</em>, then <em>x</em> for staircase curves.</p></li>
+<li><p>Without <a class="reference internal" href="#a"><span><strong>-A</strong></span></a></strong>, two points are joined along the shorter great circle arc (e.g., from
+longitude 0 to 181 the line passes through the western hemisphere).  To follow the
+longer arc instead, add an intermediate point on that side.  Antipodal points have no
+unique great circle and cause an error.</p></li>
+<li><p>With <a class="reference internal" href="#a"><span><strong>-A</strong></span></a></strong>, the points are joined by straight lines on the map, as in a Cartesian
+plot, so the result depends on the map projection and region (e.g., rhumb lines on a
+Mercator map).  These lines are not split at the map edges, so for data that cross the
+east or west edge of a global map (e.g., tracks across the Dateline) either omit <a class="reference internal" href="#a"><span><strong>-A</strong></span></a></strong>,
+center the map on the data, or split the data at that edge.</p></li>
+</ul>
+<p>For Cartesian data, points are simply connected by straight lines.  For either kind of
+data, append a directive to draw staircase curves instead:</p>
+<ul class="simple">
+<li><p><strong>x</strong> - First follow <em>x</em>, then <em>y</em>.</p></li>
+<li><p><strong>y</strong> - First follow <em>y</em>, then <em>x</em>.</p></li>
 </ul>
 <p>Here, <em>x</em> and <em>y</em> have the following meanings:</p>
 <ul class="simple">
 <li><p>For Cartesian projections, <em>x</em> and <em>y</em> are the X- and Y-axis.</p></li>
-<li><p>For gragraphic projections, <em>x</em> and <em>y</em> are parallels and meridians.</p></li>
+<li><p>For geographic projections, <em>x</em> and <em>y</em> are parallels and meridians.</p></li>
 <li><p>For polar projections, <em>x</em> and <em>y</em> are theta and radius.</p></li>
 </ul>
 <p>When used together with <a class="reference internal" href="#s"><span><strong>-S</strong></span></a></strong><strong>v</strong> (Cartesian vectors), the <strong>x</strong> and <strong>y</strong>
@@ -392,7 +396,8 @@ your multi-segment headers.</p>
 <p>We will first outline the 14 basic geometric symbols that only require
 a <em>single</em> parameter: <em>size</em>.</p>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="_images/GMT_base_symbols1.png"><img alt="_images/GMT_base_symbols1.png" src="_images/GMT_base_symbols1.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_base_symbols1.png"><img alt="_images/GMT_base_symbols1.png" src="_images/GMT_base_symbols1.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">The 14 basic geometric symbols available, shown with their symbol codes.
 Four symbols (<strong>-</strong>|<strong>+</strong>|<strong>x</strong>|<strong>y</strong>) are line-symbols only
@@ -444,7 +449,8 @@ rely on pen defaults (and <a class="reference internal" href="#w"><span><strong>
 <p>The next collection shows five symbols that require two or more parameters, and
 some have optional modifiers to enhance the symbol appearance.</p>
 <figure class="align-center" id="id2">
-<a class="reference internal image-reference" href="_images/GMT_base_symbols2.png"><img alt="_images/GMT_base_symbols2.png" src="_images/GMT_base_symbols2.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_base_symbols2.png"><img alt="_images/GMT_base_symbols2.png" src="_images/GMT_base_symbols2.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Five basic geometric multi-parameter symbols, shown with their symbol codes.
 All take two or three parameters to define the symbol; see below for details.
@@ -525,7 +531,8 @@ These spider-web lines are drawn using the current pen unless <strong>+p</strong
 <p>Text is normally placed with <a class="reference internal" href="text.html"><span class="doc">text</span></a> but there are times we wish to treat a character
 of even a string as a symbol to be plotted:</p>
 <figure class="align-center" id="id3">
-<a class="reference internal image-reference" href="_images/GMT_base_symbols3.png"><img alt="_images/GMT_base_symbols3.png" src="_images/GMT_base_symbols3.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_base_symbols3.png"><img alt="_images/GMT_base_symbols3.png" src="_images/GMT_base_symbols3.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">A text symbol can be any letter or string (up to 256 characters) and you may specify
 specific fonts (size and type) and control outline and the fill properties. Note there
@@ -545,7 +552,8 @@ to select a particular font [Default is <a class="reference internal" href="gmt.
 <p class="rubric">Bars</p>
 <p>The next type of symbol is the horizontal or vertical bar:</p>
 <figure class="align-center" id="id4">
-<a class="reference internal image-reference" href="_images/GMT_base_symbols4.png"><img alt="_images/GMT_base_symbols4.png" src="_images/GMT_base_symbols4.png" style="width: 700px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_base_symbols4.png"><img alt="_images/GMT_base_symbols4.png" src="_images/GMT_base_symbols4.png" style="width: 700px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">We may place vertical (<strong>b</strong>) or horizontal (<strong>B</strong>) bars, and they may extend from the
 <em>base</em> of your choosing.  The thickness of a bar can be a given dimension or can be
@@ -595,7 +603,8 @@ Thus, input records are either (<em>x1 y x2 … xn</em>) or (<em>dx1 y dx2 … d
 such as <em>length</em> and <em>direction</em> (or optionally the coordinates of the end point), we also
 offer a rich set of modifiers to customize the vector head(s).</p>
 <figure class="align-center" id="id5">
-<a class="reference internal image-reference" href="_images/GMT_base_symbols5.png"><img alt="_images/GMT_base_symbols5.png" src="_images/GMT_base_symbols5.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_base_symbols5.png"><img alt="_images/GMT_base_symbols5.png" src="_images/GMT_base_symbols5.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">There are three classes of vectors: Cartesian (left), circular (center) and geographic (right).
 While their use is slightly different, they all share common modifiers that affect how
@@ -643,7 +652,8 @@ mm/yr) then you can use the <strong>-i</strong> option to scale the correspondin
 <p class="rubric">Customs</p>
 <p>The next symbol is the programmable <em>custom</em> symbol:</p>
 <figure class="align-center" id="id6">
-<a class="reference internal image-reference" href="_images/GMT_base_symbols6.png"><img alt="_images/GMT_base_symbols6.png" src="_images/GMT_base_symbols6.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_base_symbols6.png"><img alt="_images/GMT_base_symbols6.png" src="_images/GMT_base_symbols6.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Custom symbols are designed using the <a class="reference internal" href="reference/custom-symbols.html#custom-symbols"><span class="std std-ref">Custom Symbol Macro Language</span></a>.
 We supply about 40 custom symbols, and users have contributed discipline-specific
@@ -674,7 +684,8 @@ symbols distributed along the curve.  Typical uses are weather fronts, fault lin
 and more.  While the line appearance is controlled by <a class="reference internal" href="#w"><span><strong>-W</strong></span></a></strong>, there are many modifiers
 to control the selection and appearance of the along-line symbols:</p>
 <figure class="align-center" id="id7">
-<a class="reference internal image-reference" href="_images/GMT_base_symbols7.png"><img alt="_images/GMT_base_symbols7.png" src="_images/GMT_base_symbols7.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_base_symbols7.png"><img alt="_images/GMT_base_symbols7.png" src="_images/GMT_base_symbols7.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Fronts offer various symbols, such as squares, triangles and circles that may be
 plotted centered or as a half-symbols on one side.  Special options exist for indicating
@@ -707,7 +718,8 @@ the command line you can change the front types on a segment-by-segment basis.</
 a line with text along it, similar to an annotated contour in a contour map. There is
 a rich set of directives and modifiers available to select a specific outcome:</p>
 <figure class="align-center" id="id8">
-<a class="reference internal image-reference" href="_images/GMT_base_symbols8.png"><img alt="_images/GMT_base_symbols8.png" src="_images/GMT_base_symbols8.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_base_symbols8.png"><img alt="_images/GMT_base_symbols8.png" src="_images/GMT_base_symbols8.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Quoted lines (<strong>-Sq</strong>) are lines with text.  However, the text can be static, read via files,
 or be quantities computed along the line.  This example just shows a wiggly line with
@@ -869,7 +881,8 @@ between a <em>front</em> and <em>quoted</em> lines in that it offers symbols sim
 but the placement can be specified in ways similar to the quoted line.  However, no built-in
 clipping exists, such as for quoted lines:</p>
 <figure class="align-center" id="id9">
-<a class="reference internal image-reference" href="_images/GMT_base_symbols9.png"><img alt="_images/GMT_base_symbols9.png" src="_images/GMT_base_symbols9.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_base_symbols9.png"><img alt="_images/GMT_base_symbols9.png" src="_images/GMT_base_symbols9.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Decorated lines with eleven squares evenly spaced along the line.  By default,
 the symbol is aligned with the line trend, but numerous modifiers allow you to
@@ -971,7 +984,8 @@ the command line you can change the decorated lines on a segment-by-segment basi
 <div><p>All the previous symbols are 2-D and are plotted in the <em>x</em>-<em>y</em> plane only.
 We complement these with a few truly 3-D symbols:</p>
 <figure class="align-center" id="id10">
-<a class="reference internal image-reference" href="_images/GMT_base_symbols3D.png"><img alt="_images/GMT_base_symbols3D.png" src="_images/GMT_base_symbols3D.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_base_symbols3D.png"><img alt="_images/GMT_base_symbols3D.png" src="_images/GMT_base_symbols3D.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Both the cube and column symbols are 3-D, and can have their colors
 modulated based on the view point (lower case <strong>u</strong> and <strong>o</strong>) or be
@@ -1172,7 +1186,8 @@ exact geodesic calculations (slower but more accurate; see
 <section id="vector-attributes">
 <h2>Vector Attributes<a class="headerlink" href="#vector-attributes" title="Link to this heading"></a></h2>
 <figure class="align-center" id="id11">
-<a class="reference internal image-reference" href="_images/GMT_vector.png"><img alt="_images/GMT_vector.png" src="_images/GMT_vector.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_vector.png"><img alt="_images/GMT_vector.png" src="_images/GMT_vector.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Vector attributes are controlled by options and modifiers.  We will refer to
 this figure and the labels therein when introducing the corresponding modifiers.
@@ -1288,7 +1303,8 @@ head point’s coordinates instead of direction and length, use <strong>-Svs</st
 <strong>B</strong>, <strong>H</strong>, <strong>T</strong>, <strong>S</strong> will draw a double-headed vector [Default is single head].
 <strong>Note</strong>: If <span class="math notranslate nohighlight">\(h_l/h_w\)</span> are given as 0/0 then only the head-less vector stick will be plotted.</p>
 <figure class="align-center" id="id12">
-<a class="reference internal image-reference" href="_images/GMT_vector4.png"><img alt="_images/GMT_vector4.png" src="_images/GMT_vector4.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_vector4.png"><img alt="_images/GMT_vector4.png" src="_images/GMT_vector4.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">A GMT 4 vector has no separate pen for the stem -- it is all part of a Cartesian polygon.
 You may optionally fill and draw its outline.  The modifiers listed above generally do
@@ -1329,7 +1345,7 @@ file heights.xyz on a 3-D projection of the space (0-10), (0-10),
 southeast at 30 degree elevation, use:</p>
 <blockquote>
 <div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>psxyz<span class="w"> </span>heights.xyz<span class="w"> </span>-R0/10/0/10/0/100<span class="w"> </span>-Jx1.25c<span class="w"> </span>-Jz0.125c<span class="w"> </span>-So1.25c<span class="w"> </span><span class="se">\</span>
-<span class="w">          </span>-Gblue<span class="w"> </span>-Bx2+lXLABEL<span class="w"> </span>-By2+lYLABEL<span class="w"> </span>-Bz10+lZLABEL<span class="w"> </span>-B+t<span class="s2">&quot;3-D PLOT&quot;</span><span class="w"> </span>-p135/30<span class="w"> </span><span class="se">\</span>
+<span class="w">          </span>-Gblue<span class="w"> </span>-Bx2+lXLABEL<span class="w"> </span>-By2+lYLABEL<span class="w"> </span>-Bz10+lZLABEL<span class="w"> </span>-B+t<span class="s2">"3-D PLOT"</span><span class="w"> </span>-p135/30<span class="w"> </span><span class="se">\</span>
 <span class="w">          </span>-U+c<span class="w"> </span>-W<span class="w"> </span>-P<span class="w"> </span>&gt;<span class="w"> </span>heights.ps
 </pre></div>
 </div>
@@ -1452,7 +1468,7 @@ original polygon.</p>
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 11, 2026.
       </span></p>
   </div>
 

@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="./">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>pslegend &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="_static/jquery.js"></script>
     <script src="_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="_static/jquery.js?v=5d32c60e"></script>
-        <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="_static/documentation_options.js?v=2adddf63"></script>
-        <script src="_static/doctools.js?v=9a2dae69"></script>
-        <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="_static/togglebutton.js?v=b8b12719"></script>
-        <script src="_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=2adddf63"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -60,9 +57,6 @@
           <a href="index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -184,7 +178,8 @@ specific legend-related information from an input file [or standard input].
 Unless otherwise noted, annotations will be made using the primary
 annotation font and size in effect (i.e., <a class="reference internal" href="gmt.conf.html#term-FONT_ANNOT_PRIMARY"><span class="xref std std-term">FONT_ANNOT_PRIMARY</span></a>)</p>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="_images/GMT_seislegend.png"><img alt="_images/GMT_seislegend.png" src="_images/GMT_seislegend.png" style="width: 600px;" /></a>
+<a class="reference internal image-reference" href="_images/GMT_seislegend.png"><img alt="_images/GMT_seislegend.png" src="_images/GMT_seislegend.png" style="width: 600px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Example of a map legend, here for seismicity in the Pacific region.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
 </figcaption>
@@ -428,6 +423,43 @@ need to set at least one of the parameters directly, you must
 specify all and set the ones you want to leave at their default
 value to <strong>-</strong>.</p>
 </dd>
+</dl>
+<p><strong>Q</strong> <em>dx1 size strike dip rake fill</em>[,<em>efill</em>] <em>pen</em> [ <em>dx2 text</em> ]
+<strong>Q</strong> <em>dx1 size format values fill</em>[,<em>efill</em>] <em>pen</em> [ <em>dx2 text</em> ]
+<strong>Q</strong> <em>dx1 size type fill</em>[,<em>efill</em>] <em>pen</em> [ <em>dx2 text</em> ]</p>
+<blockquote>
+<div><p>Plots a focal mechanism (beachball) using <a class="reference internal" href="supplements/seis/meca.html"><span class="doc">meca</span></a>. By default the
+mechanism is given in the Aki and Richards convention by its <em>strike</em>, <em>dip</em> and <em>rake</em> (in degrees).
+To use another convention, give the one-letter <em>format</em> of the meca <a class="reference internal" href="#s"><span><strong>-S</strong></span></a></strong> option followed by its
+<em>values</em>, as they appear in a meca input record after the depth and without the magnitude,
+moment or exponent: <strong>a</strong> (<em>strike dip rake</em>), <strong>c</strong> (<em>strike1 dip1 rake1 strike2 dip2 rake2</em>),
+<strong>p</strong> (<em>strike1 dip1 strike2 fault</em>, where <em>fault</em> is +1 for normal and -1 for inverse),
+<strong>m</strong>, <strong>d</strong> or <strong>z</strong> (the six moment tensor components <em>mrr mtt mff mrt mrf mtf</em>), and
+<strong>x</strong>, <strong>y</strong> or <strong>t</strong> (<em>value azimuth plunge</em> of the T, N and P axes).  As in meca, <strong>m</strong> and
+<strong>x</strong> plot the full moment tensor, <strong>d</strong> and <strong>y</strong> its best double couple, and <strong>z</strong> and <strong>t</strong>
+its zero-trace part; e.g., <strong>m</strong> 1 1 1 0 0 0 is an explosion.  Instead of the mechanism you may
+also give a <em>type</em> keyword for one of the main double-couple mechanisms
+(strike 0): <strong>thrust</strong> (or <strong>reverse</strong>; dip 45, rake 90), <strong>normal</strong> (dip 45, rake -90),
+<strong>sinistral</strong> (or <strong>strike-slip</strong>; left-lateral, dip 90, rake 0) and <strong>dextral</strong> (right-lateral,
+dip 90, rake 180).  Keywords are case-insensitive.
+The beachball has a fixed <em>size</em> (diameter), regardless of magnitude, and is drawn with
+the given <em>fill</em> (the color of the compressional quadrants) and outline <em>pen</em>; use <strong>-</strong>
+for the default of either. To also fill the extensional quadrants [white], give
+<em>fill</em>,<em>efill</em> (e.g., red,blue; use <em>r/g/b</em> for numerical colors). As for <strong>S</strong>, each
+fill may be given as z=<em>value</em> (requires a prior <strong>A</strong> code), and <a class="reference internal" href="#s"><span><strong>-S</strong></span></a></strong> scales the <em>size</em>. The symbol is centered at <em>dx1</em> from the left margin
+of the column, with the optional explanatory <em>text</em> starting <em>dx2</em>
+from the margin, printed with <a class="reference internal" href="gmt.conf.html#term-FONT_ANNOT_PRIMARY"><span class="xref std std-term">FONT_ANNOT_PRIMARY</span></a>. If <em>dx1</em> is given
+as <strong>-</strong> then it is automatically computed from half the largest beachball size, and if
+<em>dx2</em> is <strong>-</strong> then it is computed as for <strong>S</strong> (with the beachballs counted among the
+symbols), so the labels of <strong>Q</strong> and <strong>S</strong> line up (<em>dx2</em> is required when <em>text</em> is given).
+When plotting just a symbol, without text, <em>dx2</em> and <em>text</em> can be omitted.
+The <em>dx1</em> value can also be given as a justification code <strong>L</strong>, <strong>C</strong>, or <strong>R</strong>
+which justifies the symbol with respect to the current column.  The row is as tall as
+the symbol (plus a small clearance), and may share a row with <strong>S</strong> symbols and <strong>L</strong> labels,
+which are then centered vertically, when several columns (<strong>N</strong>) are used.  Like <strong>B</strong>, <strong>I</strong> and <strong>M</strong>, this code
+requires that <strong>+w</strong> is given in <a class="reference internal" href="#d"><span><strong>-D</strong></span></a></strong>.  This code needs the <em>seis</em> supplement.</p>
+</div></blockquote>
+<dl class="simple">
 <dt><strong>S</strong> [<em>dx1 symbol size fill pen</em> [ <em>dx2 text</em> ]]</dt><dd><p>Plots the selected symbol with specified diameter, fill, and outline
 (see <a class="reference internal" href="plot.html"><span class="doc">plot</span></a>). The symbol is centered at <em>dx1</em> from the left margin
 of the column, with the optional explanatory <em>text</em> starting <em>dx2</em>
@@ -547,7 +579,7 @@ gmt<span class="w"> </span>pslegend<span class="w"> </span>-R0/10/0/10<span clas
 <span class="s">D 0.2i 1p</span>
 <span class="s">N 2</span>
 <span class="s">V 0 1p</span>
-<span class="s">S 0.1i c 0.15i p300/12 0.25p 0.3i This circle is hachured</span>
+<span class="s">S 0.1i c 0.15i p12+r300 0.25p 0.3i This circle is hachured</span>
 <span class="s">S 0.1i e 0.15i yellow 0.25p 0.3i This ellipse is yellow</span>
 <span class="s">S 0.1i w 0.15i green 0.25p 0.3i This wedge is green</span>
 <span class="s">S 0.1i f 0.25i blue 0.25p 0.3i This is a fault</span>
@@ -594,7 +626,7 @@ rm<span class="w"> </span>-f<span class="w"> </span>tt.cpt
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 11, 2026.
       </span></p>
   </div>
 

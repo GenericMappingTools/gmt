@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>mgd77manage &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../../_static/jquery.js"></script>
     <script src="../../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
@@ -60,9 +57,6 @@
           <a href="../../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -409,14 +403,14 @@ your <strong>-n</strong> option.</p>
 the cruises 01010047.nc and 01010008.nc, storing the values as mGal*10
 in a 2-byte short integer, try</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>mgd77manage<span class="w"> </span><span class="m">01010047</span><span class="w"> </span><span class="m">01010008</span><span class="w"> </span>-Ai10/1/grav.11.2.img<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>-Isatgrav/<span class="s2">&quot;Geosat/ERS-1 gravity&quot;</span>/<span class="s2">&quot;mGal&quot;</span>/s/10/0/<span class="s2">&quot;Sandwell/Smith version 11.2&quot;</span><span class="w"> </span>-V
+<span class="w">    </span>-Isatgrav/<span class="s2">"Geosat/ERS-1 gravity"</span>/<span class="s2">"mGal"</span>/s/10/0/<span class="s2">"Sandwell/Smith version 11.2"</span><span class="w"> </span>-V
 </pre></div>
 </div>
 <p>To append a filtered version of magnetics as an extra data column of
 type float for the cruise 01010047.nc, and interpolate the filtered data
 at the times given in the MGD77+ file, try</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>mgd77manage<span class="w"> </span><span class="m">01010047</span><span class="w"> </span>-ATmymag.tm<span class="w"> </span>-Ifiltmag/<span class="s2">&quot;Intermediate-wavelength \</span>
-<span class="s2">    magnetic residuals&quot;</span>/<span class="s2">&quot;nTesla&quot;</span>/f/1/0/<span class="s2">&quot;Useful for looking for isochrons&quot;</span><span class="w"> </span>-V
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>mgd77manage<span class="w"> </span><span class="m">01010047</span><span class="w"> </span>-ATmymag.tm<span class="w"> </span>-Ifiltmag/<span class="s2">"Intermediate-wavelength \</span>
+<span class="s2">    magnetic residuals"</span>/<span class="s2">"nTesla"</span>/f/1/0/<span class="s2">"Useful for looking for isochrons"</span><span class="w"> </span>-V
 </pre></div>
 </div>
 <p>To delete the existing extra columns satfaa, coastdist, and satvgg from
@@ -426,8 +420,8 @@ all MGD77+ files, try</p>
 </div>
 <p>To create a 4-byte float column with the correct IGRF reference field in
 all MGD77+ files, try</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span><span class="nv">mgd77manage</span><span class="w"> </span><span class="o">=</span>allmgd77.lis<span class="w"> </span>-Acm<span class="w"> </span>-Iigrf/<span class="s2">&quot;IGRF reference \</span>
-<span class="s2">    field&quot;</span>/<span class="s2">&quot;nTesla&quot;</span>/f/1/0/<span class="s2">&quot;IGRF version 10 for 1990-2010&quot;</span><span class="w"> </span>-V
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span><span class="nv">mgd77manage</span><span class="w"> </span><span class="o">=</span>allmgd77.lis<span class="w"> </span>-Acm<span class="w"> </span>-Iigrf/<span class="s2">"IGRF reference \</span>
+<span class="s2">    field"</span>/<span class="s2">"nTesla"</span>/f/1/0/<span class="s2">"IGRF version 10 for 1990-2010"</span><span class="w"> </span>-V
 </pre></div>
 </div>
 </section>
@@ -570,7 +564,7 @@ Luis, and adapted to GMT style by Paul Wessel.</p>
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 11, 2026.
       </span></p>
   </div>
 

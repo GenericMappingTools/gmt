@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>1. Proposed Long-Options Implementation &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,25 +20,20 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -61,9 +58,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -271,8 +265,8 @@ The translations for the GMT common options are encapsulated in a single include
 <span class="w">     </span><span class="o">*</span>
 <span class="w">     </span><span class="o">*</span><span class="w"> </span><span class="n">separator</span><span class="o">:</span><span class="w">        </span><span class="n">Indicates</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">option</span><span class="w"> </span><span class="n">accepts</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">series</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="n">comma</span><span class="o">-</span><span class="n">separated</span><span class="w"> </span><span class="n">items</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">g</span><span class="p">.,</span><span class="w"> </span><span class="o">-</span><span class="n">i0</span><span class="o">:</span><span class="mi">3</span><span class="p">,</span><span class="mi">4</span><span class="o">+</span><span class="n">s2</span><span class="p">,</span><span class="mi">8</span><span class="o">:</span><span class="mi">10</span><span class="p">,</span>
 <span class="w">     </span><span class="o">*</span><span class="w">                   </span><span class="n">where</span><span class="w"> </span><span class="n">we</span><span class="w"> </span><span class="n">give</span><span class="w"> </span><span class="n">several</span><span class="w"> </span><span class="n">column</span><span class="o">-</span><span class="n">ranges</span><span class="p">,</span><span class="w"> </span><span class="n">each</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="n">which</span><span class="w"> </span><span class="n">may</span><span class="w"> </span><span class="n">have</span><span class="w"> </span><span class="n">their</span><span class="w"> </span><span class="n">own</span><span class="w"> </span><span class="n">modifiers</span><span class="p">.</span><span class="w"> </span><span class="n">The</span>
-<span class="w">     </span><span class="o">*</span><span class="w">                   </span><span class="n">options</span><span class="w"> </span><span class="n">that</span><span class="w"> </span><span class="n">behave</span><span class="w"> </span><span class="n">like</span><span class="w"> </span><span class="n">that</span><span class="w"> </span><span class="n">have</span><span class="w"> </span><span class="n">separator</span><span class="w"> </span><span class="s">&quot;,&quot;</span><span class="w"> </span><span class="n">which</span><span class="w"> </span><span class="n">otherwise</span><span class="w"> </span><span class="n">is</span><span class="w"> </span><span class="n">set</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="mf">0.</span><span class="w"> </span><span class="n">Another</span>
-<span class="w">     </span><span class="o">*</span><span class="w">                   </span><span class="n">separator</span><span class="w"> </span><span class="n">may</span><span class="w"> </span><span class="n">be</span><span class="w"> </span><span class="s">&quot;/&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">as</span><span class="w"> </span><span class="n">in</span><span class="w"> </span><span class="o">-</span><span class="n">Idx</span><span class="o">/</span><span class="n">dy</span><span class="w"> </span><span class="p">(</span><span class="n">see</span><span class="w"> </span><span class="n">GMT_I_INCREMENT_KW</span><span class="w"> </span><span class="n">in</span><span class="w"> </span><span class="n">gmt_constants</span><span class="p">.</span><span class="n">h</span><span class="p">).</span>
+<span class="w">     </span><span class="o">*</span><span class="w">                   </span><span class="n">options</span><span class="w"> </span><span class="n">that</span><span class="w"> </span><span class="n">behave</span><span class="w"> </span><span class="n">like</span><span class="w"> </span><span class="n">that</span><span class="w"> </span><span class="n">have</span><span class="w"> </span><span class="n">separator</span><span class="w"> </span><span class="s">","</span><span class="w"> </span><span class="n">which</span><span class="w"> </span><span class="n">otherwise</span><span class="w"> </span><span class="n">is</span><span class="w"> </span><span class="n">set</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="mf">0.</span><span class="w"> </span><span class="n">Another</span>
+<span class="w">     </span><span class="o">*</span><span class="w">                   </span><span class="n">separator</span><span class="w"> </span><span class="n">may</span><span class="w"> </span><span class="n">be</span><span class="w"> </span><span class="s">"/"</span><span class="p">,</span><span class="w"> </span><span class="n">as</span><span class="w"> </span><span class="n">in</span><span class="w"> </span><span class="o">-</span><span class="n">Idx</span><span class="o">/</span><span class="n">dy</span><span class="w"> </span><span class="p">(</span><span class="n">see</span><span class="w"> </span><span class="n">GMT_I_INCREMENT_KW</span><span class="w"> </span><span class="n">in</span><span class="w"> </span><span class="n">gmt_constants</span><span class="p">.</span><span class="n">h</span><span class="p">).</span>
 <span class="w">     </span><span class="o">*</span><span class="w"> </span><span class="n">short_option</span><span class="o">:</span><span class="w">     </span><span class="n">The</span><span class="w"> </span><span class="n">standard</span><span class="w"> </span><span class="kt">short</span><span class="w"> </span><span class="n">GMT</span><span class="w"> </span><span class="n">option</span><span class="w"> </span><span class="n">letter</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">g</span><span class="p">.,</span><span class="w"> </span><span class="n">R</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="o">-</span><span class="n">R</span><span class="p">.</span>
 <span class="w">     </span><span class="o">*</span><span class="w"> </span><span class="n">long_option</span><span class="o">:</span><span class="w">      </span><span class="n">The</span><span class="w"> </span><span class="n">corresponding</span><span class="w"> </span><span class="kt">long</span><span class="o">-</span><span class="n">format</span><span class="w"> </span><span class="n">option</span><span class="w"> </span><span class="n">word</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">g</span><span class="p">.</span><span class="w"> </span><span class="n">region</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="o">--</span><span class="n">region</span>
 <span class="w">     </span><span class="o">*</span><span class="w"> </span><span class="n">short_directives</span><span class="o">:</span><span class="w"> </span><span class="n">Comma</span><span class="o">-</span><span class="n">separated</span><span class="w"> </span><span class="n">list</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="n">allowable</span><span class="w"> </span><span class="n">directive</span><span class="w"> </span><span class="n">letters</span>
@@ -328,7 +322,7 @@ embedded in the blockmean.c module C code looks like this:</p>
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 11, 2026.
       </span></p>
   </div>
 

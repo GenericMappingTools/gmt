@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>13. Using LaTeX Expressions in GMT &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -184,16 +178,17 @@
   <section id="using-latex-expressions-in-gmt">
 <h1><span class="section-number">13. </span>Using LaTeX Expressions in GMT<a class="headerlink" href="#using-latex-expressions-in-gmt" title="Link to this heading"></a></h1>
 <p>GMT supports the use of LaTeX equations embedded in text strings that are used
-with <strong>-B</strong> in titles, subtitles and axis labels, as well as for single lines
-of text placed via <a class="reference internal" href="../text.html"><span class="doc">text</span></a>.  These expressions must be enclosed by the
-marker &#64;[ (e.g., “Plotting &#64;[\Delta \sigma_{xx}^2&#64;[“), or alternatively enclose
+with <strong>-B</strong> in titles, subtitles and axis labels, for single lines of text
+placed via <a class="reference internal" href="../text.html"><span class="doc">text</span></a>, and for panel tags set via <a class="reference internal" href="../subplot.html"><span class="doc">subplot</span></a> <strong>set -A</strong>.
+These expressions must be enclosed by the marker &#64;[ (e.g., “Plotting &#64;[\Delta \sigma_{xx}^2&#64;[“), or alternatively enclose
 the expressions with &lt;math&gt; and &lt;/math&gt; (e.g., “Plotting &lt;math&gt;\Delta \sigma_{xx}^2&lt;/math&gt;”).
 If these markers are found, the entire line will be converted to an
 Encapsulated PostScript file (EPS) via system commands to latex and dvips,
 which must be available on your system.  The EPS file is then placed in the
 location instead of the regular text.</p>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/GMT_latex.png"><img alt="../_images/GMT_latex.png" src="../_images/GMT_latex.png" style="width: 500px;" /></a>
+<a class="reference internal image-reference" href="../_images/GMT_latex.png"><img alt="../_images/GMT_latex.png" src="../_images/GMT_latex.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Example of using a LaTeX equation in the x-axis label via -Bxaf+l”&#64;[\nabla^4 \psi - \Delta \sigma_{xx}^2&#64;[ (MPa)”.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
 </figcaption>
@@ -201,7 +196,7 @@ location instead of the regular text.</p>
 <div class="toggle docutils container">
 <p>Here is the source script for the figure above:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gmt<span class="w"> </span>begin<span class="w"> </span>GMT_latex
-<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R-200/200/0/2<span class="w"> </span>-JX15c<span class="w"> </span>-Bxaf+l<span class="s2">&quot;@[\nabla^4 \psi - \Delta \sigma_{xx}^2@[ (MPa)&quot;</span><span class="w"> </span>-BS
+<span class="w">	</span>gmt<span class="w"> </span>basemap<span class="w"> </span>-R-200/200/0/2<span class="w"> </span>-JX15c<span class="w"> </span>-Bxaf+l<span class="s2">"@[\nabla^4 \psi - \Delta \sigma_{xx}^2@[ (MPa)"</span><span class="w"> </span>-BS
 gmt<span class="w"> </span>end<span class="w"> </span>show
 </pre></div>
 </div>
@@ -271,7 +266,7 @@ and share the LaTeX script and the error messages.</p>
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 11, 2026.
       </span></p>
   </div>
 

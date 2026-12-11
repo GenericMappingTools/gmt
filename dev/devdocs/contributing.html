@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Contributors Guide &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -134,7 +128,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#contributing-code">Contributing Code</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#code-style">Code Style</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#testing-gmt">Testing GMT</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#managing-test-images-using-data-version-control-dvc">Managing Test Images Using Data Version Control (dvc)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#managing-test-images-using-git-lfs">Managing Test Images Using Git LFS</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#running-tests">Running tests</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#reviewing-test-failures">Reviewing test failures</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#updating-reference-plots-for-tests">Updating reference plots for tests</a></li>
@@ -444,7 +438,7 @@ target directory for the documentation you are about to build.</p>
 </div>
 <p>After <a class="reference external" href="https://github.com/GenericMappingTools/gmt/tree/master/BUILDING.md">configuring and building GMT from source</a>,
 you can then build the GMT documentation using the following commands within the <code class="docutils literal notranslate"><span class="pre">build</span></code> directory:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>dvc<span class="w"> </span>pull
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>lfs<span class="w"> </span>pull
 cmake<span class="w"> </span>--build<span class="w"> </span>.<span class="w"> </span>--target<span class="w"> </span>docs_depends<span class="w">     </span><span class="c1"># Generate images included in the documentation</span>
 cmake<span class="w"> </span>--build<span class="w"> </span>.<span class="w"> </span>--target<span class="w"> </span>optimize_images<span class="w">  </span><span class="c1"># Optimize PNG images for documentation [optional]</span>
 cmake<span class="w"> </span>--build<span class="w"> </span>.<span class="w"> </span>--target<span class="w"> </span>docs_man<span class="w">         </span><span class="c1"># Build UNIX manual pages</span>
@@ -532,44 +526,29 @@ comparison is made against a reference case.</p>
 <p>Tests that are known to fail are excluded by adding <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">GMT_KNOWN_FAILURE</span></code> anywhere in the test script. Tests that
 require a larger tolerance than the default RMS threshold are managed using <code class="docutils literal notranslate"><span class="pre">GRAPHICSMAGICK_RMS</span> <span class="pre">=</span> <span class="pre">&lt;RMS&gt;</span></code> in the
 test script. These tests are tracked in <a class="reference external" href="https://github.com/GenericMappingTools/gmt/issues/2458">GitHub issue #2458</a>.</p>
-<section id="managing-test-images-using-data-version-control-dvc">
-<h4>Managing Test Images Using Data Version Control (dvc)<a class="headerlink" href="#managing-test-images-using-data-version-control-dvc" title="Link to this heading"></a></h4>
-<p>As the baseline images are large blob files that can change often, it is not ideal to store them in <code class="docutils literal notranslate"><span class="pre">git</span></code>. Instead,
-we use <a class="reference external" href="https://dvc.org/">data version control (dvc)</a> to track the test images, which is like <code class="docutils literal notranslate"><span class="pre">git</span></code> but for data.
-<code class="docutils literal notranslate"><span class="pre">dvc</span></code> stores the hash (md5sum) of a file or an md5sum that describes the contents of a directory. For each test
-<code class="docutils literal notranslate"><span class="pre">test/&lt;module&gt;/*.sh</span></code> that generates a .PS file, there is a baseline image file in <code class="docutils literal notranslate"><span class="pre">test/baseline/&lt;module&gt;/</span></code>
-that is compared to the test result using <a class="reference external" href="http://www.graphicsmagick.org/">GraphicsMagick</a>. Each of the
-directories <code class="docutils literal notranslate"><span class="pre">test/baseline/&lt;module&gt;</span></code> are tracked by <code class="docutils literal notranslate"><span class="pre">dvc</span></code> using the file <code class="docutils literal notranslate"><span class="pre">test/baseline/&lt;module&gt;.dvc</span></code>. This file
-contains the hash of a JSON .dir file stored in the .dvc cache. The .dir file contains information about each tracked
-file in the directory, which is used to push/pull the files to/from remote storage. The <code class="docutils literal notranslate"><span class="pre">test/baseline/&lt;module&gt;.dvc</span></code>
-files are stored as usual on GitHub, while the .PS files are stored separately on the <code class="docutils literal notranslate"><span class="pre">dvc</span></code> remote at
-<a class="reference external" href="https://dagshub.com/GenericMappingTools/gmt">https://dagshub.com/GenericMappingTools/gmt</a>.</p>
-<section id="setting-up-your-local-environment-for-dvc">
-<h5>Setting up your local environment for dvc<a class="headerlink" href="#setting-up-your-local-environment-for-dvc" title="Link to this heading"></a></h5>
-<ol class="arabic simple">
-<li><p><a class="reference external" href="https://dvc.org/doc/install">Install dvc</a></p></li>
-<li><p>If you will need to push baseline images to the remote, ask a GMT maintainer to add you as a collaborator on
-<a class="reference external" href="https://dagshub.com/GenericMappingTools/gmt">DAGsHub</a>.</p></li>
-<li><p>If you will need to push baseline imaged to the remote, set up
-<a class="reference external" href="https://dagshub.com/docs/feature_guide/dagshub_storage/#pushing-files-or-using-a-private-repo">authentication for the DVC remote</a>.</p></li>
-</ol>
-</section>
-<section id="pulling-files-from-the-remote-for-testing">
-<h5>Pulling files from the remote for testing<a class="headerlink" href="#pulling-files-from-the-remote-for-testing" title="Link to this heading"></a></h5>
-<p>To pull or sync files from the <code class="docutils literal notranslate"><span class="pre">dvc</span></code> remote to your local repository, the commands are similar to <code class="docutils literal notranslate"><span class="pre">git</span></code>:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>dvc<span class="w"> </span>status<span class="w">  </span><span class="c1"># should report any files &#39;not_in_cache&#39;</span>
-dvc<span class="w"> </span>pull<span class="w">    </span><span class="c1"># pull down files from DVC remote cache (fetch + checkout)</span>
-</pre></div>
+<section id="managing-test-images-using-git-lfs">
+<h4>Managing Test Images Using Git LFS<a class="headerlink" href="#managing-test-images-using-git-lfs" title="Link to this heading"></a></h4>
+<p>For each test <code class="docutils literal notranslate"><span class="pre">test/&lt;module&gt;/*.sh</span></code> that generates a .PS file, there is a baseline image file next to the script
+(e.g., <code class="docutils literal notranslate"><span class="pre">test/api/apimat.ps</span></code>) that is compared to the test result using <a class="reference external" href="http://www.graphicsmagick.org/">GraphicsMagick</a>.
+The same holds for the documentation figures (e.g., <code class="docutils literal notranslate"><span class="pre">doc/examples/ex01/ex01.ps</span></code> or <code class="docutils literal notranslate"><span class="pre">doc/scripts/GMT_log.ps</span></code>).
+As the baseline images are large files that can change often, they are tracked by
+<a class="reference external" href="https://git-lfs.com">Git Large File Storage (LFS)</a>, as set in <code class="docutils literal notranslate"><span class="pre">.gitattributes</span></code>: git only stores small pointer
+files, while the images themselves are stored on the Git LFS server of GitHub.</p>
+<p><a class="reference external" href="https://git-lfs.com">Install Git LFS</a> and run <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">lfs</span> <span class="pre">install</span></code> once. After that, <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">clone</span></code> and <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">pull</span></code>
+download the images, and <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span></code>, <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">commit</span></code> and <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">push</span></code> handle new or updated images as any other file.
+If you cloned the repository before installing Git LFS, run <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">lfs</span> <span class="pre">pull</span></code> to download the images.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The baseline images were previously tracked by <a class="reference external" href="https://dvc.org/">data version control (dvc)</a>. If you used
+<code class="docutils literal notranslate"><span class="pre">dvc</span></code>, you can delete the <code class="docutils literal notranslate"><span class="pre">.dvc/</span></code>, <code class="docutils literal notranslate"><span class="pre">test/baseline/</span></code>, <code class="docutils literal notranslate"><span class="pre">doc/examples/images/</span></code> and <code class="docutils literal notranslate"><span class="pre">doc/scripts/images/</span></code>
+directories left in your local repository.</p>
 </div>
-<p>Once the sync is complete, you should notice that there are images stored in the <code class="docutils literal notranslate"><span class="pre">test/baseline/&lt;module&gt;</span></code>
-directories (e.g., <code class="docutils literal notranslate"><span class="pre">test/baseline/api/api_matrix_as_grid.ps</span></code>). These images are technically reflinks/symlinks/copies
-of the files under the <code class="docutils literal notranslate"><span class="pre">.dvc/cache</span></code> directory. You can now run the test suite as usual.</p>
-</section>
 </section>
 <section id="running-tests">
 <h4>Running tests<a class="headerlink" href="#running-tests" title="Link to this heading"></a></h4>
-<p>First, pull any baseline images stored in the DAGsHub repository using dvc:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>dvc<span class="w"> </span>pull
+<p>First, make sure that you have the baseline images (see
+<a class="reference internal" href="#managing-test-images-using-git-lfs"><span class="std std-ref">Managing Test Images Using Git LFS</span></a>):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>lfs<span class="w"> </span>pull
 </pre></div>
 </div>
 <p>After configuring CMake and building GMT, you can run all the tests by running this command in the build directory:</p>
@@ -617,29 +596,24 @@ files, running the failing tests with verbose output can be helpful for evaluati
 </section>
 <section id="updating-reference-plots-for-tests">
 <h4>Updating reference plots for tests<a class="headerlink" href="#updating-reference-plots-for-tests" title="Link to this heading"></a></h4>
-<p>Pull requests should avoid needing to change PostScript files in the <code class="docutils literal notranslate"><span class="pre">test/baseline/</span></code>, <code class="docutils literal notranslate"><span class="pre">doc/scripts/images/</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">doc/examples/images/</span></code> directories. However, if this is unavoidable, new PostScript reference files can be generated
+<p>Pull requests should avoid needing to change the PostScript reference files in <code class="docutils literal notranslate"><span class="pre">test/</span></code>, <code class="docutils literal notranslate"><span class="pre">doc/scripts/</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">doc/examples/</span></code>. However, if this is unavoidable, new PostScript reference files can be generated
 using the following steps:</p>
 <ul class="simple">
-<li><p>Run <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">pull</span></code> to ensure that you have the latest versions of the images.</p></li>
+<li><p>Run <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">lfs</span> <span class="pre">pull</span></code> to ensure that you have the latest versions of the images.</p></li>
 <li><p>Run <code class="docutils literal notranslate"><span class="pre">ctest</span> <span class="pre">-R</span> <span class="pre">&lt;test-script-name&gt;</span></code> in the build directory after following the
 <a class="reference external" href="https://github.com/GenericMappingTools/gmt/tree/master/BUILDING.md">building guide</a>, the
 <a class="reference internal" href="#setting-up-your-environment"><span class="std std-ref">setting up your environment</span></a> instructions, and the
 <a class="reference internal" href="#running-tests"><span class="std std-ref">running tests</span></a> instructions.</p></li>
 <li><p>Copy the modified PostScript file from the appropriate subdirectory within <code class="docutils literal notranslate"><span class="pre">build/test/</span></code>, <code class="docutils literal notranslate"><span class="pre">build/doc/scripts/</span></code>, or
-<code class="docutils literal notranslate"><span class="pre">build/doc/examples/</span></code> to <code class="docutils literal notranslate"><span class="pre">test/baseline/&lt;module&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">doc/scripts/images/</span></code>, or <code class="docutils literal notranslate"><span class="pre">doc/examples/images/</span></code> respectively.</p></li>
+<code class="docutils literal notranslate"><span class="pre">build/doc/examples/</span></code> to the directory of the test script: <code class="docutils literal notranslate"><span class="pre">test/&lt;module&gt;/</span></code>, <code class="docutils literal notranslate"><span class="pre">doc/scripts/</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">doc/examples/exNN/</span></code> respectively.</p></li>
 <li><p>Run the tests to ensure that the failing tests now pass.</p></li>
-<li><p>Run <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">diff</span></code> to check that modified files are in the correct directory.</p></li>
-<li><p>Add the modified images to dvc using <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">add</span> <span class="pre">test/baseline/&lt;module&gt;/&lt;newplot.ps&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">add</span> <span class="pre">doc/scripts/images/&lt;newplot.ps&gt;</span></code>,
-or <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">add</span> <span class="pre">doc/examples/images/&lt;newplot.ps&gt;</span></code>
-depending on the type of test modified. Run one dvc add command per updated PostScript plot.</p></li>
-<li><p>Check that the .dvc file was updated by running <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">status</span></code>.</p></li>
-<li><p>Stage the modified .dvc files in git using <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span> <span class="pre">test/baseline/&lt;module&gt;/&lt;newplot.ps&gt;.dvc</span></code>, <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span> <span class="pre">doc/scripts/images/&lt;newplot.ps&gt;.dvc</span></code>,
-or <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span> <span class="pre">doc/examples/images/&lt;newplot.ps&gt;.dvc</span></code>, again per updated file.</p></li>
+<li><p>Check with <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">status</span></code> that the modified files are in the correct directory, and stage them using <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span></code>
+(e.g., <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span> <span class="pre">test/&lt;module&gt;/&lt;newplot.ps&gt;</span></code>). Git LFS stores them as set in <code class="docutils literal notranslate"><span class="pre">.gitattributes</span></code>.</p></li>
 <li><p>Commit the changes using <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">commit</span></code>.</p></li>
-<li><p>Open a pull request on GitHub with your changes.</p></li>
-<li><p>Push the new images to the DAGsHub repository using <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">push</span></code>. Optionally, use <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">status</span> <span class="pre">--remote</span> <span class="pre">origin</span></code> first
-to query the diff between your local environment and the remote repository.</p></li>
+<li><p>Open a pull request on GitHub with your changes. A bot comments on the pull request with the list of changed images,
+and the old and new images converted to PNG are uploaded as an artifact of the “Image diff” workflow.</p></li>
 </ul>
 </section>
 <section id="adding-new-tests">
@@ -664,20 +638,13 @@ or bug fix.</p></li>
 <li><p>Run the tests using the instructions in the <a class="reference internal" href="#running-tests"><span class="std std-ref">running tests</span></a> section.</p></li>
 <li><p>Check that the new PostScript file in <code class="docutils literal notranslate"><span class="pre">build/test/&lt;module&gt;</span></code> or <code class="docutils literal notranslate"><span class="pre">build/doc/scripts/</span></code> is as-expected.</p></li>
 <li><p>Copy the new PostScript file from the appropriate subdirectory within <code class="docutils literal notranslate"><span class="pre">build/test/</span></code>, <code class="docutils literal notranslate"><span class="pre">build/doc/scripts/</span></code>, or
-<code class="docutils literal notranslate"><span class="pre">build/doc/examples/</span></code> to <code class="docutils literal notranslate"><span class="pre">test/baseline/&lt;module&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">doc/scripts/images/</span></code>, or <code class="docutils literal notranslate"><span class="pre">doc/examples/images/</span></code> respectively.</p></li>
+<code class="docutils literal notranslate"><span class="pre">build/doc/examples/</span></code> to the directory of the test script: <code class="docutils literal notranslate"><span class="pre">test/&lt;module&gt;/</span></code>, <code class="docutils literal notranslate"><span class="pre">doc/scripts/</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">doc/examples/exNN/</span></code> respectively.</p></li>
 <li><p>Run the tests to ensure that the new test passes.</p></li>
-<li><p>Run <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">diff</span></code> to check that the new file is in the correct directory.</p></li>
-<li><p>For the first test of a module, you add the directory via <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">add</span> <span class="pre">test/baseline/&lt;module&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">add</span> <span class="pre">doc/scripts/images</span></code>,
-or <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">add</span> <span class="pre">doc/scripts/examples</span></code>. For later addition you do so per file, e.g. <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">add</span> <span class="pre">test/baseline/&lt;module&gt;/&lt;newplot.ps&gt;</span></code>,
-<code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">add</span> <span class="pre">doc/scripts/images/&lt;newplot.ps&gt;</span></code>, or <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">add</span> <span class="pre">doc/scripts/examples/&lt;newplot.ps&gt;</span></code>
-depending on the type of test modified.</p></li>
-<li><p>Check that the .dvc file was updated by running <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">status</span></code>.</p></li>
-<li><p>Add the modified .dvc file to git using <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span> <span class="pre">test/baseline/&lt;module&gt;/&lt;newplot.ps&gt;.dvc</span></code>, <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span> <span class="pre">doc/scripts/images/&lt;newplot.ps&gt;.dvc</span></code>, or
-<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span> <span class="pre">doc/examples/images/&lt;newplot.ps&gt;.dvc</span></code>.</p></li>
+<li><p>Check with <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">status</span></code> that the new file is in the correct directory, and stage it using <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span></code>
+(e.g., <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span> <span class="pre">test/&lt;module&gt;/&lt;newplot.ps&gt;</span></code>). Git LFS stores it as set in <code class="docutils literal notranslate"><span class="pre">.gitattributes</span></code>.</p></li>
 <li><p>Commit the changes using <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">commit</span></code>.</p></li>
 <li><p>Open a pull request on GitHub with your changes.</p></li>
-<li><p>Push the new images to the DAGsHub repository using <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">push</span></code>. Optionally, use <code class="docutils literal notranslate"><span class="pre">dvc</span> <span class="pre">status</span> <span class="pre">--remote</span> <span class="pre">origin</span></code> first
-to query the diff between your local environment and the remote repository.</p></li>
 </ul>
 <p>To add a non-PostScript based test (e.g., <a class="reference external" href="https://github.com/GenericMappingTools/gmt/blob/master/test/blockmean/gmean.sh">gmean.sh</a>):</p>
 <ul class="simple">
@@ -712,7 +679,7 @@ section.</p></li>
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 11, 2026.
       </span></p>
   </div>
 
