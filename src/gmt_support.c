@@ -8378,6 +8378,63 @@ char ** gmt_cat_cpt_strings (struct GMT_CTRL *GMT, char *in_label, unsigned int 
 	return Clabel;
 }
 
+GMT_LOCAL bool gmtsupport_cpt_field_too_long (const char *line, bool stop_at_label, unsigned int max_fields) {
+	/* Return true if one of the first max_fields fields (0 means any) would not fit in the
+	 * GMT_LEN64 buffers used to parse the record.  Data records stop at the optional label
+	 * (after ';') since the label is not parsed into those buffers, while B/F/N records are
+	 * parsed to the end of the line but only their first four fields are used. */
+	size_t length = 0;
+	unsigned int n_fields = 0;
+	const char *label_start = (stop_at_label) ? strchr (line, ';') : NULL;
+	if (label_start == line) label_start = NULL;	/* A leading ';' is not a label marker for a data record */
+	for (const char *p = line; *p; p++) {
+		if (p == label_start)
+			break;
+		if (isspace ((unsigned char)*p)) {
+			length = 0;
+			continue;
+		}
+		if (length == 0 && max_fields && ++n_fields > max_fields)
+			break;
+		if (++length >= GMT_LEN64)
+			return true;
+	}
+	return false;
+}
+
+GMT_LOCAL int gmtsupport_read_cpt_line (FILE *fp, char *line, size_t size) {
+	/* Read one physical record from fp into line, which has room for size-1 characters.
+	 * The record ends at a newline or at end of file.  The CR of a CRLF line ending is
+	 * not stored and does not count against the record length.  The line ending itself
+	 * is not stored.
+	 * Return 1 if a record was read, 0 at end of file, -1 if the record does not fit
+	 * in the buffer, -2 if it contains a NUL byte, and -3 on a read error. */
+	size_t n = 0;
+	int c;
+	while ((c = fgetc (fp)) != EOF && c != '\n') {
+		if (c == '\r') {	/* A CR is only special as part of a CRLF line ending */
+			int next = fgetc (fp);
+			if (next == '\n')
+				break;
+			if (next == EOF) {
+				if (ferror (fp))
+					return (-3);	/* A read error is not the end of the file */
+			}
+			else
+				ungetc (next, fp);
+		}
+		if (c == '\0')
+			return (-2);	/* A NUL byte cannot be stored in a C string */
+		if (n == size - 1)
+			return (-1);	/* The record is longer than the buffer */
+		line[n++] = (char)c;
+	}
+	line[n] = '\0';
+	if (c == EOF && ferror (fp))
+		return (-3);	/* A read error is not the end of the file */
+	return ((c == EOF && n == 0) ? 0 : 1);
+}
+
 /*! . */
 struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsigned int source_type, unsigned int cpt_flags) {
 	/* Opens and reads a color palette file in RGB, HSV, or CMYK of arbitrary length.
@@ -8389,14 +8446,15 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 	 */
 
 	unsigned int n = 0, i, nread, annot, id, n_cat_records = 0, color_model, hinge_mode = 0;
+	int status;
 	size_t k, L;
 	bool gap, overlap, error = false, close_file = false, check_headers = true;
 	size_t n_alloc = GMT_SMALL_CHUNK, n_hdr_alloc = 0;
 	double dz, z_hinge;
 	char T0[GMT_LEN64] = {""}, T1[GMT_LEN64] = {""}, T2[GMT_LEN64] = {""}, T3[GMT_LEN64] = {""}, T4[GMT_LEN64] = {""};
 	char T5[GMT_LEN64] = {""}, T6[GMT_LEN64] = {""}, T7[GMT_LEN64] = {""}, T8[GMT_LEN64] = {""}, T9[GMT_LEN64] = {""};
-	char line[GMT_BUFSIZ] = {""}, clo[GMT_LEN64] = {""}, chi[GMT_LEN64] = {""}, c, cpt_file[PATH_MAX] = {""};
-	char *name = NULL, *h = NULL;
+	char line[GMT_BUFSIZ] = {""}, clo[GMT_LEN256] = {""}, chi[GMT_LEN256] = {""}, c, cpt_file[PATH_MAX] = {""};
+	char *name = NULL, *h = NULL, *label = NULL;
 	FILE *fp = NULL;
 	struct GMT_PALETTE *X = NULL;
 	struct GMT_PALETTE_HIDDEN *XH = NULL;
@@ -8466,7 +8524,21 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 		if (X->is_bw && !gmt_M_is_bw(X->bfn[id].rgb)) X->is_bw = false;
 	}
 
-	while (!error && fgets (line, GMT_BUFSIZ, fp)) {
+	while (!error && (status = gmtsupport_read_cpt_line (fp, line, GMT_BUFSIZ)) != 0) {
+		if (status < 0) {
+			if (status == -2)
+				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Record in color palette table %s contains a NUL byte\n", cpt_file);
+			else if (status == -3)
+				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Cannot read color palette table %s\n", cpt_file);
+			else
+				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Record in color palette table %s is longer than %d characters\n", cpt_file, GMT_BUFSIZ - 1);
+			X->n_colors = n;	/* So that already read slices are released */
+			GMT->current.setting.color_model = color_model;
+			if (close_file) fclose (fp);
+			if (Z) gmt_M_free (GMT, Z);
+			gmtlib_free_palette (GMT, &X);
+			return (NULL);
+		}
 		gmt_strstrip (line, true);
 		c = line[0];
 
@@ -8510,12 +8582,25 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 		}
 		else if ((h = strstr (line, "RANGE ="))) {	/* CPT has a default range */
 			k = 7;	while (h[k] == ' ' || h[k] == '\t') k++;	/* Skip any leading spaces or tabs */
-			if (sscanf (&h[k], "%[^/]/%s", T1, T2) != 2) {
-				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Could not parse RANGE [%s] in %s\n", &h[7], cpt_file);
-				if (close_file) fclose (fp);
-				if (Z) gmt_M_free (GMT, Z);
-				gmtlib_free_palette (GMT, &X);
-				return (NULL);
+			{
+				char *slash, *right;
+				size_t left_len, right_len = 0;
+				slash = strchr (&h[k], '/');
+				right = (slash) ? slash + 1 : NULL;
+				while (right && isspace ((unsigned char)*right)) right++;	/* %s skips leading blanks */
+				left_len = (slash) ? (size_t)(slash - &h[k]) : 0;
+				if (right) while (right[right_len] && !isspace ((unsigned char)right[right_len])) right_len++;	/* %s stops at any blank */
+				if (slash == NULL || left_len == 0 || right_len == 0 || left_len >= GMT_LEN64 || right_len >= GMT_LEN64) {
+					GMT_Report (GMT->parent, GMT_MSG_ERROR, "Could not parse RANGE [%s] in %s\n", &h[7], cpt_file);
+					X->n_colors = n;	/* So that already read slices are released */
+					GMT->current.setting.color_model = color_model;
+					if (close_file) fclose (fp);
+					if (Z) gmt_M_free (GMT, Z);
+					gmtlib_free_palette (GMT, &X);
+					return (NULL);
+				}
+				snprintf (T1, GMT_LEN64, "%.*s", (int)left_len, &h[k]);
+				snprintf (T2, GMT_LEN64, "%.*s", (int)right_len, right);
 			}
 			gmt_scanf_arg (GMT, T1, GMT_IS_UNKNOWN, false, &X->minmax[0]);
 			gmt_scanf_arg (GMT, T2, GMT_IS_UNKNOWN, false, &X->minmax[1]);
@@ -8564,7 +8649,16 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 		if (id <= GMT_NAN) {	/* Foreground, background, or nan color */
 			if (X->mode & GMT_CPT_NO_BNF) continue; /* Suppress parsing B, F, N lines when bit 0 of X->mode is set */
 			X->bfn[id].skip = false;
-			if ((nread = sscanf (&line[2], "%s %s %s %s", T1, T2, T3, T4)) < 1) error = true;
+			if (gmtsupport_cpt_field_too_long (&line[2], false, 4)) {
+				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Record in color palette table %s has a field longer than %d characters\n", cpt_file, GMT_LEN64 - 1);
+				X->n_colors = n;	/* So that already read slices are released */
+				GMT->current.setting.color_model = color_model;
+				if (close_file) fclose (fp);
+				if (Z) gmt_M_free (GMT, Z);
+				gmtlib_free_palette (GMT, &X);
+				return (NULL);
+			}
+			if ((nread = sscanf (&line[2], "%63s %63s %63s %63s", T1, T2, T3, T4)) < 1) error = true;
 			if (T1[0] == '-')	/* Skip this slice */
 				X->bfn[id].skip = true;
 			else if (gmtsupport_is_pattern (GMT, T1)) {	/* Gave a pattern */
@@ -8584,13 +8678,22 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 			}
 			else {	/* Shades, RGB, HSV, or CMYK */
 				if (nread == 1)	/* Gray shade */
-					snprintf (clo, GMT_LEN64, "%s", T1);
+					snprintf (clo, GMT_LEN256, "%s", T1);
 				else if (X->model & GMT_CMYK)
-					snprintf (clo, GMT_LEN64, "%s/%s/%s/%s", T1, T2, T3, T4);
+					snprintf (clo, GMT_LEN256, "%s/%s/%s/%s", T1, T2, T3, T4);
 				else if (X->model & GMT_HSV)
-					snprintf (clo, GMT_LEN64, "%s-%s-%s", T1, T2, T3);
+					snprintf (clo, GMT_LEN256, "%s-%s-%s", T1, T2, T3);
 				else
-					snprintf (clo, GMT_LEN64, "%s/%s/%s", T1, T2, T3);
+					snprintf (clo, GMT_LEN256, "%s/%s/%s", T1, T2, T3);
+				if (strlen (clo) >= GMT_LEN64) {
+					GMT_Report (GMT->parent, GMT_MSG_ERROR, "Color specification in color palette table %s is longer than %d characters\n", cpt_file, GMT_LEN64 - 1);
+					X->n_colors = n;	/* So that already read slices are released */
+					GMT->current.setting.color_model = color_model;
+					if (close_file) fclose (fp);
+					if (Z) gmt_M_free (GMT, Z);
+					gmtlib_free_palette (GMT, &X);
+					return (NULL);
+				}
 				if (X->model & GMT_HSV) {
 					if (gmtsupport_gethsv (GMT, clo, X->bfn[id].hsv)) error = true;
 					gmt_hsv_to_rgb (X->bfn[id].rgb, X->bfn[id].hsv);
@@ -8623,18 +8726,31 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 		 * z can be in any format (float, dd:mm:ss, dateTclock)
 		 */
 
+		/* Fields of the record are parsed into fixed-size buffers; reject a record whose
+		 * fields do not fit so that keys are not truncated or split into extra columns. */
+
+		if (gmtsupport_cpt_field_too_long (line, true, 0)) {
+			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Record in color palette table %s has a field longer than %d characters\n", cpt_file, GMT_LEN64 - 1);
+			X->n_colors = n;	/* So that already read slices are released */
+			GMT->current.setting.color_model = color_model;
+			if (close_file) fclose (fp);
+			if (Z) gmt_M_free (GMT, Z);
+			gmtlib_free_palette (GMT, &X);
+			return (NULL);
+		}
+
 		/* First determine if a label is given */
 
+		label = NULL;
 		if ((k = strcspn(line, ";")) && line[k] != '\0') {
-			char string[GMT_LEN64] = {""};
-			/* OK, find the label and chop it off */
-			strcpy (string, &line[k+1]);
-			gmt_chop (string);	/* Strip off trailing return */
-			X->data[n].label = strdup (string);
+			/* OK, find the label and chop it off.  Labels are free text and are not limited by
+			 * GMT_LEN64, so keep a pointer into the record instead of a fixed-size copy; it is
+			 * duplicated only once the whole record has been accepted. */
+			label = &line[k+1];
+			gmt_chop (label);	/* Strip off trailing return */
 			k--;	/* Position before ; */
 			while (k && (line[k] == '\t' || line[k] == ' ')) k--;
 			line[k+1] = '\0';	/* Chop label and trailing white space off from line */
-			XH->alloc_mode_text[GMT_CPT_INDEX_LBL] = GMT_ALLOC_INTERNALLY;
 		}
 
 		/* Determine if psscale need to label these steps by looking for the optional single L|U|B character at the end */
@@ -8652,7 +8768,7 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 			if (X->data[n].annot) line[strlen(line)-1] = '\0';	/* Chop off this information so it does not affect our column count below */
 		}
 
-		nread = sscanf (line, "%s %s %s %s %s %s %s %s %s %s", T0, T1, T2, T3, T4, T5, T6, T7, T8, T9);	/* Hope to read 4, 8, or 10 fields */
+		nread = sscanf (line, "%63s %63s %63s %63s %63s %63s %63s %63s %63s %63s", T0, T1, T2, T3, T4, T5, T6, T7, T8, T9);	/* Hope to read 4, 8, or 10 fields */
 
 		if (nread <= 0) continue;	/* Probably a line with spaces - skip */
 		if (X->model & GMT_CMYK && nread != 10) error = true;	/* CMYK should results in 10 fields */
@@ -8714,30 +8830,39 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 		else {						/* Shades, RGB, HSV, or CMYK */
 			if (nread == 2) {	/* Categorical cpt records with key fill [;label] */
 				X->data[n].z_high = X->data[n].z_low;
-				snprintf (clo, GMT_LEN64, "%s", T1);
+				snprintf (clo, GMT_LEN256, "%s", T1);
 				sprintf (chi, "-");
 				n_cat_records++;
 				X->categorical |= GMT_CPT_CATEGORICAL_VAL;
 			}
 			else if (nread == 4) {	/* gray shades or color names */
 				gmt_scanf_arg (GMT, T2, GMT_IS_UNKNOWN, false, &X->data[n].z_high);
-				snprintf (clo, GMT_LEN64, "%s", T1);
-				snprintf (chi, GMT_LEN64, "%s", T3);
+				snprintf (clo, GMT_LEN256, "%s", T1);
+				snprintf (chi, GMT_LEN256, "%s", T3);
 			}
 			else if (X->model & GMT_CMYK) {
 				gmt_scanf_arg (GMT, T5, GMT_IS_UNKNOWN, false, &X->data[n].z_high);
-				snprintf (clo, GMT_LEN64, "%s/%s/%s/%s", T1, T2, T3, T4);
-				snprintf (chi, GMT_LEN64, "%s/%s/%s/%s", T6, T7, T8, T9);
+				snprintf (clo, GMT_LEN256, "%s/%s/%s/%s", T1, T2, T3, T4);
+				snprintf (chi, GMT_LEN256, "%s/%s/%s/%s", T6, T7, T8, T9);
 			}
 			else if (X->model & GMT_HSV) {
 				gmt_scanf_arg (GMT, T4, GMT_IS_UNKNOWN, false, &X->data[n].z_high);
-				snprintf (clo, GMT_LEN64, "%s-%s-%s", T1, T2, T3);
-				snprintf (chi, GMT_LEN64, "%s-%s-%s", T5, T6, T7);
+				snprintf (clo, GMT_LEN256, "%s-%s-%s", T1, T2, T3);
+				snprintf (chi, GMT_LEN256, "%s-%s-%s", T5, T6, T7);
 			}
 			else {			/* RGB */
 				gmt_scanf_arg (GMT, T4, GMT_IS_UNKNOWN, false, &X->data[n].z_high);
-				snprintf (clo, GMT_LEN64, "%s/%s/%s", T1, T2, T3);
-				snprintf (chi, GMT_LEN64, "%s/%s/%s", T5, T6, T7);
+				snprintf (clo, GMT_LEN256, "%s/%s/%s", T1, T2, T3);
+				snprintf (chi, GMT_LEN256, "%s/%s/%s", T5, T6, T7);
+			}
+			if (strlen (clo) >= GMT_LEN64 || strlen (chi) >= GMT_LEN64) {
+				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Color specification in color palette table %s is longer than %d characters\n", cpt_file, GMT_LEN64 - 1);
+				X->n_colors = n;	/* So that already read slices are released */
+				GMT->current.setting.color_model = color_model;
+				if (close_file) fclose (fp);
+				if (Z) gmt_M_free (GMT, Z);
+				gmtlib_free_palette (GMT, &X);
+				return (NULL);
 			}
 			if (X->model & GMT_HSV) {
 				if (gmtsupport_gethsv (GMT, clo, X->data[n].hsv_low)) error = true;
@@ -8785,6 +8910,11 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 				if (X->data[n].hsv_diff[0] < -180.0) X->data[n].hsv_diff[0] += 360.0;
 				if (X->data[n].hsv_diff[0] >  180.0) X->data[n].hsv_diff[0] -= 360.0;
 			}
+		}
+
+		if (label) {	/* The record was accepted, so keep its label */
+			X->data[n].label = strdup (label);
+			XH->alloc_mode_text[GMT_CPT_INDEX_LBL] = GMT_ALLOC_INTERNALLY;
 		}
 
 		n++;
