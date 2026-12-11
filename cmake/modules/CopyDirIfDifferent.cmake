@@ -14,25 +14,23 @@
 # Contact info: www.generic-mapping-tools.org
 #-------------------------------------------------------------------------------
 
-# Macro definition
-if(NOT DEFINED _COPY_DIR_IF_DIFFERENT_CMAKE_)
-	set(_COPY_DIR_IF_DIFFERENT_CMAKE_ "DEFINED")
+include_guard ()
 
-	# copy_dir_if_different (TARGET SOURCE DEST)
-	# example: copy_dir_if_different (copy_target srcdir/ destdir)
-	macro (COPY_DIR_IF_DIFFERENT _TARGET _SOURCE _DEST)
-		file(RELATIVE_PATH _rel_source ${CMAKE_SOURCE_DIR} ${_SOURCE})
-		add_custom_target (${_TARGET}
-			COMMAND ${CMAKE_COMMAND}
-			-D SOURCE=${_SOURCE}
-			-D DESTINATION=${_DEST}
-			-D INVOKE_COPY_DIR_IF_DIFFERENT=TRUE
-			-D CMAKE_MODULE_PATH=${CMAKE_MODULE_PATH}
-			-P ${CMAKE_MODULE_PATH}/CopyDirIfDifferent.cmake
-			COMMENT "Copying ${_rel_source} ..."
-			DEPENDS ${_SOURCE})
-	endmacro (COPY_DIR_IF_DIFFERENT)
-endif(NOT DEFINED _COPY_DIR_IF_DIFFERENT_CMAKE_)
+# Macro definition
+# copy_dir_if_different (TARGET SOURCE DEST)
+# example: copy_dir_if_different (copy_target srcdir/ destdir)
+macro (COPY_DIR_IF_DIFFERENT _TARGET _SOURCE _DEST)
+	file(RELATIVE_PATH _rel_source ${CMAKE_SOURCE_DIR} ${_SOURCE})
+	add_custom_target (${_TARGET}
+		COMMAND ${CMAKE_COMMAND}
+		-D SOURCE=${_SOURCE}
+		-D DESTINATION=${_DEST}
+		-D INVOKE_COPY_DIR_IF_DIFFERENT=TRUE
+		-D CMAKE_MODULE_PATH=${CMAKE_MODULE_PATH}
+		-P ${CMAKE_MODULE_PATH}/CopyDirIfDifferent.cmake
+		COMMENT "Copying ${_rel_source} ..."
+		DEPENDS ${_SOURCE})
+endmacro (COPY_DIR_IF_DIFFERENT)
 
 # Copy source directory recursively
 # Preserve file permissions and timestamps
