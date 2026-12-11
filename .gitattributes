@@ -1,0 +1,5 @@
+# Store the PostScript baseline images for tests and documentation in Git LFS.
+# They sit next to the scripts that produce them.
+test/**/*.ps filter=lfs diff=lfs merge=lfs -text
+doc/examples/ex*/*.ps filter=lfs diff=lfs merge=lfs -text
+doc/scripts/*.ps filter=lfs diff=lfs merge=lfs -text

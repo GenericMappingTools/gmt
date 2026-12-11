@@ -910,7 +910,7 @@ GMT_LOCAL void grdimage_grd_color_no_intensity_CM (struct GMT_CTRL *GMT, struct 
 				image[byte++] = i_rgb[k] = gmt_M_u255 (rgb[k]);
 			if (index != GRDIMAGE_NAN_INDEX) {	/* Deal with illumination */
 				index = (i_rgb[0]*256 + i_rgb[1])*256 + i_rgb[2];	/* The index into the cube for the selected NaN color */
-				rgb_used[index] = true;
+				if (rgb_used) rgb_used[index] = true;	/* NULL when returning an image (-A): no PostScript NaN-color scan needed */
 			}
 		}
 	}
@@ -986,7 +986,7 @@ GMT_LOCAL void grdimage_grd_color_with_intensity_CM (struct GMT_CTRL *GMT, struc
 				for (k = 0; k < 3; k++)
 					i_rgb[k] = image[byte++] = gmt_M_u255 (rgb[k]);
 				index = (i_rgb[0]*256 + i_rgb[1])*256 + i_rgb[2];	/* The index into the cube for the selected NaN color */
-				rgb_used[index] = true;
+				if (rgb_used) rgb_used[index] = true;	/* NULL when returning an image (-A): no PostScript NaN-color scan needed */
 			}
 		}
 	}
@@ -1097,7 +1097,7 @@ GMT_LOCAL void grdimage_img_byte_index (struct GMT_CTRL *GMT, struct GRDIMAGE_CT
 			else {
 				for (k = 0; k < 3; k++)
 					image[byte++] = (unsigned char)gmt_M_s255 (Conf->P->data[index-start].rgb_low[k]);
-				rgb_used[index] = true;
+				if (rgb_used) rgb_used[index] = true;	/* NULL when returning an image (-A): no PostScript NaN-color scan needed */
 			}
 		}
 	}

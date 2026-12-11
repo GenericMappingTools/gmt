@@ -153,3 +153,27 @@ macro (INSTALL_MODULE_SYMLINK)
 		endforeach (_gmtmodule)
 	endif (WIN32 AND GMT_INSTALL_MODULE_LINKS)
 endmacro (INSTALL_MODULE_SYMLINK)
+
+# GMT_FIND_BASELINES (_RESULT _PATHSPEC)
+# Return the PS baselines (tracked by Git LFS) relative to the current source
+# directory that match the ":(glob)" pathspec _PATHSPEC; outside a git checkout
+# (e.g., a release tarball) the pattern is globbed instead.
+function (GMT_FIND_BASELINES _RESULT _PATHSPEC)
+	set (_list)
+	if (GIT_FOUND)
+		execute_process (COMMAND ${GIT_EXECUTABLE} ls-files -- ${_PATHSPEC}
+			WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+			OUTPUT_VARIABLE _tracked
+			RESULT_VARIABLE _status
+			OUTPUT_STRIP_TRAILING_WHITESPACE
+			ERROR_QUIET)
+		if (_status EQUAL 0 AND _tracked)
+			string (REPLACE "\n" ";" _list "${_tracked}")
+		endif (_status EQUAL 0 AND _tracked)
+	endif (GIT_FOUND)
+	if (NOT _list)
+		string (REGEX REPLACE "^:\\(glob\\)" "" _pattern "${_PATHSPEC}")
+		file (GLOB _list RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} "${CMAKE_CURRENT_SOURCE_DIR}/${_pattern}")
+	endif (NOT _list)
+	set (${_RESULT} ${_list} PARENT_SCOPE)
+endfunction (GMT_FIND_BASELINES)
