@@ -607,7 +607,9 @@ EXTERN_MSC int GMT_pssolar (void *V_API, int mode, void *args) {
 					gmt_setpen (GMT, &Ctrl->W.pen);
 				if (Ctrl->G.active)
 					gmt_setfill (GMT, &Ctrl->G.fill, Ctrl->W.active);
+				gmt_map_clip_on (GMT, GMT->session.no_rgb, 3);	/* Clip so thick pen ends do not stick out of the map */
 				gmt_geo_polygons (GMT, S);
+				gmt_map_clip_off (GMT);
 			}
 			gmt_free_segment (GMT, &S);
 		}
