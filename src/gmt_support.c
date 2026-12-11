@@ -1613,9 +1613,11 @@ void gmt_explain_cpt_input (struct GMTAPI_CTRL *API, char option) {
 int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, struct GMT_PALETTE *Pout) {
 		bool got_key_file = (key && !gmt_access (GMT, key, R_OK));	/* Want categorical labels read from file */
 		unsigned int ns = 0;
+		struct GMT_PALETTE_HIDDEN *PH = gmt_get_C_hidden (Pout);
 		Pout->categorical = GMT_CPT_CATEGORICAL_VAL;
 		if (label || (key && !got_key_file)) {	/* Want auto-categorical labels appended to each CPT record */
 			char **Plabel = gmt_cat_cpt_strings (GMT, (label) ? label : key, Pout->n_colors, &ns);
+			PH->alloc_mode_text[GMT_CPT_INDEX_LBL] = GMT_ALLOC_INTERNALLY;
 			for (unsigned int k = 0; k < MIN (Pout->n_colors, ns); k++) {
 				if (Pout->data[k].label) gmt_M_str_free (Pout->data[k].label);
 				if (Plabel[k]) Pout->data[k].label = Plabel[k];	/* Now the job of the CPT to free these strings */
@@ -1628,13 +1630,17 @@ int gmt_prepare_categorical_cpt (struct GMT_CTRL *GMT, char *label, char *key, s
 				ns = gmt_read_list (GMT, key, &keys);
 				if (ns < Pout->n_colors) {
 					GMT_Report (GMT->parent, GMT_MSG_ERROR, "The categorical keys file %s had %d entries but CPT has %d categories\n", key, ns, Pout->n_colors);
+					gmt_free_list (GMT, keys, ns);
 					return (GMT_RUNTIME_ERROR);
 				}
-				else if (ns > Pout->n_colors)
+				else if (ns > Pout->n_colors) {
 					GMT_Report (GMT->parent, GMT_MSG_WARNING, "The categorical keys file %s had %d entries but only %d are needed - skipping the extra keys\n", key, ns, Pout->n_colors);
+					for (unsigned int k = Pout->n_colors; k < ns; k++) gmt_M_str_free (keys[k]);
+				}
 			}
 			else	/* Got comma-separated keys */
 				keys = gmt_cat_cpt_strings (GMT, key, Pout->n_colors, &ns);
+			PH->alloc_mode_text[GMT_CPT_INDEX_KEY] = PH->alloc_mode_text[GMT_CPT_INDEX_LBL] = GMT_ALLOC_INTERNALLY;
 			for (unsigned int k = 0; k < MIN (Pout->n_colors, ns); k++) {
 				if (Pout->data[k].key) gmt_M_str_free (Pout->data[k].key);
 				if (k < ns && keys[k]) {
@@ -2683,6 +2689,7 @@ GMT_LOCAL uint64_t gmtsupport_trace_contour (struct GMT_CTRL *GMT, struct GMT_GR
 		if (n_exits == 0) {	/* We have hit a field of NaNs, finish contour */
 			more = false;
 			*nan_flag = n_nan;
+			if (n_nan == 0 && GMT->current.map.z_periodic) *nan_flag = 1;	/* Dead end at a phase singularity, so also trace the other way */
 			continue;
 		}
 		else if (n_exits == 3) {	/* Saddle point: Turn to the correct side */
@@ -2713,6 +2720,10 @@ GMT_LOCAL uint64_t gmtsupport_trace_contour (struct GMT_CTRL *GMT, struct GMT_GR
 		ij0 = gmt_M_ij0 (G->header, row + d_row[side], col + d_col[side]);	/* Non-padded index used for edge array */
 		edge_word = (unsigned int)(ij0 / 32 + d_side[side] * offset);
 		edge_bit  = (unsigned int)(ij0 % 32);
+		if (!test && (edge[edge_word] & bit[edge_bit])) {	/* Ran into an already traced contour */
+			more = false;
+			continue;
+		}
 		edge[edge_word] |= bit[edge_bit];
 
 		if ((side == 0 && row == G->header->n_rows - 1) || (side == 2 && row == 1)) {	/* Going out of grid at N or S */
@@ -7002,7 +7013,9 @@ const char * GMT_strerror (int err) {
 	/* Returns the error string for a given error code "err"
 	 * Passes "err" on to nc_strerror if the error code is not one we defined */
 	if (err < 0) return nc_strerror (err);	/* Negative error codes come from netCDF */
-	return (gmt_error_string[err]);		/* Other errors are internal GMT errors */
+	if (err <= GMT_MAP_BAD_MEASURE_UNIT) return (gmt_error_string[err]);	/* Internal GMT errors */
+	if (err <= GMT_WRITTEN_ONCE) return (gmt_api_error_string[err]);	/* Beyond that table, e.g. GMT_PROJECTION_ERROR from gmt_proj_setup */
+	return ("Unknown GMT error");
 }
 
 /*! . */
@@ -9715,7 +9728,13 @@ int gmtlib_write_cpt (struct GMT_CTRL *GMT, void *dest, unsigned int dest_type, 
 		gmt_ascii_format_col (GMT, hi, P->data[i].z_high, GMT_OUT, GMT_Z);
 
 		if (P->categorical) {
-			if (P->categorical & GMT_CPT_CATEGORICAL_KEY) strncpy (lo, P->data[i].key, GMT_LEN64-1);
+			if (P->categorical & GMT_CPT_CATEGORICAL_KEY) {
+				char *key = P->data[i].key;
+				if (key[0] && key[1] == '\0' && strchr ("BFN", key[0]))	/* Escape key so it is not read as a B, F, or N record */
+					snprintf (lo, GMT_LEN64, "\\%s", key);
+				else
+					strncpy (lo, key, GMT_LEN64-1);
+			}
 			if (P->model & GMT_GRAY)
 				fprintf (fp, format, lo, gmt_putgray (GMT, P->data[i].hsv_low), '\t');
 			if (P->model & GMT_HSV)
@@ -18757,6 +18776,22 @@ bool gmtlib_var_inc (double *x, uint64_t n) {
 	return (!fixed);
 }
 
+GMT_LOCAL void gmtsupport_set_array_range (struct GMT_ARRAY *T) {
+	/* Given an array already read from a list or file, set var_inc, min, max, inc and set accordingly */
+	T->var_inc = gmtlib_var_inc (T->array, T->n);
+	T->min = T->array[0];	T->max = T->array[T->n-1];
+	if (T->n > 1) {	/* Got at least min/max */
+		if (!T->var_inc) {	/* Just did an alternate way to set an equidistant array */
+			T->inc = T->array[1] - T->array[0];
+			T->set = 3;
+		}
+		else
+			T->set = 2;
+	}
+	else	/* Got a single point only */
+		T->set = 1;
+}
+
 unsigned int gmt_create_array (struct GMT_CTRL *GMT, char option, struct GMT_ARRAY *T, double *min, double *max) {
 	/* If min and max are not NULL then will override what T->min,max says */	char unit = GMT->current.setting.time_system.unit;
 	double scale = GMT->current.setting.time_system.scale, inc = T->inc, t0, t1;
@@ -18787,6 +18822,11 @@ unsigned int gmt_create_array (struct GMT_CTRL *GMT, char option, struct GMT_ARR
 		GMT->current.io.trailing_text[GMT_IN] = save_trailing;
 		GMT->current.io.max_cols_to_read = save_max_cols_to_read;
 		gmt_reenable_bghio_opts (GMT);	/* Recover settings provided by user (if -b -g -h -i were used at all) */
+		if (D->n_records == 0) {
+			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option %c: File %s has no records\n", option, T->file);
+			GMT_Destroy_Data (GMT->parent, &D);
+			return GMT_PARSE_ERROR;
+		}
 		if (D->n_segments > 1) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option %c: File %s has more than one segment\n", option, T->file);
 			GMT_Destroy_Data (GMT->parent, &D);
@@ -18802,25 +18842,14 @@ unsigned int gmt_create_array (struct GMT_CTRL *GMT, char option, struct GMT_ARR
 		GMT_Destroy_Data (GMT->parent, &D);
 		if (T->unique)	/* Must sort and eliminate duplicates */
 			T->array = gmtsupport_unique_array (GMT, T->array, &(T->n));
-		T->var_inc = gmtlib_var_inc (T->array, T->n);
+		gmtsupport_set_array_range (T);
 		return GMT_NOERROR;
 	}
 
 	if (T->list) {	/* Got a list, parse and make array */
 		if ((T->array = gmt_list_to_array (GMT, T->list, gmt_M_type (GMT, GMT_IN, T->col), T->unique, &(T->n))) == NULL)
 			return GMT_PARSE_ERROR;
-		T->var_inc = gmtlib_var_inc (T->array, T->n);
-		T->min = T->array[0];	T->max = T->array[T->n-1];
-		if (T->n > 1) {	/* Got at least min/max */
-			if (!T->var_inc) {	/* Just did an alternate way to set an equidistant array */
-				T->inc = T->array[1] - T->array[0];
-				T->set = 3;
-			}
-			else
-				T->set = 2;
-		}
-		else	/* Got a single point only */
-			T->set = 1;
+		gmtsupport_set_array_range (T);
 		return GMT_NOERROR;
 	}
 

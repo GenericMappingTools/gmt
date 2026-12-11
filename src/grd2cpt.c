@@ -143,6 +143,7 @@ static void Free_Ctrl (struct GMT_CTRL *GMT, struct GRD2CPT_CTRL *C) {	/* Deallo
 	gmt_M_str_free (C->C.file);
 	gmt_M_str_free (C->E.file);
 	gmt_M_str_free (C->F.label);
+	gmt_M_str_free (C->F.key);
 	gmt_M_str_free (C->T.file);
 	gmt_M_free (GMT, C);
 }
@@ -718,17 +719,19 @@ EXTERN_MSC int GMT_grd2cpt (void *V_API, int mode, void *args) {
 		if (Ctrl->N.active) cpt_flags |= GMT_CPT_NO_BNF;	/* bit 0 controls if BFN will be written out */
 		if (Ctrl->D.mode == 1) cpt_flags |= GMT_CPT_EXTEND_BNF;	/* bit 1 controls if BF will be set to equal bottom/top rgb value */
 		if (Ctrl->F.active) Pout->model = Ctrl->F.model;
-		if (Ctrl->F.cat) Pout->categorical = GMT_CPT_CATEGORICAL_VAL;
-		if (write && GMT_Write_Data (API, GMT_IS_PALETTE, GMT_IS_FILE, GMT_IS_NONE, cpt_flags, NULL, Ctrl->Out.file, Pout) != GMT_NOERROR) {
-			Return (API->error);
+		if (Ctrl->F.cat)
+			error = gmt_prepare_categorical_cpt (GMT, Ctrl->F.label, Ctrl->F.key, Pout);
+		if (error == GMT_NOERROR) {
+			if (write)
+				error = GMT_Write_Data (API, GMT_IS_PALETTE, GMT_IS_FILE, GMT_IS_NONE, cpt_flags, NULL, Ctrl->Out.file, Pout);
+			else
+				gmt_save_current_cpt (GMT, Pout, cpt_flags);	/* Save for use by session, if modern */
 		}
-		if (!write)
-			gmt_save_current_cpt (GMT, Pout, cpt_flags);	/* Save for use by session, if modern */
 		grd2cpt_free_the_grids (API, G, grdfile, ngrd);
 		gmt_M_free (GMT, G);
 		gmt_M_free (GMT, grdfile);
 
-		Return (GMT_NOERROR);
+		Return (error);
 	}
 
 	ngood = nxyg - nfound;	/* This is the number of non-NaN points for the cdf function  */

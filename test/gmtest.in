@@ -17,14 +17,6 @@ local_script=$(basename "${script_name}")
 script="@GMT_SOURCE_DIR@/${script_name}"
 src="@GMT_SOURCE_DIR@/${script_dir}"
 
-if [[ $src == *"doc/examples"* ]]; then
-  baseline="@GMT_SOURCE_DIR@/doc/examples/images"
-elif [[ $src == *"doc/scripts"* ]]; then
-  baseline="@GMT_SOURCE_DIR@/doc/scripts/images"
-else
-  baseline="@GMT_SOURCE_DIR@/test/baseline/${script_dir#test}"
-fi
-
 # Skip tests with label GMT_DISABLE_TEST
 skip_this_test=$(grep GMT_DISABLE_TEST "$script" -c)
 if [ $skip_this_test -gt 0 ]; then	# Do not run this script, probably PS is too alrge
@@ -167,8 +159,13 @@ for ps in *.ps ; do
       now=$(date "+%F %T")
       echo "$now ${script_dir}/${ps}: RMS Error = N/A Limit = $GRAPHICSMAGICK_RMS Failure = known" >> "@CMAKE_CURRENT_BINARY_DIR@/fail_count.txt"
   else
+    # Baselines are tracked by Git LFS next to the script
+    ref="$src/${psref:-$ps}"
+    if head -c 40 "$ref" 2> /dev/null | grep -q "^version https://git-lfs"; then
+      echo "warning: ${ref} is a Git LFS pointer, run 'git lfs pull' to download the baseline." >&2
+    fi
     # syntax: gm compare [ options ... ] reference-image [ options ... ] compare-image [ options ... ]
-    rms=$("${GRAPHICSMAGICK}" compare -density 200 -maximum-error $GRAPHICSMAGICK_RMS -highlight-color magenta -highlight-style assign -metric rmse -file "${ps%.ps}_diff.png" "$ps" "$baseline/${psref:-$ps}") || pscmpfailed="yes"
+    rms=$("${GRAPHICSMAGICK}" compare -density 200 -maximum-error $GRAPHICSMAGICK_RMS -highlight-color magenta -highlight-style assign -metric rmse -file "${ps%.ps}_diff.png" "$ps" "$ref") || pscmpfailed="yes"
     rms=$(perl -ne 'print $1 if /Total: ([0-9.]+)/' <<< "$rms")
     if [ -z "$rms" ]; then
       rms="NA"
