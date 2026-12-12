@@ -967,7 +967,7 @@ GMT_LOCAL char * gmtlib_prepend_server_name (struct GMT_CTRL *GMT, bool cache) {
 }
 
 GMT_LOCAL void gmtremote_init_paths (struct GMTAPI_CTRL *API) {
-	/* If GMT_DATA_SERVER is static|test|candidate then we need to update internal paths */
+	/* Use separate directories when the active server is static, test, or candidate. */
 	char *srv_dir = NULL, path[PATH_MAX] = {""};
 	struct GMT_CTRL *GMT = API->GMT;	/* Short hand */
 
@@ -975,7 +975,7 @@ GMT_LOCAL void gmtremote_init_paths (struct GMTAPI_CTRL *API) {
 	GMT_Report (API, GMT_MSG_DEBUG, "GMT_DATA_SERVER is %s\n", (GMT->session.DATASERVER == NULL) ? "NOT set" : GMT->session.DATASERVER);
 	if (GMT->session.DATASERVER == NULL) return;
 	if ((srv_dir = gmtlib_prepend_server_name (GMT, false)) == NULL) return;
-	if (!strcmp (srv_dir, "server") || !strcmp ("oceania", GMT_DATA_SERVER)) return;
+	if (!strcmp (srv_dir, "server")) return;
 
 	/* One of the ghost-servers */
 	gmt_M_str_free (GMT->session.USERDIR);
