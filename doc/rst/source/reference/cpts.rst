@@ -36,6 +36,11 @@ Color maps can be selected in various of the GMT tools using **-C**\ [*section*/
 *section* is one of the color map sections mentioned above. If *section* is omitted, the first matching *cpt* in those sections is used. Thus **-Cglobe** and
 **-Cgmt/globe** are equivalent.
 
+Choose a color map that matches the data. Sequential maps show a progression from low to high,
+diverging maps emphasize deviations from a meaningful midpoint, and cyclic maps suit periodic data
+such as direction. Consider perceptual uniformity and accessibility for readers with color vision
+deficiencies.
+
 .. _CPT_files_a:
 
 .. figure:: /_images/GMT_App_M_1a.*
@@ -102,3 +107,12 @@ annotation code to **B**.
 .. figure:: /_images/GMT_App_M_2.*
    :width: 600 px
    :align: center
+
+Further Reading
+---------------
+
+* Crameri et al. (2020), `The misuse of colour in science communication
+  <https://doi.org/10.1038/s41467-020-19160-7>`_.
+* Peter Kovesi (2015), `Good Colour Maps: How to Design Them
+  <https://arxiv.org/abs/1509.03700>`_.
+* `ColorCET <https://colorcet.com/>`_, a collection of perceptually uniform color maps.
