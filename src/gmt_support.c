@@ -8396,7 +8396,7 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 	char T0[GMT_LEN64] = {""}, T1[GMT_LEN64] = {""}, T2[GMT_LEN64] = {""}, T3[GMT_LEN64] = {""}, T4[GMT_LEN64] = {""};
 	char T5[GMT_LEN64] = {""}, T6[GMT_LEN64] = {""}, T7[GMT_LEN64] = {""}, T8[GMT_LEN64] = {""}, T9[GMT_LEN64] = {""};
 	char line[GMT_BUFSIZ] = {""}, clo[GMT_LEN64] = {""}, chi[GMT_LEN64] = {""}, c, cpt_file[PATH_MAX] = {""};
-	char *name = NULL, *h = NULL;
+	char *name = NULL, *h = NULL, *label = NULL;
 	FILE *fp = NULL;
 	struct GMT_PALETTE *X = NULL;
 	struct GMT_PALETTE_HIDDEN *XH = NULL;
@@ -8509,9 +8509,12 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 			continue;	/* Don't want this instruction to be also kept as a comment */
 		}
 		else if ((h = strstr (line, "RANGE ="))) {	/* CPT has a default range */
+			int rpos = 0;
 			k = 7;	while (h[k] == ' ' || h[k] == '\t') k++;	/* Skip any leading spaces or tabs */
-			if (sscanf (&h[k], "%[^/]/%s", T1, T2) != 2) {
+			if (sscanf (&h[k], "%63[^/]/%63s%n", T1, T2, &rpos) != 2 || (h[k+rpos] && !isspace ((unsigned char)h[k+rpos]))) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Could not parse RANGE [%s] in %s\n", &h[7], cpt_file);
+				X->n_colors = n;	/* So that already read slices are released */
+				GMT->current.setting.color_model = color_model;
 				if (close_file) fclose (fp);
 				if (Z) gmt_M_free (GMT, Z);
 				gmtlib_free_palette (GMT, &X);
@@ -8562,9 +8565,13 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 		}
 
 		if (id <= GMT_NAN) {	/* Foreground, background, or nan color */
+			int bpos[4] = {0};
 			if (X->mode & GMT_CPT_NO_BNF) continue; /* Suppress parsing B, F, N lines when bit 0 of X->mode is set */
 			X->bfn[id].skip = false;
-			if ((nread = sscanf (&line[2], "%s %s %s %s", T1, T2, T3, T4)) < 1) error = true;
+			if ((nread = sscanf (&line[2], "%63s%n %63s%n %63s%n %63s%n", T1, &bpos[0], T2, &bpos[1], T3, &bpos[2], T4, &bpos[3])) < 1) error = true;
+			for (i = 0; i < nread && i < 4; i++)
+				if (line[2+bpos[i]] && !isspace ((unsigned char)line[2+bpos[i]])) error = true;
+			if (error) continue;
 			if (T1[0] == '-')	/* Skip this slice */
 				X->bfn[id].skip = true;
 			else if (gmtsupport_is_pattern (GMT, T1)) {	/* Gave a pattern */
@@ -8625,16 +8632,16 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 
 		/* First determine if a label is given */
 
+		label = NULL;
 		if ((k = strcspn(line, ";")) && line[k] != '\0') {
-			char string[GMT_LEN64] = {""};
-			/* OK, find the label and chop it off */
-			strcpy (string, &line[k+1]);
-			gmt_chop (string);	/* Strip off trailing return */
-			X->data[n].label = strdup (string);
+			/* OK, find the label and chop it off.  The label is free text and is not
+			 * limited by GMT_LEN64, so keep a pointer into the line instead of copying
+			 * it into a fixed-size buffer. */
+			label = &line[k+1];
+			gmt_chop (label);	/* Strip off trailing return */
 			k--;	/* Position before ; */
 			while (k && (line[k] == '\t' || line[k] == ' ')) k--;
 			line[k+1] = '\0';	/* Chop label and trailing white space off from line */
-			XH->alloc_mode_text[GMT_CPT_INDEX_LBL] = GMT_ALLOC_INTERNALLY;
 		}
 
 		/* Determine if psscale need to label these steps by looking for the optional single L|U|B character at the end */
@@ -8652,7 +8659,13 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 			if (X->data[n].annot) line[strlen(line)-1] = '\0';	/* Chop off this information so it does not affect our column count below */
 		}
 
-		nread = sscanf (line, "%s %s %s %s %s %s %s %s %s %s", T0, T1, T2, T3, T4, T5, T6, T7, T8, T9);	/* Hope to read 4, 8, or 10 fields */
+		{
+			int pos[10] = {0};
+			nread = sscanf (line, "%63s%n %63s%n %63s%n %63s%n %63s%n %63s%n %63s%n %63s%n %63s%n %63s%n", T0, &pos[0], T1, &pos[1], T2, &pos[2], T3, &pos[3], T4, &pos[4], T5, &pos[5], T6, &pos[6], T7, &pos[7], T8, &pos[8], T9, &pos[9]);	/* Hope to read 4, 8, or 10 fields */
+			for (i = 0; i < nread && i < 10; i++)
+				if (line[pos[i]] && !isspace ((unsigned char)line[pos[i]])) error = true;
+		}
+		if (error) continue;
 
 		if (nread <= 0) continue;	/* Probably a line with spaces - skip */
 		if (X->model & GMT_CMYK && nread != 10) error = true;	/* CMYK should results in 10 fields */
@@ -8787,7 +8800,18 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 			}
 		}
 
+		if (label && !error) {	/* The record was accepted, so keep its label */
+			X->data[n].label = strdup (label);
+			if (X->data[n].label)
+				XH->alloc_mode_text[GMT_CPT_INDEX_LBL] = GMT_ALLOC_INTERNALLY;
+			else {
+				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Unable to duplicate label in color palette table %s\n", cpt_file);
+				error = true;	/* Treat a failed allocation as a read error */
+			}
+		}
+
 		n++;
+		if (error) break;	/* Do not grow the array for a rejected record */
 		if (n == n_alloc) {
 			size_t old_n_alloc = n_alloc;
 			n_alloc <<= 1;
@@ -8798,21 +8822,18 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 
 	if (close_file) fclose (fp);
 
-	if (X->mode & GMT_CPT_EXTEND_BNF) {	/* Use low and high colors as back and foreground */
-		gmt_M_rgb_copy (X->bfn[GMT_BGD].rgb, X->data[0].rgb_low);
-		gmt_M_rgb_copy (X->bfn[GMT_FGD].rgb, X->data[n-1].rgb_high);
-		gmt_M_rgb_copy (X->bfn[GMT_BGD].hsv, X->data[0].hsv_low);
-		gmt_M_rgb_copy (X->bfn[GMT_FGD].hsv, X->data[n-1].hsv_high);
-	}
-
 	if (X->categorical && n_cat_records != n) {
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Cannot decode %s as categorical CPT\n", cpt_file);
+		X->n_colors = n;	/* So that already read slices are released */
+		GMT->current.setting.color_model = color_model;
 		if (Z) gmt_M_free (GMT, Z);
 		gmtlib_free_palette (GMT, &X);
 		return (NULL);
 	}
 	if (error) {
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Failed to decode %s\n", cpt_file);
+		X->n_colors = n;	/* So that already read slices are released */
+		GMT->current.setting.color_model = color_model;
 		if (Z) gmt_M_free (GMT, Z);
 		gmtlib_free_palette (GMT, &X);
 		return (NULL);
@@ -8822,6 +8843,13 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 		if (Z) gmt_M_free (GMT, Z);
 		gmtlib_free_palette (GMT, &X);
 		return (NULL);
+	}
+
+	if (X->mode & GMT_CPT_EXTEND_BNF) {	/* Use low and high colors as back and foreground */
+		gmt_M_rgb_copy (X->bfn[GMT_BGD].rgb, X->data[0].rgb_low);
+		gmt_M_rgb_copy (X->bfn[GMT_FGD].rgb, X->data[n-1].rgb_high);
+		gmt_M_rgb_copy (X->bfn[GMT_BGD].hsv, X->data[0].hsv_low);
+		gmt_M_rgb_copy (X->bfn[GMT_FGD].hsv, X->data[n-1].hsv_high);
 	}
 
 	if (n < n_alloc) X->data = gmt_M_memory (GMT, X->data, n, struct GMT_LUT);
