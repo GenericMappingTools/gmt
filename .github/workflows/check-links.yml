@@ -3,7 +3,7 @@
 # This workflow runs the lychee tool to check all links in plaintext files. It will
 # create an issue if broken links are found.
 #
-# It is scheduled to run weekly at 12 noon every Sunday.
+# It is scheduled to run monthly at 12 noon on the first day of the month.
 #
 name: Check Links
 
@@ -11,9 +11,9 @@ on:
   # Uncomment the 'pull_request' line below to trigger the workflow in PR
   # pull_request:
   workflow_dispatch:
-  # Schedule runs on 12 noon every Sunday
+  # Schedule runs on 12 noon on the first day of every month
   schedule:
-    - cron: '0 12 * * 0'
+    - cron: '0 12 1 * *'
 
 permissions:
   issues: write
@@ -21,16 +21,16 @@ permissions:
 jobs:
   check_links:
     name: Check Links
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     if: github.repository == 'GenericMappingTools/gmt'
 
     steps:
     - name: Checkout the repository
-      uses: actions/checkout@v6.0.2
+      uses: actions/checkout@v7.0.1
 
     - name: Link Checker
       id: lychee
-      uses: lycheeverse/lychee-action@v2.8.0
+      uses: lycheeverse/lychee-action@v2.9.0
       with:
         fail: false  # Don't fail action on broken links
         output: /tmp/lychee-out.md
@@ -57,6 +57,21 @@ jobs:
           **/*.rst
           **/*.rst_
           **/*.md
+
+    - name: Remove duplicate links from the report
+      if: steps.lychee.outputs.exit_code != 0
+      run: |
+        # The same link is often referenced from many files, so lychee lists it
+        # once per file. Keep the "Summary" table, then list each broken/timed-out
+        # link only once, stripping the "(at file:line)" part so duplicates collapse.
+        {
+          awk '/^## /{exit} {print}' /tmp/lychee-out.md
+          echo
+          echo "## Broken/timed-out links"
+          echo
+          grep '^\* \[' /tmp/lychee-out.md | sed -E 's/ \(at [^)]*\)//' | sort -u
+        } > /tmp/lychee-dedup.md
+        mv /tmp/lychee-dedup.md /tmp/lychee-out.md
 
     - name: Get current date
       id: date

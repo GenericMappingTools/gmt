@@ -425,7 +425,7 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 
 	/* Dimension ids, variable ids, etc.. */
 	int i, ncid, z_id = GMT_NOTSET, ids[5] = {-1,-1,-1,-1,-1}, gm_id = GMT_NOTSET, dims[5], nvars, ndims = 0;
-	size_t lens[5], item[2];
+	size_t lens[5];
 
 	/* If not yet determined, attempt to get the layer IDs from the variable name */
 	int n_t_index_by_value = 0;
@@ -893,6 +893,8 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 			HH->row_order = k_nc_start_south;
 
 		/* Determine grid step */
+		/* Next line also fixes issue #9261. Apparently accessing has_range makes dummy survive to an MSVC compiler bug. */
+		has_range && GMT_Report(GMT->parent, GMT_MSG_DEBUG, "y-coordinate range: %g %g\n", dummy[0], dummy[1]);
 		header->inc[GMT_Y] = gmt_M_get_inc (GMT, dummy[0], dummy[1], header->n_rows, registration);
 		if (gmt_M_is_dnan(header->inc[GMT_Y]) || gmt_M_is_zero (header->inc[GMT_Y])) header->inc[GMT_Y] = 1.0;
 		if (header->n_rows == 1) registration = GMT_GRID_PIXEL_REG;	/* The only way to have a grid like that */
@@ -976,19 +978,19 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 			HH->z_deflate_level = deflate ? deflate_level : 0; /* if deflate filter is in use */
 		}
 
-		/* Determine t_index from t_value */
-		item[0] = 0;
+		/* Determine t_index from t_value: pick the layer whose coordinate is closest to the requested value.
+		 * We search the actual coordinates since the levels need not be equidistant. */
 		for (i = 0; i < n_t_index_by_value; i++) {
-			item[1] = lens[i]-1;
-			if (nc_get_att_double (ncid, ids[i], "actual_range", dummy)) {
-				gmt_M_err_trap (nc_get_var1_double (ncid, ids[i], &item[0], &dummy[0]));
-				gmt_M_err_trap (nc_get_var1_double (ncid, ids[i], &item[1], &dummy[1]));
+			size_t k;
+			double *coord = gmt_M_memory (GMT, NULL, lens[i], double);
+			if ((err = nc_get_var_double (ncid, ids[i], coord)) != NC_NOERR) {
+				gmt_M_free (GMT, coord);
+				return (err);
 			}
-			if (item[1] != 0 && dummy[0] != dummy[1]) { /* avoid dvision by 0 */
-				double index = (t_value[i] - dummy[0]) / (dummy[1] - dummy[0]) * item[1];
-				if (index > 0)
-					HH->t_index[i] = (size_t)index;
-			}
+			HH->t_index[i] = 0;
+			for (k = 1; k < lens[i]; k++)
+				if (fabs (coord[k] - t_value[i]) < fabs (coord[HH->t_index[i]] - t_value[i])) HH->t_index[i] = k;
+			gmt_M_free (GMT, coord);
 		}
 
 #ifdef NC4_DEBUG
@@ -1461,6 +1463,7 @@ GMT_LOCAL int gmtnc_grd_prep_io (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *h
 	else {
 		/* Must deal with a subregion */
 		double x;
+		int err;
 		x = fabs (header->wesn[YLO] - wesn[YLO]);	/* if |x| < GMT_CONV4_LIMIT * header->inc[GMT_Y] we set wesn to the grid limit */
 		if (x > 0.0 && x < GMT_CONV4_LIMIT * header->inc[GMT_Y]) wesn[YLO] = header->wesn[YLO];	/* Avoid snafu */
 		x = fabs (header->wesn[YHI] - wesn[YHI]);	/* if |x| < GMT_CONV4_LIMIT * header->inc[GMT_Y] we set wesn to the grid limit */
@@ -1469,7 +1472,7 @@ GMT_LOCAL int gmtnc_grd_prep_io (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *h
 			return (GMT_GRDIO_DOMAIN_VIOLATION);	/* Calling program goofed... */
 
 		/* Make sure w,e,s,n are proper multiples of x_inc,y_inc away from x_min,y_min */
-		gmt_M_err_pass (GMT, gmt_adjust_loose_wesn (GMT, wesn, header), HH->name);
+		if ((err = gmt_adjust_loose_wesn (GMT, wesn, header)) != GMT_NOERROR) return (err);	/* Bad increment or range in the header */
 
 		/* Global grids: ensure that wesn >= header->wesn (w+e only) */
 		if ( is_global ) {	/* Deal with wrapping issues */
@@ -1676,8 +1679,8 @@ int gmt_nc_read_grd (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *header, gmt_g
 	else if (GMT->session.grdformat[header->type][0] != 'n')
 		return (NC_ENOTNC);
 
-	if ((error = gmt_M_err_fail (GMT, gmtnc_grd_prep_io (GMT, header, wesn, &width, &height, &n_shift, origin, dim, origin2, dim2), HH->name)))
-		return (error);
+	if ((error = gmtnc_grd_prep_io (GMT, header, wesn, &width, &height, &n_shift, origin, dim, origin2, dim2)) != GMT_NOERROR)
+		return (error);	/* Caller reports it */
 
 	/* Set stride and offset if complex */
 	(void)gmtlib_init_complex (header, complex_mode, &imag_offset);	/* Set offset for imaginary complex component */
@@ -2142,8 +2145,7 @@ int gmt_nc_write_cube (struct GMT_CTRL *GMT, struct GMT_CUBE *C, double wesn[], 
 		bool do_round = true; /* if we need to round to integral */
 		unsigned int width, height;
 		unsigned int dim[3], origin[2]; /* dimension and origin {y,x} of subset to write to netcdf */
-		size_t n, nm;
-		size_t width_t, height_t;
+		uint64_t n;
 		double level_min, level_max;      /* minmax of level variable */
 		gmt_grdfloat *pgrid = NULL;
 		struct GMT_GRID_HEADER *header = C->header;
@@ -2180,23 +2182,21 @@ int gmt_nc_write_cube (struct GMT_CTRL *GMT, struct GMT_CUBE *C, double wesn[], 
 
 		/* Get stats */
 		adj_nan_value = !isnan (header->nan_value);
-		width_t  = (size_t)width;
-		height_t = (size_t)height;
-		nm = width_t * height_t;
 		for (k = k0; k <= k1; k++) {	/* For all selected output levels */
+			unsigned int row, col;
 			pgrid = &C->data[here];
-			/* Update stats and set NaN-values */
-			n = 0;
-			while (n < nm) {
-				if (adj_nan_value && isnan (pgrid[n]))
-					pgrid[n] = header->nan_value;
-				else if (!isnan (pgrid[n])) {
-					if (do_round)
-						pgrid[n] = rintf (pgrid[n]); /* round to int */
-					level_min = MIN (level_min, pgrid[n]);
-					level_max = MAX (level_max, pgrid[n]);
+			/* Update stats and set NaN-values, visiting only the nodes inside the pad */
+			for (row = 0; row < height; row++) {
+				for (col = 0, n = gmt_M_ijp (header, row, 0); col < width; col++, n++) {
+					if (adj_nan_value && isnan (pgrid[n]))
+						pgrid[n] = header->nan_value;
+					else if (!isnan (pgrid[n])) {
+						if (do_round)
+							pgrid[n] = rintf (pgrid[n]); /* round to int */
+						level_min = MIN (level_min, pgrid[n]);
+						level_max = MAX (level_max, pgrid[n]);
+					}
 				}
-				n++;
 			}
 			here += C->header->size;
 		}

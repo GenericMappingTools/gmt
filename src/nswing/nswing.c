@@ -113,6 +113,43 @@ union {uint64_t i; double d;} loc_nan = {0x7ff8000000000000};
 
 static double EPS4 = EPS4_;		/* Kinda trick to be able to change EPS4 via a command line option */
 
+/* ------------------------------------------------------------------------------------------ *
+ * Progress reporting to an external caller (iGMT, GMT.jl, ...) that drives us in-process.
+ * Neither stdout nor a file is involved: the caller either registers a callback that we invoke
+ * on every waitbar tick (push), or polls nswing_get_progress() from another thread (pull).
+ * Both are updated from the serial part of the main loop only, never from inside an OpenMP
+ * region, so the callback runs on the same thread that entered GMT_nswing.
+ * ------------------------------------------------------------------------------------------ */
+typedef void (*nswing_progress_fn)(int percent, int cycle, int n_cycles, double model_time, void *data);
+
+/* A caller that drives us OUT-OF-PROCESS (iGMT runs a detached `gmt nswing`, so its window never
+ * blocks) cannot see the statics or the callback above.  For those, -W<file> is rewritten in place
+ * once per tick.  Losing progress must never fail a run, so a file that cannot be opened is only a
+ * warning. */
+
+
+static nswing_progress_fn nswing_progress_cb = NULL;
+static void  *nswing_progress_data = NULL;
+static int    nswing_prog_percent = 0, nswing_prog_cycle = 0, nswing_prog_n_cycles = 0;
+static double nswing_prog_time = 0.0;
+
+EXTERN_MSC void nswing_set_progress_callback(nswing_progress_fn fn, void *data) {
+	nswing_progress_cb = fn;	nswing_progress_data = data;
+}
+
+EXTERN_MSC void nswing_get_progress(int *percent, int *cycle, int *n_cycles, double *model_time) {
+	if (percent)    *percent    = nswing_prog_percent;
+	if (cycle)      *cycle      = nswing_prog_cycle;
+	if (n_cycles)   *n_cycles   = nswing_prog_n_cycles;
+	if (model_time) *model_time = nswing_prog_time;
+}
+
+GMT_LOCAL void nswing_report_progress(int percent, int cycle, int n_cycles, double model_time) {
+	nswing_prog_percent = percent;		nswing_prog_cycle = cycle;
+	nswing_prog_n_cycles = n_cycles;	nswing_prog_time = model_time;
+	if (nswing_progress_cb) nswing_progress_cb(percent, cycle, n_cycles, model_time, nswing_progress_data);
+}
+
 #define MAXRUNUP -50 	/* Do not waste time computing flood above this altitude */
 #define V_LIMIT   20	/* Upper limit of maximum velocity */
 
@@ -235,7 +272,7 @@ void tm (double lon, double lat, double *x, double *y, double central_meridian, 
 double uscal(double x1, double x2, double x3, double c, double cc, double dp);
 double udcal(double x1, double x2, double x3, double c, double cc, double dp);
 unsigned int gmt_bcr_prep (struct GMT_GRID_HEADER hdr, double xx, double yy, double wx[], double wy[]);
-double GMT_get_bcr_z(double *grd, double *bat, struct GMT_GRID_HEADER hdr, double xx, double yy);
+double GMT_get_bcr_z(double *grd, struct GMT_GRID_HEADER hdr, double xx, double yy);
 void update_max(struct nestContainer *nest);
 void update_max_velocity(struct nestContainer *nest);
 
@@ -405,6 +442,9 @@ GMT_LOCAL int usage(struct GMTAPI_CTRL *API, int level) {
 	GMT_Usage(API, -2, "Manning friction coefficients. If only one is provided, use it for all nesting levels; "
 		"otherwise specify one per level, comma separated. Append +<depth> to apply Manning only at depths "
 		"shallower than <depth> (positive up).");
+	GMT_Usage(API, 1, "\n-W<file> Report the run progress to another process.");
+	GMT_Usage(API, -2, "The file is rewritten in place once per tick; its payload is: "
+	                   "percent, cycle, n_cycles, model time.");
 	GMT_Usage(API, 1, "\n-x<n>");
 	GMT_Usage(API, -2, "Number of cores to use in a parallel run [Default is the max in the machine].");
 	GMT_Option(API, "V,f,.");
@@ -424,17 +464,17 @@ struct NSWING_CTRL {
 	bool    verbose, out_velocity, out_velocity_x, out_velocity_y, out_velocity_r, out_maregs_velocity;
 	bool    cumpt, do_2Dgrids, do_maxs, mareg_xy;
 	bool    append_z;
-	char   *bathy, *fonte, *fname_sww, *basename_most, *bnc_file;
+	char   *bathy, *fonte, *fname_sww, *basename_most, *bnc_file, *prog_file;
 	char   *nesteds[10];
-	char    hcum[256];
-	char    maregs[256];
-	char    stem[256];
-	char    fname_momentM[256];
-	char    fname_momentN[256];
-	char    fname_mask_lbeach[256];
-	char    fname_mask_sbeach[256];
-	char    tracers_infile[256];
-	char    tracers_outfile[256];
+	char    hcum[GMT_LEN512];
+	char    maregs[GMT_LEN512];
+	char    stem[GMT_LEN512];
+	char    fname_momentM[GMT_LEN512];
+	char    fname_momentN[GMT_LEN512];
+	char    fname_mask_lbeach[GMT_LEN512];
+	char    fname_mask_sbeach[GMT_LEN512];
+	char    tracers_infile[GMT_LEN512];
+	char    tracers_outfile[GMT_LEN512];
 	double  add_const, time_h, dxKb, dyKb, z_offset, kaba_xmin;
 	double  kaba_xmax, kaba_ymin, kaba_ymax, time_jump, dt, f_dip;
 	double  f_azim, f_rake, f_slip, f_length, f_width, f_topDepth;
@@ -477,20 +517,21 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 	bool    out_maregs_velocity = false;
 	bool    E_append = false, S_append = false;
 	char   *bathy = NULL;
-	char    hcum[256] = "";
-	char    maregs[256] = "";
+	char    hcum[GMT_LEN512] = "";
+	char    maregs[GMT_LEN512] = "";
 	char   *fname_sww = NULL;
 	char   *basename_most = NULL;
 	char   *fname3D = NULL;
 	char   *fonte = NULL;
 	char   *bnc_file = NULL;
-	char    fname_mask_lbeach[256] = "";
-	char    fname_mask_sbeach[256] = "";
-	char    tracers_infile[256] = "", tracers_outfile[256] = "";
-	char    stem[256] = "", str_tmp[128] = "", fname_momentM[256] = "", fname_momentN[256] = "";
+	char   *prog_file = NULL;
+	char    fname_mask_lbeach[GMT_LEN512] = "";
+	char    fname_mask_sbeach[GMT_LEN512] = "";
+	char    tracers_infile[GMT_LEN512] = "", tracers_outfile[GMT_LEN512] = "";
+	char    stem[GMT_LEN512] = "", str_tmp[GMT_LEN512] = "", fname_momentM[GMT_LEN512] = "", fname_momentN[GMT_LEN512] = "";
 	char   *pch, *tok;
 	char   *nesteds[10] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
-	char    txt[128];
+	char    txt[GMT_LEN512];
 	double  mareg_x = 0, mareg_y = 0;
 	double  add_const = 0, time_h = 0;
 	double  dxKb = 0, dyKb = 0;
@@ -582,7 +623,7 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 						k = 2;
 						do_Kaba++;		/* Signal kaba_source function that the above is actually x/y/nx/ny */
 					}
-					n = sscanf(&opt->arg[k], "%lf/%lf/%lf/%lf/%127s/%lf", &kaba_xmin, &kaba_xmax, &kaba_ymin, &kaba_ymax, txt, &dyKb);
+					n = sscanf(&opt->arg[k], "%lf/%lf/%lf/%lf/%511s/%lf", &kaba_xmin, &kaba_xmax, &kaba_ymin, &kaba_ymax, txt, &dyKb);
 					snprintf(kaba_str, GMT_LEN256, "XX%s", &opt->arg[k]);	/* decode_R() skips its own first 2 chars */
 					if (n > 4) {
 						pch = strchr(txt, 'x');
@@ -652,7 +693,7 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 				else if (opt->arg[0] == 's' && opt->arg[1] == ',')	/* NOT YET. Maybe it will be -Hs,time_to_stop */
 					;
 				else {
-					sscanf(opt->arg, "%127s", str_tmp);
+					sscanf(opt->arg, "%511s", str_tmp);
 					if ((pch = strstr(str_tmp,",")) != NULL) {
 						pch[0] = '\0';
 						strcpy(fname_momentM, str_tmp);                         /* File names of moment M & N files */
@@ -670,7 +711,7 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 				}
 				break;
 			case 'P':	/* Jumping options. Accept either -Pn, -P+m, -Pn+m or -Pn -P+m */
-				sscanf(opt->arg, "%127s", str_tmp);
+				sscanf(opt->arg, "%511s", str_tmp);
 				if ((pch = strstr(str_tmp,"+")) != NULL) {
 					sscanf((++pch), "%lf", &nest.run_jump_time);
 					pch--;
@@ -706,14 +747,14 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 				if (opt->arg[0] == '-') {	/* Compute a mask with ones over the "dried beach" */
 					nest.do_long_beach = true;
 					if (opt->arg[1])
-						sscanf(&opt->arg[1], "%255s", fname_mask_lbeach);
+						sscanf(&opt->arg[1], "%511s", fname_mask_lbeach);
 					else
 						strcpy(fname_mask_lbeach, "long_beach.grd");
 				}
 				else if (opt->arg[0] == '+') {	/* Compute a mask with ones over the "innundated beach" */
 					nest.do_short_beach = true;
 					if (opt->arg[1])
-						sscanf(&opt->arg[1], "%255s", fname_mask_sbeach);
+						sscanf(&opt->arg[1], "%511s", fname_mask_sbeach);
 					else
 						strcpy(fname_mask_sbeach, "short_beach.grd");
 				}
@@ -790,7 +831,7 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 					error++;
 					break;
 				}
-				sscanf(opt->arg, "%127s", str_tmp);
+				sscanf(opt->arg, "%511s", str_tmp);
 				if ((tok = strtok(str_tmp, "+")) == NULL || tok[0] == '\0') {
 					GMT_Report(GMT->parent, GMT_MSG_ERROR, "NSWING: Error, -T option, must provide the maregraphs xy file name (or a x/y pair)\n");
 					error++;
@@ -822,7 +863,7 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 				break;
 			case 'X':		/* Manning coeffs */
 				k = 0;
-				sscanf(opt->arg, "%127s", str_tmp);
+				sscanf(opt->arg, "%511s", str_tmp);
 				if ((pch = strstr(str_tmp,"+")) != NULL) {
 					nest.manning_depth = -atof(++pch);	/* Reverse sense right away because bat will be pos down */
 					pch--;	pch[0] = '\0';		/* Remove traces of this option in string */
@@ -841,6 +882,14 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 				break;
 			case 'U':
 				nest.do_upscale = true;
+				break;
+			case 'W':	/* Report our advance to an external caller: -W<file> */
+				if (opt->arg[0] == '\0') {
+					GMT_Report(GMT->parent, GMT_MSG_ERROR, "NSWING: Error, -W option. Must provide a file name\n");
+					error++;
+					break;
+				}
+				prog_file = opt->arg;
 				break;
 			case 'v':	/* Undocumented: prints only the NSWING setup/diagnostics block */
 				verbose = true;
@@ -874,8 +923,6 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 				break;
 		}
 	}
-
-	if (gmt_M_is_verbose(GMT, GMT_MSG_INFORMATION)) verbose = true;	/* Global -V (parsed by GMT_Parse_Common) also triggers the -v printout */
 
 	if (GMT->common.R.active[RSET]) {	/* -R was parsed by GMT_Parse_Common */
 		got_R  = true;
@@ -1037,6 +1084,7 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 	Ctrl->fname_sww = fname_sww;
 	Ctrl->basename_most = basename_most;
 	Ctrl->bnc_file = bnc_file;
+	Ctrl->prog_file = prog_file;
 	strcpy(Ctrl->hcum, hcum);
 	strcpy(Ctrl->maregs, maregs);
 	strcpy(Ctrl->stem, stem);
@@ -1067,9 +1115,9 @@ EXTERN_MSC int GMT_nswing(void *V_API, int mode, void *args) {
 
 	int     writeLevel = 0;              /* If save grids, will hold the saving level (when nesting) */
 	int     i, j, k, n;
-	int     grn = 0, cumint = 0, decimate_max = 1, iprc, r_bin_b, r_bin_f, r_bin_mM, r_bin_mN;
+	int     grn = 0, cumint = 0, decimate_max = 1, iprc;
 	int     error = 0;
-	bool    w_bin = true, cumpt = false, do_2Dgrids = false, do_maxs = false, mareg_xy = false;
+	bool    cumpt = false, do_2Dgrids = false, do_maxs = false, mareg_xy = false;
 	double  mareg_x = 0, mareg_y = 0;
 	bool    out_energy = false, max_energy = false, out_power = false, max_power = false;
 	bool    first_anuga_time = true, out_sww = false, out_most = false, out_3D = false;
@@ -1081,7 +1129,7 @@ EXTERN_MSC int GMT_nswing(void *V_API, int mode, void *args) {
 	bool    out_oranges_nc = false;      /* For when tracers in output are written in netCDF */
 	bool    do_HotStart = false;         /* For when doing a Hot Start */
 	int     n_arg_no_char = 0;
-	int     ncid, ncid_most[3], z_id = -1, ids[13], ids_ha[6], ids_ua[6], ids_va[6], ids_most[3];
+	int     ncid, ncid_most[3], ids[13], ids_ha[6], ids_ua[6], ids_va[6], ids_most[3];
 	int     ncid_3D[3], ids_z[10], ids_3D[4], ncid_Mar, ids_Mar[8];
 	int     n_of_cycles = 1010;          /* Default number of cycles to compute */
 	int     num_of_nestGrids = 0;        /* Number of nesting grids */
@@ -1094,43 +1142,44 @@ EXTERN_MSC int GMT_nswing(void *V_API, int mode, void *args) {
 	int     KbGridCols = 1, KbGridRows = 1; /* Number of rows & columns IF computing a grid of 'Kabas' */
 	int     cntKabas = 0;                /* Counter of the number of Kabas (prisms) already processed */
 	int     n_mareg, n_ptmar, n_oranges, n_oranges_alloc = 0;
-	unsigned int *lcum_p = NULL, lcum = 0, ij, nx, ny;
+	unsigned int *lcum_p = NULL, ij, nx, ny;
 	unsigned int i_start, j_start, i_end, j_end, count_maregs_timeout = 0, count_time_maregs_timeout = 0;
-	size_t	start0 = 0, count0 = 1, len, start1_A[2] = {0,0}, count1_A[2];
+	size_t	start0 = 0, count0 = 1, start1_A[2] = {0,0}, count1_A[2];
 	size_t  start1_M[3] = {0,0,0}, count1_M[3], start_Mar[3] = {0,0,0}, count_Mar[2];
 	char   *bathy   = NULL;              /* Name pointer for bathymetry file */
-	char   	hcum[256]   = "";            /* Name of the cumulative hight file */
-	char    maregs[256] = "";            /* Name of the maregraph positions file */
+	char   	hcum[GMT_LEN512]   = "";     /* Name of the cumulative hight file */
+	char    maregs[GMT_LEN512] = "";     /* Name of the maregraph positions file */
 	char  **mareg_names = NULL;          /* Array to hold optional maregraph names */
 	char   *fname_sww = NULL;            /* Name pointer for Anuga's .sww file */
 	char   *basename_most = NULL;        /* Name pointer for basename of MOST .nc files */
 	char   *fname3D  = NULL;             /* Name pointer for the 3D netCDF file */
 	char   *fonte    = NULL;             /* Name pointer for tsunami source file */
 	char   *bnc_file = NULL;             /* Name pointer for a boundary condition file */
-	char    fname_mask_lbeach[256] = ""; /* Name pointer for the "long_beach" mask grid */
-	char    fname_mask_sbeach[256] = ""; /* Name pointer for the "short_beach" mask grid */
-	char    tracers_infile[256] = "", tracers_outfile[256] = "";	/* Names for in and out tracers files */
-	char    stem[256] = "", prenome[128] = "", fname_momentM[256] = "", fname_momentN[256] = "";
+	char   *prog_file = NULL;            /* Name pointer for the -W progress file */
+	FILE   *fp_prog = NULL;              /* ... and its handle, kept open for the whole run */
+	char    fname_mask_lbeach[GMT_LEN512] = ""; /* Name pointer for the "long_beach" mask grid */
+	char    fname_mask_sbeach[GMT_LEN512] = ""; /* Name pointer for the "short_beach" mask grid */
+	char    tracers_infile[GMT_LEN512] = "", tracers_outfile[GMT_LEN512] = "";	/* Names for in and out tracers files */
+	char    stem[GMT_LEN512] = "", prenome[GMT_LEN512] = "", fname_momentM[GMT_LEN512] = "", fname_momentN[GMT_LEN512] = "";
 	char    history[512] = {""};         /* To hold the full command call to be saved in nc files as History */
 	char   *nesteds[10] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
 	char    txt[128];                    /* Auxiliary variable */
 
 	float  *work = NULL, *workMax = NULL, *vmax = NULL, *wmax = NULL, *time_p = NULL;
-	float   work_min = FLT_MAX, work_max = -FLT_MAX, *maregs_array = NULL, *maregs_array_t = NULL;
-	double *maregs_timeout = NULL, m_per_deg = 111317.1;
+	float   *maregs_array = NULL, *maregs_array_t = NULL;
+	double *maregs_timeout = NULL;
 	double *cum_p = NULL;
 	double  dfXmin = 0, dfYmin = 0, dfXmax = 0, dfYmax = 0, xMinOut, yMinOut;
 	double  kaba_xmin = 0, kaba_xmax = 0, kaba_ymin = 0, kaba_ymax = 0;
 	double  time_jump = 0, time0, time_for_anuga, prc;
 	double  dt = 0;                     /* Time step for Base level grid */
-	double  dx, dy, ds, dtCFL, etam, one_100, t;
+	double  dx, dy, ds, dtCFL, one_100, t;
 	double *eta_for_maregs, *vx_for_maregs, *vy_for_maregs, *htotal_for_maregs, *fluxm_for_maregs, *fluxn_for_maregs;
 	double *vx_for_oranges, *vy_for_oranges, *fluxm_for_oranges, *fluxn_for_oranges, *htotal_for_oranges;	/* For tracers */
 	double  f_dip, f_azim, f_rake, f_slip, f_length, f_width, f_topDepth, x_epic, y_epic;	/* For Okada initial condition */
 	double  add_const = 0, time_h = 0;
 	double  dxKb = 0, dyKb = 0;         /* Grid steps for when computing a grid of 'Kabas' */
 	double  z_offset = 0;	/* To apply to bathymetry to simulate a tide */
-	double  manning[10] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};	/* Manning coefficients */
 
 	double  actual_range[8] = {1e30, -1e30, 1e30, -1e30, 1e30, -1e30, 1e30, -1e30};
 	float	stage_range[2], xmom_range[2], ymom_range[2], *tmp_slice;
@@ -1243,6 +1292,7 @@ EXTERN_MSC int GMT_nswing(void *V_API, int mode, void *args) {
 	fname_sww = Ctrl->fname_sww;
 	basename_most = Ctrl->basename_most;
 	bnc_file = Ctrl->bnc_file;
+	prog_file = Ctrl->prog_file;
 	strcpy(hcum, Ctrl->hcum);
 	strcpy(maregs, Ctrl->maregs);
 	strcpy(stem, Ctrl->stem);
@@ -1671,7 +1721,8 @@ EXTERN_MSC int GMT_nswing(void *V_API, int mode, void *args) {
 			if (initialize_nestum(API, &nest, isGeog, k))
 				{free_arrays(&nest, isGeog, num_of_nestGrids); Return(-1);}
 		}
-		/* Check if nesting grids fit nicely within each others. Maybe too late? */
+		/* Check if nesting grids fit nicely within each others. Only here because check_paternity's
+		 * loop is gated on nest->level[], which is set by initialize_nestum just above. */
 		if (check_paternity(API, &nest)) Return(-1);
 		nest.time_h = time_h;
 		/* Resample eta(s) in descendent grids to avoid initial jumps at borders */
@@ -1771,7 +1822,10 @@ EXTERN_MSC int GMT_nswing(void *V_API, int mode, void *args) {
 
 	/* --------------------------------------------------------------------------------------- */
 	if (verbose) {
-		API->GMT->current.setting.verbose = GMT_MSG_INFORMATION;	/* So that next messages are printed */
+		unsigned int verbose_bak = API->GMT->current.setting.verbose;
+		/* Raise the message level just for this block so -v prints the same setup info that -V used to,
+		 * then put it back: leaving it raised would also turn on GMT's own chatter (grid reads/writes). */
+		API->GMT->current.setting.verbose = GMT_MSG_INFORMATION;
 		GMT_Report(API, GMT_MSG_INFORMATION, "\nNSWING: \n\n");
 		GMT_Report(API, GMT_MSG_INFORMATION, "Layer 0  time step = %g\tx_min = %g\tx_max = %g\ty_min = %g\ty_max = %g\n",
 		          dt, hdr_b.wesn[XLO], hdr_b.wesn[XHI], hdr_b.wesn[YLO], hdr_b.wesn[YHI]);
@@ -1815,6 +1869,7 @@ EXTERN_MSC int GMT_nswing(void *V_API, int mode, void *args) {
 		GMT_Report(API, GMT_MSG_INFORMATION, "\nUsing DISCHARGE limit to minimize sources of instability\n");
 #endif
 		GMT_Report(API, GMT_MSG_INFORMATION, "\n");
+		API->GMT->current.setting.verbose = verbose_bak;
 	}
 	/* --------------------------------------------------------------------------------------- */
 
@@ -1839,6 +1894,11 @@ EXTERN_MSC int GMT_nswing(void *V_API, int mode, void *args) {
 
 	one_100 = (double)(n_of_cycles) / 100.0;
 
+	nswing_report_progress(0, 0, n_of_cycles, 0.0);	/* Reset, so a second run in the same session does not start at 100 */
+
+	if (prog_file && (fp_prog = fopen(prog_file, "w")) == NULL)	/* Not fatal: losing progress must not kill a run */
+		GMT_Report(API, GMT_MSG_WARNING, "NSWING: Could not create progress file %s. Proceeding without it.\n", prog_file);
+
 LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. Sorry but have to. */
 	/* --------------------------------------------------------------------------------------- */
 	/* Begin main iteration */
@@ -1849,7 +1909,19 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 			prc = (double)iprc / 100.;
 			iprc++;
 			prc = (double)(k+1) / (double)n_of_cycles;
-			GMT_Report(API, GMT_MSG_INFORMATION, "\t%d %%\r", iprc);
+			/* GMT_Message ignores the message level, so -v shows the progress without -V's chatter.
+			 * Flush it: when our stream is a pipe (an external caller capturing us) the CRT switches
+			 * to full buffering and this line, having no '\n', would only surface when we exit. */
+			if (verbose || gmt_M_is_verbose(API->GMT, GMT_MSG_INFORMATION)) {
+				GMT_Message(API, GMT_TIME_NONE, "\t%d %%\r", iprc);
+				fflush(API->GMT->session.std[GMT_ERR]);
+			}
+			nswing_report_progress(iprc, k+1, n_of_cycles, nest.time_h);
+			if (fp_prog) {		/* Rewrite the progress file in place so pollers always read one short line */
+				rewind(fp_prog);
+				fprintf(fp_prog, "%d %d %d %.3f\n", iprc, k+1, n_of_cycles, nest.time_h);
+				fflush(fp_prog);
+			}
 		}
 
 		/* ------------------------------------------------------------------------------------ */
@@ -1896,10 +1968,18 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 			else {
 				if (k == 0) {		/* Write also the maregraphs coordinates (at grid nodes) */
 					int ix, iy, n;
-					char *txt[4], t0[16], t1[16], t2[16], t3[16], *txt_X, *txt_Y, fmt[8];	/* for the headers */
-					txt[0] = calloc((size_t)n_mareg, 16); txt[1] = calloc((size_t)n_mareg, 16);
-					txt[2] = calloc((size_t)n_mareg, 16); txt[3] = calloc((size_t)n_mareg, 16);
-					txt_X  = calloc((size_t)(n_mareg*10+4), 1);	txt_Y = calloc((size_t)(n_mareg*10+4), 1);
+					size_t len_name = 8, len_row;
+					char *txt[4], *t0, t1[GMT_LEN64], t2[GMT_LEN64], t3[GMT_LEN64], *txt_X, *txt_Y, fmt[8];	/* for the headers */
+					/* Size every row from what goes in it: a name can be any length (the caller names the gauges),
+					 * and a coordinate printed as "\t%.5f" (e.g. -179.12345) or "\t%.2f" (projected) can take more
+					 * than the 10 bytes per column the X/Y rows used to get. */
+					for (n = 0; n < n_mareg; n++)
+						if (mareg_names[n] && strlen(mareg_names[n]) > len_name) len_name = strlen(mareg_names[n]);
+					t0 = calloc(len_name + 1, 1);
+					txt[0] = calloc((size_t)n_mareg * len_name + 8, 1);
+					len_row = (size_t)n_mareg * GMT_LEN64 + 8;
+					txt[1] = calloc(len_row, 1);	txt[2] = calloc(len_row, 1);	txt[3] = calloc(len_row, 1);
+					txt_X  = calloc(len_row, 1);	txt_Y  = calloc(len_row, 1);
 					sprintf(txt[0], "#\t"); sprintf(txt[1], "#\t"); sprintf(txt[2], "#\t"); sprintf(txt[3], "#\t");
 					sprintf(txt_X, "# X\t");	sprintf(txt_Y, "# Y\t");
 					if (isGeog)
@@ -1909,16 +1989,16 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 					for (n = 0; n < n_mareg; n++) {
 						ix = lcum_p[n] % nest.hdr[writeLevel].n_columns;
 						iy = lcum_p[n] / nest.hdr[writeLevel].n_columns;
-						sprintf(t0, "%8s",  mareg_names[n]);
-						sprintf(t1, fmt, nest.hdr[writeLevel].wesn[XLO] + ix * nest.hdr[writeLevel].inc[GMT_X]);	/* Xs */
-						sprintf(t2, fmt, nest.hdr[writeLevel].wesn[YLO] + iy * nest.hdr[writeLevel].inc[GMT_Y]);	/* Ys */
-						sprintf(t3, "\t%.1f", nest.bat[writeLevel][lcum_p[n]]); 	/* Zs (from grid) */
+						snprintf(t0, len_name + 1, "%8s",  mareg_names[n]);
+						snprintf(t1, GMT_LEN64, fmt, nest.hdr[writeLevel].wesn[XLO] + ix * nest.hdr[writeLevel].inc[GMT_X]);	/* Xs */
+						snprintf(t2, GMT_LEN64, fmt, nest.hdr[writeLevel].wesn[YLO] + iy * nest.hdr[writeLevel].inc[GMT_Y]);	/* Ys */
+						snprintf(t3, GMT_LEN64, "\t%.1f", nest.bat[writeLevel][lcum_p[n]]); 	/* Zs (from grid) */
 						strcat(txt[0], t0);		strcat(txt[1], t1);		strcat(txt[2], t2);		strcat(txt[3], t3);
 						strcat(txt_X, t1);		strcat(txt_Y, t2);
 					}
 					fprintf(fp, "%s\n%s\n%s\n%s\n%s\n%s\n", txt[0], txt[1], txt[2], txt[3], txt_X, txt_Y);
 					fprintf(fp, ">XY\n");		/* So that the file can be opened directly with dag-n-drop to Mirone */
-					free(txt[0]);	free(txt[1]);	free(txt[2]);	free(txt[3]);	free(txt_X);	free(txt_Y);
+					free(txt[0]);	free(txt[1]);	free(txt[2]);	free(txt[3]);	free(txt_X);	free(txt_Y);	free(t0);
 				}
 				fprintf (fp, "%.3f", (time_h + dt/2));
 				if (out_maregs_velocity) {
@@ -1944,7 +2024,7 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 
 		if (do_tracers && k > 0) {
 			int n;
-			unsigned int ix, jy, itmp, ij_c;
+			unsigned int ix, jy, ij_c;
 			double vx, vy, vx1, vx2, vy1, vy2, dx, dy;
 			double v_LLx, v_LLy, v_LRx, v_LRy, v_ULx, v_ULy, v_URx, v_URy;
 			for (n = 0; n < n_oranges; n++) {
@@ -1981,10 +2061,10 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 			}
 		}
 
-		/* ------------------------------------------------------------------------------------ */
-		/* -- This chunk deals with the cases where we compute something at every step
-		      but write only one grid at the end of all cycles
-		/* ------------------------------------------------------------------------------------ */
+		/* ------------------------------------------------------------------------------------
+		 *    This chunk deals with the cases where we compute something at every step
+		 *    but write only one grid at the end of all cycles
+		 * ------------------------------------------------------------------------------------ */
 		if (max_level)			/* Output max surface level. This is only executed when writing mother grid */
 			update_max(&nest);
 		else if (max_energy) {
@@ -2083,7 +2163,7 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 
 			if (out_momentum && !out_3D) {
 				if (stem[0] == 0)
-					sprintf(prenome,"%.5d\0", irint(time_h) );
+					sprintf(prenome, "%.5d", irint(time_h) );
 				else
 					sprintf(prenome, "%s%.5d", stem, irint(time_h) );
 
@@ -2222,8 +2302,8 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 
 	if (out_maregs_nc && cumpt) {    /* Write the maregs in a netCDF file */
 		if (do_Kaba) {
-			int    k, kp, km, nKabas, RC[2];
-			size_t strt, cnt, row, col;
+			int    k, kp, km, nKabas;
+			size_t strt, row, col;
 			double x1, x2, y1, y2, BB[8];
 
 			/* Need to change order from scanline to columnwise (one mareg, than next and so on) before saving to nc */
@@ -2303,7 +2383,17 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 		free(oranges);
 	}
 
-	GMT_Report(API, GMT_MSG_INFORMATION, "\t100 %%\tCPU secs/ticks = %.3f\n", (double)(clock() - tic));
+	if (verbose || gmt_M_is_verbose(API->GMT, GMT_MSG_INFORMATION)) {
+		GMT_Message(API, GMT_TIME_NONE, "\t100 %%\tCPU secs/ticks = %.3f\n", (double)(clock() - tic));
+		fflush(API->GMT->session.std[GMT_ERR]);
+	}
+	nswing_report_progress(100, n_of_cycles, n_of_cycles, nest.time_h);
+	if (fp_prog) {		/* Final 100% so a poller sees completion without having to watch the process */
+		rewind(fp_prog);
+		fprintf(fp_prog, "%d %d %d %.3f\n", 100, n_of_cycles, n_of_cycles, nest.time_h);
+		fclose(fp_prog);
+		fp_prog = NULL;
+	}
 
 	if (cumpt) {
 		if (fp) fclose(fp);	/* Not opened when maregraphs went to netCDF */
@@ -2412,16 +2502,14 @@ int check_paternity(void *API, struct nestContainer *nest) {
 			error++;
 		}
 
-		if (k == 1) {	/* First nested grid must sit at least 2 bathymetry cells inside the bathymetry grid, on every side */
+		if (k == 1) {	/* Only warn: a tight fit is legal (benchmark 1 uses it) but is a classic trouble source */
 			double margin_w = (nest->hdr[0].wesn[XLO] - nest->hdr[1].wesn[XLO]) / nest->hdr[0].inc[GMT_X];
 			double margin_e = (nest->hdr[1].wesn[XHI] - nest->hdr[0].wesn[XHI]) / nest->hdr[0].inc[GMT_X];
 			double margin_s = (nest->hdr[0].wesn[YLO] - nest->hdr[1].wesn[YLO]) / nest->hdr[0].inc[GMT_Y];
 			double margin_n = (nest->hdr[1].wesn[YHI] - nest->hdr[0].wesn[YHI]) / nest->hdr[0].inc[GMT_Y];
-			if (margin_w > -2 || margin_e > -2 || margin_s > -2 || margin_n > -2) {
-				GMT_Report(API, GMT_MSG_ERROR, "NSWING: Error, bad input. The first nested grid must be at least 2 rows/columns "
-					"shorter than the bathymetry grid on every side (West, East, South, North).\n");
-				error++;
-			}
+			if (margin_w > -2 || margin_e > -2 || margin_s > -2 || margin_n > -2)
+				GMT_Report(API, GMT_MSG_WARNING, "NSWING: First nested grid is less than 2 bathymetry cells inside the "
+				           "bathymetry grid. Legal (benchmark 1 is such a case) but may cause trouble.\n");
 		}
 
 		if (error)		/* Abort since any further info would be false/useless */
@@ -4085,7 +4173,7 @@ void moment_M(struct nestContainer *nest, int lev) {
 	int cp1, rp1;			/* next column (cp1 = col + 1) and row (rp1 = row + 1) */
 	int rm2, cp2;
 	double xp, xqe, xqq, ff = 0, dd, df, f_limit;
-	double advx, dtdx, dtdy, advy, rlat;
+	double advx, dtdx, dtdy, advy;
 	double dpa_ij, dpa_ij_rp1, dpa_ij_rm1, dpa_ij_cm1, dpa_ij_cp1;
 	double dt, manning, *bat, *htotal_a, *htotal_d, *etad, *fluxm_a, *fluxm_d, *fluxn_a, *fluxn_d, *vex, *r4m;
 	struct GMT_GRID_HEADER hdr;
@@ -4261,7 +4349,7 @@ void moment_N(struct nestContainer *nest, int lev) {
 	int cp1, rp1;			/* next column (cp1 = col + 1) and row (rp1 = row + 1) */
 	int cm2, rp2;
 	double xq, xpe, xpp, ff = 0, dd, df, f_limit;
-	double advx, dtdx, dtdy, advy, rlat;
+	double advx, dtdx, dtdy, advy;
 	double dqa_ij, dqa_ij_rp1, dqa_ij_rm1, dqa_ij_cm1, dqa_ij_cp1;
 	double dt, manning, *bat, *htotal_a, *htotal_d, *etad, *fluxm_a, *fluxm_d, *fluxn_a, *fluxn_d, *vey, *r4n;
 	struct GMT_GRID_HEADER hdr;
@@ -5068,9 +5156,9 @@ int intp_lin (void *API, double *x, double *y, int n, int m, double *u, double *
 	return (0);
 }
 
-/* ------------------------------------------------------------------------------------------- */
-/* upscale from doughter to parent level
-/* ------------------------------------------------------------------------------------------- */
+/* -------------------------------------------------------------------------------------------
+ * upscale from doughter to parent level
+ * ------------------------------------------------------------------------------------------- */
 void upscale(struct nestContainer *nest, double *out, int lev, int i_tsr) {
 	/* Computes the mean of cells inside a square window
 	   lev   -> This grid level
@@ -5129,9 +5217,9 @@ void upscale(struct nestContainer *nest, double *out, int lev, int i_tsr) {
 		if (nest->bat[lev][ij] < 0) nest->etad[lev][ij] -= nest->bat[lev][ij];
 }
 
-/* --------------------------------------------------------------------- */
-/* upscale from doughter to parent level
-/* --------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------
+ * upscale from doughter to parent level
+ * --------------------------------------------------------------------- */
 void upscale_(struct nestContainer *nest, double *etad, int lev, int i_tsr) {
 	/* i_tst -> loop variable over the time step ration of the two grids */
 	int half, count, row, col, nrow, ncol, rim;
@@ -5191,17 +5279,21 @@ void upscale_(struct nestContainer *nest, double *etad, int lev, int i_tsr) {
 
 /* --------------------------------------------------------------------- */
 void replicate(struct nestContainer *nest, int lev) {
-	/* Replicate Left and Bottom boundaries */
+	/* Replicate Left and Bottom boundaries. Only from a WET inner neighbour: a dry one holds the land
+	   elevation in etad (eta follows bat), and copying that onto a wet edge node turns it into a
+	   standing water column as high as the land next to it. */
 	int	col, row;
 
 	for (row = 0; row < nest->hdr[lev].n_rows; row++) {
 		if (nest->bat[lev][ij_grd(0, row, nest->hdr[lev])] < 0) continue;
+		if (nest->bat[lev][ij_grd(1, row, nest->hdr[lev])] + nest->etad[lev][ij_grd(1, row, nest->hdr[lev])] <= EPS5) continue;
 		nest->etad[lev][ij_grd(0, row, nest->hdr[lev])] =
 			nest->etad[lev][ij_grd(1, row, nest->hdr[lev])];
 	}
 
 	for (col = 0; col < nest->hdr[lev].n_columns; col++) {
 		if (nest->bat[lev][ij_grd(col, 0, nest->hdr[lev])] < 0) continue;
+		if (nest->bat[lev][ij_grd(col, 1, nest->hdr[lev])] + nest->etad[lev][ij_grd(col, 1, nest->hdr[lev])] <= EPS5) continue;
 		nest->etad[lev][ij_grd(col, 0, nest->hdr[lev])] =
 			nest->etad[lev][ij_grd(col, 1, nest->hdr[lev])];
 	}
@@ -5260,14 +5352,14 @@ void resamplegrid(struct nestContainer *nest, int nNg) {
 			for (col = 0; col < nest->hdr[k].n_columns; col++, ij++) {
 				if (nest->bat[k][ij] < 0) continue;
 				xx = nest->hdr[k].wesn[XLO] + col * nest->hdr[k].inc[GMT_X];
-				nest->etaa[k][ij]    = GMT_get_bcr_z(nest->etaa[k-1],    nest->bat[k-1], nest->hdr[k-1], xx, yy);
-				nest->etad[k][ij]    = GMT_get_bcr_z(nest->etad[k-1],    nest->bat[k-1], nest->hdr[k-1], xx, yy);
-				nest->fluxm_a[k][ij] = GMT_get_bcr_z(nest->fluxm_a[k-1], nest->bat[k-1], nest->hdr[k-1], xx, yy);
-				nest->fluxn_a[k][ij] = GMT_get_bcr_z(nest->fluxn_a[k-1], nest->bat[k-1], nest->hdr[k-1], xx, yy);
-				nest->fluxm_d[k][ij] = GMT_get_bcr_z(nest->fluxm_d[k-1], nest->bat[k-1], nest->hdr[k-1], xx, yy);
-				nest->fluxn_d[k][ij] = GMT_get_bcr_z(nest->fluxn_d[k-1], nest->bat[k-1], nest->hdr[k-1], xx, yy);
-				nest->htotal_a[k][ij]= GMT_get_bcr_z(nest->htotal_a[k-1],nest->bat[k-1], nest->hdr[k-1], xx, yy);
-				nest->htotal_d[k][ij]= GMT_get_bcr_z(nest->htotal_d[k-1],nest->bat[k-1], nest->hdr[k-1], xx, yy);
+				nest->etaa[k][ij]    = GMT_get_bcr_z(nest->etaa[k-1],    nest->hdr[k-1], xx, yy);
+				nest->etad[k][ij]    = GMT_get_bcr_z(nest->etad[k-1],    nest->hdr[k-1], xx, yy);
+				nest->fluxm_a[k][ij] = GMT_get_bcr_z(nest->fluxm_a[k-1], nest->hdr[k-1], xx, yy);
+				nest->fluxn_a[k][ij] = GMT_get_bcr_z(nest->fluxn_a[k-1], nest->hdr[k-1], xx, yy);
+				nest->fluxm_d[k][ij] = GMT_get_bcr_z(nest->fluxm_d[k-1], nest->hdr[k-1], xx, yy);
+				nest->fluxn_d[k][ij] = GMT_get_bcr_z(nest->fluxn_d[k-1], nest->hdr[k-1], xx, yy);
+				nest->htotal_a[k][ij]= GMT_get_bcr_z(nest->htotal_a[k-1],nest->hdr[k-1], xx, yy);
+				nest->htotal_d[k][ij]= GMT_get_bcr_z(nest->htotal_d[k-1],nest->hdr[k-1], xx, yy);
 			}
 		}
 	}
@@ -5524,15 +5616,10 @@ void tm(double lon, double lat, double *x, double *y, double central_meridian, d
 }
 
 /* ---------------------------------------------------------------------------------------- */
-double GMT_get_bcr_z(double *grd, double *bat, struct GMT_GRID_HEADER hdr, double xx, double yy) {
+double GMT_get_bcr_z(double *grd, struct GMT_GRID_HEADER hdr, double xx, double yy) {
 	/* Given xx, yy in user's grid file (in non-normalized units)
 	   this routine returns the desired bicubic interpolated value at xx, yy
-	   ADAPTED from GMT's routine with the same name.
-	   'bat' is the bathymetry (positive down) on the same grid as 'grd'; land nodes
-	   (bat < 0) are excluded from the convolution and wsum is renormalized over the
-	   remaining wet nodes. This keeps land-side terrain elevations (stored in etad/etc
-	   on dry nodes) from bleeding into coastal wet-node interpolates as invented values;
-	   pass bat = NULL to fall back to the plain, unmasked convolution. */
+	   ADAPTED from GMT's routine with the same name. */
 
 	unsigned int i, j, ij, node;
 	double retval, wsum, wx[4], wy[4], w;
@@ -5545,7 +5632,6 @@ double GMT_get_bcr_z(double *grd, double *bat, struct GMT_GRID_HEADER hdr, doubl
 	for (j = 0; j < 4; j++) {
 		for (i = 0; i < 4; i++) {
 			node = ij + i;
-			if (bat[node] <= 0) continue;	/* Skip land source nodes */
 			w = wx[i] * wy[j];
 			retval += grd[node] * w;
 			wsum += w;

@@ -17,18 +17,14 @@
 # Contact info: www.generic-mapping-tools.org
 #-------------------------------------------------------------------------------
 
-include (ManageString)
-
 macro (gen_gmt_keywords_h)
 	# gmt_keycases.h
-	file2list (_gmtkeywords_file
-		${GMT_SRC}/src/gmt_keywords.txt
-		${GMT_SRC}/src/gmt_keywords.d)
-	list_regex_replace (
-		"^([^#\t ]+).*"
-		"\\\\1 "
-		_gmtkeycases ${_gmtkeywords_file}
-		MATCHES_ONLY)
+	file (STRINGS ${GMT_SRC}/src/gmt_keywords.txt _gmtkeycases)
+	file (STRINGS ${GMT_SRC}/src/gmt_keywords.d _keywords_d)
+	list (APPEND _gmtkeycases ${_keywords_d})
+	# Keep the first word of each line that is not empty or a comment
+	list (FILTER _gmtkeycases INCLUDE REGEX "^[^#\t ]")
+	list (TRANSFORM _gmtkeycases REPLACE "^([^#\t ]+).*" "\\1 ")
 	list (SORT _gmtkeycases)
 	list (REMOVE_DUPLICATES _gmtkeycases)
 	set (_gmtkeycasedef)
@@ -41,37 +37,34 @@ macro (gen_gmt_keywords_h)
 	file (WRITE gmt_keycases.h "${_gmtkeycasedef}\n")
 
 	# gmt_keywords.h
-	list_regex_replace (
-		"^([^\t ]+)[\t ]*$"
-		"\"\\\\1\""
-		_gmtkeywords ${_gmtkeycases})
+	list (TRANSFORM _gmtkeycases REPLACE "^([^\t ]+)[\t ]*$" "\"\\1\"" OUTPUT_VARIABLE _gmtkeywords)
 	string (REPLACE ";" ",\n" _gmtkeywords "${_gmtkeywords}")
 	file (WRITE gmt_keywords.h "${_gmtkeywords}\n")
 endmacro (gen_gmt_keywords_h)
 
 # gmt_media_name.h gmt_pennames.h gmt_unique.h gmt_cpt_masters.h
 macro (gen_gmt_dimensions_h)
-	file2list (_file_lines ${GMT_SRC}/src/gmt_media_name.h)
+	file (STRINGS ${GMT_SRC}/src/gmt_media_name.h _file_lines)
 	list (REMOVE_DUPLICATES _file_lines)
 	list (LENGTH _file_lines GMT_N_MEDIA)
-	file2list (_file_lines ${GMT_SRC}/src/gmt_pennames.h)
+	file (STRINGS ${GMT_SRC}/src/gmt_pennames.h _file_lines)
 	list (REMOVE_DUPLICATES _file_lines)
 	list (LENGTH _file_lines GMT_N_PEN_NAMES)
-	file2list (_file_lines ${GMT_SRC}/src/gmt_unique.h)
+	file (STRINGS ${GMT_SRC}/src/gmt_unique.h _file_lines)
 	list (REMOVE_DUPLICATES _file_lines)
 	list (LENGTH _file_lines GMT_N_UNIQUE)
-	file2list (_file_lines ${GMT_SRC}/src/gmt_ellipsoids.h)
+	file (STRINGS ${GMT_SRC}/src/gmt_ellipsoids.h _file_lines)
 	list (LENGTH _file_lines GMT_N_ELLIPSOIDS)
-	file2list (_file_lines ${GMT_SRC}/src/gmt_datums.h)
+	file (STRINGS ${GMT_SRC}/src/gmt_datums.h _file_lines)
 	list (LENGTH _file_lines GMT_N_DATUMS)
-	file2list (_file_lines ${GMT_SRC}/src/gmt_colornames.h)
+	file (STRINGS ${GMT_SRC}/src/gmt_colornames.h _file_lines)
 	list (LENGTH _file_lines GMT_N_COLOR_NAMES)
-	file2list (_file_lines ${GMT_SRC}/src/gmt_cpt_masters.h)
+	file (STRINGS ${GMT_SRC}/src/gmt_cpt_masters.h _file_lines)
 	list (REMOVE_DUPLICATES _file_lines)
 	list (LENGTH _file_lines GMT_N_CPT_MASTERS)
 
 	# count lines in generated headers
-	file2list (_file_lines gmt_keycases.h)
+	file (STRINGS gmt_keycases.h _file_lines)
 	list (LENGTH _file_lines GMT_N_KEYS)
 
 	# gmt_dimensions.h

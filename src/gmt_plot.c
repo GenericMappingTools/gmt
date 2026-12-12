@@ -58,6 +58,7 @@
  *  gmt_map_text
  *  gmt_map_title
  *  gmt_plane_perspective
+ *  gmt_plot_end_vectors
  *  gmt_plot_geo_ellipse
  *  gmt_plot_grid_graticules
  *  gmt_plot_line
@@ -109,7 +110,7 @@ static size_t GMT_alloc_annotations[4] = {0, 0, 0, 0};
 static double *GMT_x_annotation[4] = {NULL, NULL, NULL, NULL}, *GMT_y_annotation[4] = {NULL, NULL, NULL, NULL};
 
 /* THese functions are public but used in a static function so declared here to avoid resorting */
-void gmt_linearx_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval);
+void gmt_linearx_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval, double phase);
 
 /* Get bitmapped 600 dpi GMT glyph for timestamp.  The glyph is a 90 x 220 pixel 1-bit image
 	and it is here represented as ceil (220 / 8) * 90 = 2520 bytes */
@@ -677,7 +678,7 @@ GMT_LOCAL void gmtplot_map_lonline (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, 
 	gmt_M_free (GMT, llat);
 }
 
-GMT_LOCAL void gmtplot_linearx_oblgrid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval) {
+GMT_LOCAL void gmtplot_linearx_oblgrid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval, double phase) {
 	/* x gridlines in oblique coordinates for all but the Oblique Mercator projection [which already is oblique] */
 	double *x = NULL, *lon = NULL, *lat = NULL, *lat_obl = NULL, tval, p_cap, s_cap;
 	unsigned int idup = 0, i, j, k, nx, np, nc1 = 0, nc2, npc, np1;
@@ -695,7 +696,7 @@ GMT_LOCAL void gmtplot_linearx_oblgrid (struct GMT_CTRL *GMT, struct PSL_CTRL *P
 	cap = !doubleAlmostEqual (p_cap, 90.0);	/* true if we have a polar cap specified */
 	tval = (n - s) * GMT->current.setting.map_line_step / GMT->current.map.height;
 
-	nx = gmtlib_linear_array (GMT, 0.0, TWO_PI, D2R * dval, D2R * GMT->current.map.frame.axis[GMT_X].phase, &x);
+	nx = gmtlib_linear_array (GMT, 0.0, TWO_PI, D2R * dval, D2R * phase, &x);
 	np = gmtlib_linear_array (GMT, -90.0, 90.0, tval, 0.0, &lat_obl);
 	np1 = nc2 = np - 1;	/* Nominal number of points in path */
 	lon = gmt_M_memory (GMT, NULL, np+2, double);	/* Allow 2 more slots for possibly inserted cap-latitudes */
@@ -727,7 +728,7 @@ GMT_LOCAL void gmtplot_linearx_oblgrid (struct GMT_CTRL *GMT, struct PSL_CTRL *P
 	}
 	if (nx) gmt_M_free (GMT, x);
 	if (cap) {	/* Draw the polar cap(s) meridians with a separate lon spacing */
-		nx = gmtlib_linear_array (GMT, 0.0, TWO_PI, D2R * GMT->current.setting.map_polar_cap[1], D2R * GMT->current.map.frame.axis[GMT_X].phase, &x);
+		nx = gmtlib_linear_array (GMT, 0.0, TWO_PI, D2R * GMT->current.setting.map_polar_cap[1], D2R * phase, &x);
 		for (i = 0; i < nx - idup; i++) {
 			for (k = j = 0; k < np; k++, j++) {
 				gmtlib_iobl (GMT, &lon[j], &lat[j], x[i], D2R * lat_obl[k]);	/* Get regular coordinates of this point */
@@ -755,16 +756,16 @@ GMT_LOCAL void gmtplot_linearx_oblgrid (struct GMT_CTRL *GMT, struct PSL_CTRL *P
 	gmt_M_free (GMT, lat);
 }
 
-GMT_LOCAL void gmtplot_lineary_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval) {
+GMT_LOCAL void gmtplot_lineary_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval, double phase) {
 	double *y = NULL;
 	char *type = (gmt_M_y_is_lat (GMT, GMT_IN)) ? "parallel" : "y";
 	unsigned int i, ny = 0;
 
 	if (GMT->current.proj.z_down) {
 		if (GMT->current.proj.z_down == GMT_ZDOWN_Z) /* z = n - r */
-			ny = gmtlib_linear_array (GMT, 0.0, GMT->current.proj.z_radius-s, dval, GMT->current.map.frame.axis[GMT_Y].phase, &y);
+			ny = gmtlib_linear_array (GMT, 0.0, GMT->current.proj.z_radius-s, dval, phase, &y);
 		else if (GMT->current.proj.z_down == GMT_ZDOWN_ZP) /* z = n - r */
-			ny = gmtlib_linear_array (GMT, GMT->current.proj.z_radius-n, GMT->current.proj.z_radius-s, dval, GMT->current.map.frame.axis[GMT_Y].phase, &y);
+			ny = gmtlib_linear_array (GMT, GMT->current.proj.z_radius-n, GMT->current.proj.z_radius-s, dval, phase, &y);
 		for (i = 0; i < ny; i++) {
 			if (GMT->current.proj.z_down == GMT_ZDOWN_ZP)
 				y[i] = GMT->current.proj.z_radius - y[i];	/* These are the z values needed for positioning */
@@ -773,7 +774,7 @@ GMT_LOCAL void gmtplot_lineary_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL,
 		}
 	}
 	else
-		ny = gmtlib_linear_array (GMT, s, n, dval, GMT->current.map.frame.axis[GMT_Y].phase, &y);
+		ny = gmtlib_linear_array (GMT, s, n, dval, phase, &y);
 	for (i = 0; i < ny; i++) {
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Draw %s = %g from %g to %g\n", type, y[i], w, e);
 		gmtplot_map_latline (GMT, PSL, y[i], w, e);
@@ -797,7 +798,7 @@ GMT_LOCAL void gmtplot_x_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, doubl
 	}
 }
 
-GMT_LOCAL void gmtplot_lineary_oblgrid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval) {
+GMT_LOCAL void gmtplot_lineary_oblgrid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval, double phase) {
 	/* y gridlines in oblique coordinates for all but the Oblique Mercator projection [which already is oblique] */
 
 	double *y = NULL, *lon = NULL, *lon_obl = NULL, *lat = NULL, tval, p_cap;
@@ -809,7 +810,7 @@ GMT_LOCAL void gmtplot_lineary_oblgrid (struct GMT_CTRL *GMT, struct PSL_CTRL *P
 	 * create oblique coordinates for the full 0/360/-90/90, convert to regular coordinates and
 	 * then truncate points outside the actual w/e/s/n */
 
-	ny = gmtlib_linear_array (GMT, -M_PI_2, M_PI_2, D2R * dval, D2R * GMT->current.map.frame.axis[GMT_Y].phase, &y);
+	ny = gmtlib_linear_array (GMT, -M_PI_2, M_PI_2, D2R * dval, D2R * phase, &y);
 	tval = (e - w) * GMT->current.setting.map_line_step / GMT->current.map.width;
 	np = gmtlib_linear_array (GMT, 0.0, TWO_PI, D2R * tval, 0.0, &lon_obl);
 	lon = gmt_M_memory (GMT, NULL, np+2, double);	/* Allow 2 more slots for possibly inserted cap-latitudes */
@@ -896,20 +897,20 @@ GMT_LOCAL void gmtplot_logy_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, do
 	if (y) gmt_M_free (GMT, y);
 }
 
-GMT_LOCAL void gmtplot_powx_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval) {
+GMT_LOCAL void gmtplot_powx_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval, double phase) {
 	unsigned int nx;
 	double *x = NULL;
 
-	nx = gmtlib_pow_array (GMT, w, e, dval, 0, &x);
+	nx = gmtlib_pow_array (GMT, w, e, dval, phase, 0, &x);
 	gmtplot_x_grid (GMT, PSL, s, n, x, nx);
 	if (x) gmt_M_free (GMT, x);
 }
 
-GMT_LOCAL void gmtplot_powy_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval) {
+GMT_LOCAL void gmtplot_powy_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval, double phase) {
 	unsigned int ny;
 	double *y = NULL;
 
-	ny = gmtlib_pow_array (GMT, s, n, dval, 1, &y);
+	ny = gmtlib_pow_array (GMT, s, n, dval, phase, 1, &y);
 	gmtplot_y_grid (GMT, PSL, w, e, y, ny);
 	if (y) gmt_M_free (GMT, y);
 }
@@ -949,10 +950,18 @@ GMT_LOCAL void gmtplot_fancy_frame_offset (struct GMT_CTRL *GMT, double angle, d
 	shift[1] = -GMT->current.setting.map_frame_width * c;
 }
 
+GMT_LOCAL struct GMT_PLOT_AXIS_ITEM *gmtplot_fancy_frame_item (struct GMT_CTRL *GMT, unsigned int axis, unsigned int k) {
+	/* Item giving the checker interval; with only -Bg the primary frame uses the gridline interval */
+	struct GMT_PLOT_AXIS_ITEM *T = &GMT->current.map.frame.axis[axis].item[k ? GMT_TICK_LOWER : GMT_TICK_UPPER];
+	struct GMT_PLOT_AXIS_ITEM *G = &GMT->current.map.frame.axis[axis].item[GMT_GRID_UPPER];
+	if (k == 0 && !T->active && !G->special) T = G;	/* Custom gridlines have no regular interval for checkers */
+	return T;
+}
+
 GMT_LOCAL void gmtplot_fancy_frame_straightlon_checkers (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, bool secondary_too) {
 	/* Plot checkers along straight longitude boundaries */
 	int i, k, nx;
-	unsigned int shade, item[2] = {GMT_TICK_UPPER, GMT_TICK_LOWER};
+	unsigned int shade;
 	double dx, w1, val, v1, v2, x1, x2, y1, y2, shift_s[2], shift_n[2], scale[2];
 	struct GMT_PLOT_AXIS_ITEM *T = NULL;
 
@@ -968,11 +977,11 @@ GMT_LOCAL void gmtplot_fancy_frame_straightlon_checkers (struct GMT_CTRL *GMT, s
 	gmtplot_fancy_frame_offset (GMT, d_atan2 (y2 - y1, x2 - x1), shift_n);
 
 	for (k = 0; k < 1 + secondary_too; k++) {
-		T = &GMT->current.map.frame.axis[GMT_X].item[item[k]];
+		T = gmtplot_fancy_frame_item (GMT, GMT_X, k);
 		if (T->active) {
 			dx = gmtlib_get_map_interval (GMT, GMT->current.map.frame.axis[GMT_X].type, T);
-			shade = (urint (floor ((w - GMT->current.map.frame.axis[GMT_X].phase)/ dx))) % 2;
-			w1 = floor ((w - GMT->current.map.frame.axis[GMT_X].phase)/ dx) * dx + GMT->current.map.frame.axis[GMT_X].phase;
+			shade = (urint (floor ((w - T->phase)/ dx))) % 2;
+			w1 = floor ((w - T->phase)/ dx) * dx + T->phase;
 			nx = (w1 > e) ? -1 : irint (((e - w1) / dx + GMT_CONV4_LIMIT));
 			for (i = 0; i <= nx; i++) {
 				shade = !shade;
@@ -999,7 +1008,7 @@ GMT_LOCAL void gmtplot_fancy_frame_straightlon_checkers (struct GMT_CTRL *GMT, s
 GMT_LOCAL void gmtplot_fancy_frame_curvedlon_checkers (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, bool secondary_too) {
 	/* Plot checkers along curved longitude boundaries */
 	int i, k, nx;
-	unsigned int shade, item[2] = {GMT_TICK_UPPER, GMT_TICK_LOWER};
+	unsigned int shade;
 	double dx, w1, v1, v2, val, x1, x2, y1, y2, az1, az2, dr, scale[2], radius_s, radius_n;
 	struct GMT_PLOT_AXIS_ITEM *T;
 
@@ -1012,11 +1021,11 @@ GMT_LOCAL void gmtplot_fancy_frame_curvedlon_checkers (struct GMT_CTRL *GMT, str
 	radius_n = hypot (x2 - GMT->current.proj.c_x0, y2 - GMT->current.proj.c_y0);
 
 	for (k = 0; k < 1 + secondary_too; k++) {
-		T = &GMT->current.map.frame.axis[GMT_X].item[item[k]];
+		T = gmtplot_fancy_frame_item (GMT, GMT_X, k);
 		if (T->active) {
 			dx = gmtlib_get_map_interval (GMT, GMT->current.map.frame.axis[GMT_X].type, T);
-			shade = urint (floor ((w - GMT->current.map.frame.axis[GMT_X].phase) / dx)) % 2;
-			w1 = floor ((w - GMT->current.map.frame.axis[GMT_X].phase)/dx) * dx + GMT->current.map.frame.axis[GMT_X].phase;
+			shade = urint (floor ((w - T->phase) / dx)) % 2;
+			w1 = floor ((w - T->phase)/dx) * dx + T->phase;
 			nx = (w1 > e) ? -1 : irint ((e-w1) / dx + GMT_CONV4_LIMIT);
 			for (i = 0; i <= nx; i++) {
 				shade = !shade;
@@ -1061,7 +1070,7 @@ GMT_LOCAL void gmtplot_fancy_frame_curvedlon_checkers (struct GMT_CTRL *GMT, str
 GMT_LOCAL void gmtplot_fancy_frame_straightlat_checkers (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, bool secondary_too) {
 	/* Plot checkers along straight latitude boundaries */
 	int i, k, ny;
-	unsigned int shade, item[2] = {GMT_TICK_UPPER, GMT_TICK_LOWER};
+	unsigned int shade;
 	double dy, s1, val, v1, v2, x1, x2, y1, y2, shift_w[2], shift_e[2], scale[2];
 	struct GMT_PLOT_AXIS_ITEM *T = NULL;
 
@@ -1079,11 +1088,11 @@ GMT_LOCAL void gmtplot_fancy_frame_straightlat_checkers (struct GMT_CTRL *GMT, s
 	/* Tick S-N axes */
 
 	for (k = 0; k < 1 + secondary_too; k++) {
-		T = &GMT->current.map.frame.axis[GMT_Y].item[item[k]];
+		T = gmtplot_fancy_frame_item (GMT, GMT_Y, k);
 		if (T->active) {
 			dy = gmtlib_get_map_interval (GMT, GMT->current.map.frame.axis[GMT_Y].type, T);
-			shade = urint (floor ((s - GMT->current.map.frame.axis[GMT_Y].phase) / dy)) % 2;
-			s1 = floor((s - GMT->current.map.frame.axis[GMT_Y].phase)/dy) * dy + GMT->current.map.frame.axis[GMT_Y].phase;
+			shade = urint (floor ((s - T->phase) / dy)) % 2;
+			s1 = floor((s - T->phase)/dy) * dy + T->phase;
 			ny = (s1 > n) ? -1 : irint ((n-s1) / dy + GMT_CONV4_LIMIT);
 			for (i = 0; i <= ny; i++) {
 				shade = !shade;
@@ -1137,7 +1146,7 @@ GMT_LOCAL void gmtplot_fancy_frame_straight_outline (struct GMT_CTRL *GMT, struc
 		++kn;
 	}
 	axis = side % 2;	/* Gives 0 for GMT_X and 1 for GMT_Y */
-	T = &GMT->current.map.frame.axis[axis].item[GMT_TICK_UPPER];
+	T = gmtplot_fancy_frame_item (GMT, axis, 0);
 	if (!T->active) return;
 
 	gmt_geo_to_xy (GMT, lonA, latA, &x[0], &y[0]);
@@ -1198,7 +1207,7 @@ GMT_LOCAL void gmtplot_fancy_frame_curved_outline (struct GMT_CTRL *GMT, struct 
 }
 
 GMT_LOCAL void gmtplot_rounded_framecorners (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, bool secondary_too) {
-	unsigned int k, kn, item[2] = {GMT_TICK_UPPER, GMT_TICK_LOWER};
+	unsigned int k, kn;
 	double x1, y1, x2, y2, anglew, anglee, x, y, width;
 	struct GMT_PLOT_AXIS_ITEM *Tx = NULL, *Ty = NULL;
 
@@ -1215,8 +1224,8 @@ GMT_LOCAL void gmtplot_rounded_framecorners (struct GMT_CTRL *GMT, struct PSL_CT
 	width = ((secondary_too) ? 0.5 : 1.0) * fabs (GMT->current.setting.map_frame_width);
 	kn = (secondary_too) ? 2 : 1;
 	for (k = 0; k < kn; k++) {
-		Tx = &GMT->current.map.frame.axis[GMT_X].item[item[k]];
-		Ty = &GMT->current.map.frame.axis[GMT_Y].item[item[k]];
+		Tx = gmtplot_fancy_frame_item (GMT, GMT_X, k);
+		Ty = gmtplot_fancy_frame_item (GMT, GMT_Y, k);
 		if (!(Tx->active && Ty->active)) continue;
 		if (GMT->current.map.frame.side[S_SIDE] && GMT->current.map.frame.side[E_SIDE]) {
 			gmt_geo_to_xy (GMT, e, s, &x, &y);
@@ -1990,7 +1999,7 @@ GMT_LOCAL int gmtplot_get_current_gridlines (struct GMT_CTRL *GMT, double *dx, d
 
 GMT_LOCAL void gmtplot_map_gridlines (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n) {
 	unsigned int k, i, np, item[2] = {GMT_GRID_UPPER, GMT_GRID_LOWER};
-	double dx, dy, *v = NULL;
+	double dx, dy, px, py, *v = NULL;
 	bool reset = false;
 	struct GMT_PLOT_AXIS *A[2] = {NULL, NULL};
 
@@ -2014,6 +2023,8 @@ GMT_LOCAL void gmtplot_map_gridlines (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL
 		A[GMT_Y] = &GMT->current.map.frame.axis[GMT_Y];	/* Short-hand for y-axis */
 		dx = gmtlib_get_map_interval (GMT, A[GMT_X]->type, &A[GMT_X]->item[item[k]]);	/* x grid spacing; will be 0 if custom intervals */
 		dy = gmtlib_get_map_interval (GMT, A[GMT_Y]->type, &A[GMT_Y]->item[item[k]]);	/* y grid spacing; will be 0 if custom intervals */
+		px = A[GMT_X]->item[item[k]].phase;	/* Phase shift of the x gridlines only */
+		py = A[GMT_Y]->item[item[k]].phase;	/* Phase shift of the y gridlines only */
 
 		if (!(A[GMT_X]->item[item[k]].active || A[GMT_Y]->item[item[k]].active)) continue;	/* Neither is active */
 
@@ -2031,11 +2042,11 @@ GMT_LOCAL void gmtplot_map_gridlines (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL
 		else if (GMT->current.proj.xyz_projection[GMT_X] == GMT_LOG10)
 			gmtplot_logx_grid (GMT, PSL, w, e, s, n, dx);
 		else if (GMT->current.proj.xyz_projection[GMT_X] == GMT_POW)
-			gmtplot_powx_grid (GMT, PSL, w, e, s, n, dx);
+			gmtplot_powx_grid (GMT, PSL, w, e, s, n, dx, px);
 		else if (GMT->current.map.frame.obl_grid)	/* Draw oblique grid lines that go S to N */
-			gmtplot_linearx_oblgrid (GMT, PSL, w, e, s, n, dx);
+			gmtplot_linearx_oblgrid (GMT, PSL, w, e, s, n, dx, px);
 		else	/* Draw grid lines that go S to N */
-			gmt_linearx_grid (GMT, PSL, w, e, s, n, dx);
+			gmt_linearx_grid (GMT, PSL, w, e, s, n, dx, px);
 
 		if (A[GMT_Y]->item[item[k]].special && (np = gmtlib_load_custom_annot(GMT, &GMT->current.map.frame.axis[GMT_Y], 'g', &v, NULL, k))) {
 			gmtplot_y_grid (GMT, PSL, w, e, v, np);
@@ -2047,11 +2058,11 @@ GMT_LOCAL void gmtplot_map_gridlines (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL
 		else if (GMT->current.proj.xyz_projection[GMT_Y] == GMT_LOG10)
 			gmtplot_logy_grid (GMT, PSL, w, e, s, n, dy);
 		else if (GMT->current.proj.xyz_projection[GMT_Y] == GMT_POW)
-			gmtplot_powy_grid (GMT, PSL, w, e, s, n, dy);
+			gmtplot_powy_grid (GMT, PSL, w, e, s, n, dy, py);
 		else if (GMT->current.map.frame.obl_grid)	/* Draw oblique grid lines that go S to N */
-			gmtplot_lineary_oblgrid (GMT, PSL, w, e, s, n, dx);
+			gmtplot_lineary_oblgrid (GMT, PSL, w, e, s, n, dx, py);
 		else	/* Draw grid lines that go E to W */
-			gmtplot_lineary_grid (GMT, PSL, w, e, s, n, dy);
+			gmtplot_lineary_grid (GMT, PSL, w, e, s, n, dy, py);
 
 		PSL_setdash (PSL, NULL, 0);
 	}
@@ -2263,7 +2274,7 @@ GMT_LOCAL void gmtplot_map_gridticks (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL
 			double limit[2] = {s, n}, sign[2] = {-1.0, +1.0}, *xp = NULL, *yp = NULL;
 
 			/* Do coarser meridional lines inside polar cap */
-			nx_p = gmtlib_linear_array (GMT, w, e, GMT->current.setting.map_polar_cap[1], GMT->current.map.frame.axis[GMT_X].phase, &xp);
+			nx_p = gmtlib_linear_array (GMT, w, e, GMT->current.setting.map_polar_cap[1], GMT->current.map.frame.axis[GMT_X].item[item[k]].phase, &xp);
 			for (cap = 0; cap < 2; cap++) {	/* For south and north cap */
 				if (GMT->current.setting.map_polar_cap[0] < fabs (limit[cap])) {	/* Tick this polar cap */
 					yj = sign[cap] * GMT->current.setting.map_polar_cap[0];
@@ -2372,7 +2383,7 @@ GMT_LOCAL void gmtplot_map_tickitem (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL,
 		if (GMT->current.map.frame.axis[GMT_X].file_custom[item & 1])
 			nx = gmtlib_coordinate_array (GMT, w, e, &GMT->current.map.frame.axis[GMT_X].item[item], &val, NULL);
 		else
-			nx = gmtlib_linear_array (GMT, w, e, dx, GMT->current.map.frame.axis[GMT_X].phase, &val);
+			nx = gmtlib_linear_array (GMT, w, e, dx, GMT->current.map.frame.axis[GMT_X].item[item].phase, &val);
 		for (i = 0; i < nx; i++)  {
 			shift = gmtplot_shift_gridline (GMT, val[i], GMT_X);
 			gmtplot_map_lontick (GMT, PSL, val[i] + shift, s, n, len);
@@ -2385,9 +2396,9 @@ GMT_LOCAL void gmtplot_map_tickitem (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL,
 			if (GMT->current.map.frame.axis[GMT_Y].file_custom[item & 1])
 				ny = gmtlib_coordinate_array (GMT, 0.0, GMT->current.proj.z_radius-s, &GMT->current.map.frame.axis[GMT_Y].item[item], &val, NULL);
 			else if (GMT->current.proj.z_down == GMT_ZDOWN_Z) /* z = n - r */
-				ny = gmtlib_linear_array (GMT, 0.0, GMT->current.proj.z_radius-s, dy, GMT->current.map.frame.axis[GMT_Y].phase, &val);
+				ny = gmtlib_linear_array (GMT, 0.0, GMT->current.proj.z_radius-s, dy, GMT->current.map.frame.axis[GMT_Y].item[item].phase, &val);
 			else if (GMT->current.proj.z_down == GMT_ZDOWN_ZP) /* r = rp - z */
-				ny = gmtlib_linear_array (GMT, GMT->current.proj.z_radius-n, GMT->current.proj.z_radius-s, dy, GMT->current.map.frame.axis[GMT_Y].phase, &val);
+				ny = gmtlib_linear_array (GMT, GMT->current.proj.z_radius-n, GMT->current.proj.z_radius-s, dy, GMT->current.map.frame.axis[GMT_Y].item[item].phase, &val);
 			for (i = 0; i < ny; i++) {
 				if (GMT->current.proj.z_down == GMT_ZDOWN_ZP)
 					val[i] = GMT->current.proj.z_radius - val[i];	/* These are the z values needed for positioning */
@@ -2399,7 +2410,7 @@ GMT_LOCAL void gmtplot_map_tickitem (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL,
 			if (GMT->current.map.frame.axis[GMT_Y].file_custom[item & 1])
 				ny = gmtlib_coordinate_array (GMT, s, n, &GMT->current.map.frame.axis[GMT_Y].item[item], &val, NULL);
 			else
-				ny = gmtlib_linear_array (GMT, s, n, dy, GMT->current.map.frame.axis[GMT_Y].phase, &val);
+				ny = gmtlib_linear_array (GMT, s, n, dy, GMT->current.map.frame.axis[GMT_Y].item[item].phase, &val);
 		}
 		for (i = 0; i < ny; i++) {
 			if (gmtplot_skip_polar_apex_annotation (GMT, i, val, ny)) continue;
@@ -2523,9 +2534,9 @@ GMT_LOCAL void gmtplot_consider_internal_annotations (struct GMT_CTRL *GMT, stru
 			if (GMT->current.map.frame.axis[GMT_Y].file_custom[0])
 				ny = gmtlib_coordinate_array (GMT, 0.0, GMT->current.proj.z_radius-s, &GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER], &tval, &label_c);
 			else if (GMT->current.proj.z_down == GMT_ZDOWN_Z) /* z = n - r */
-				ny = gmtlib_linear_array (GMT, 0.0, GMT->current.proj.z_radius-s, dy, GMT->current.map.frame.axis[GMT_Y].phase, &tval);
+				ny = gmtlib_linear_array (GMT, 0.0, GMT->current.proj.z_radius-s, dy, GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].phase, &tval);
 			else if (GMT->current.proj.z_down == GMT_ZDOWN_ZP) /* z = n - r */
-				ny = gmtlib_linear_array (GMT, GMT->current.proj.z_radius-n, GMT->current.proj.z_radius-s, dy, GMT->current.map.frame.axis[GMT_Y].phase, &tval);
+				ny = gmtlib_linear_array (GMT, GMT->current.proj.z_radius-n, GMT->current.proj.z_radius-s, dy, GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].phase, &tval);
 			val = gmt_M_memory (GMT, NULL, ny, double);
 			for (i = 0; i < ny; i++) {
 				if (GMT->current.proj.z_down == GMT_ZDOWN_ZP)
@@ -2538,7 +2549,7 @@ GMT_LOCAL void gmtplot_consider_internal_annotations (struct GMT_CTRL *GMT, stru
 			if (GMT->current.map.frame.axis[GMT_Y].file_custom[0])
 				ny = gmtlib_coordinate_array (GMT, s, n, &GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER], &val, &label_c);
 			else
-				ny = gmtlib_linear_array (GMT, s, n, dy, GMT->current.map.frame.axis[GMT_Y].phase, &val);
+				ny = gmtlib_linear_array (GMT, s, n, dy, GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].phase, &val);
 			tval = val;	/* Here they are the same thing */
 		}
 
@@ -2618,7 +2629,7 @@ GMT_LOCAL void gmtplot_consider_internal_annotations (struct GMT_CTRL *GMT, stru
 		if (GMT->current.map.frame.axis[GMT_X].file_custom[0])
 			nx = gmtlib_coordinate_array (GMT, w, e, &GMT->current.map.frame.axis[GMT_X].item[GMT_ANNOT_UPPER], &val, &label_c);
 		else
-			nx = gmtlib_linear_array (GMT, w, e, dx, GMT->current.map.frame.axis[GMT_X].phase, &val);
+			nx = gmtlib_linear_array (GMT, w, e, dx, GMT->current.map.frame.axis[GMT_X].item[GMT_ANNOT_UPPER].phase, &val);
 		//if (nx && doubleAlmostEqualZero (val[0], w)) first = 1;
 		if (nx && doubleAlmostEqualZero (val[nx-1], e)) nx--;
 
@@ -2798,7 +2809,8 @@ GMT_LOCAL void gmtplot_map_annotate (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL,
 		proj_A = (GMT->current.proj.projection_GMT == GMT_MERCATOR || GMT->current.proj.projection_GMT == GMT_OBLIQUE_MERC ||
 			GMT->current.proj.projection_GMT == GMT_WINKEL || GMT->current.proj.projection_GMT == GMT_ECKERT4 || GMT->current.proj.projection_GMT == GMT_ECKERT6 ||
 			GMT->current.proj.projection_GMT == GMT_ROBINSON || GMT->current.proj.projection_GMT == GMT_CYL_EQ || GMT->current.proj.projection_GMT == GMT_CYL_STEREO ||
-			GMT->current.proj.projection_GMT == GMT_CYL_EQDIST || GMT->current.proj.projection_GMT == GMT_MILLER || GMT->current.proj.projection_GMT == GMT_LINEAR);
+			GMT->current.proj.projection_GMT == GMT_CYL_EQDIST || GMT->current.proj.projection_GMT == GMT_MILLER || GMT->current.proj.projection_GMT == GMT_LINEAR ||
+			GMT->current.proj.projection_GMT == GMT_PROJ4_EQEARTH);
 		proj_B = (GMT->current.proj.projection_GMT == GMT_HAMMER || GMT->current.proj.projection_GMT == GMT_MOLLWEIDE ||
 			GMT->current.proj.projection_GMT == GMT_SINUSOIDAL);
 		if (gmt_M_is_conical (GMT) && gmt_M_360_range (w, e))	/* Special case since 360 longitudes do not form a circle but a pacman shape */
@@ -2853,7 +2865,7 @@ GMT_LOCAL void gmtplot_map_annotate (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL,
 			if (GMT->current.map.frame.axis[GMT_X].file_custom[k])
 				nx = gmtlib_coordinate_array(GMT, w, e, &GMT->current.map.frame.axis[GMT_X].item[GMT_ANNOT_UPPER+k], &val, &label_c);
 			else
-				nx = gmtlib_linear_array (GMT, w, e, dx[k], GMT->current.map.frame.axis[GMT_X].phase, &val);
+				nx = gmtlib_linear_array (GMT, w, e, dx[k], GMT->current.map.frame.axis[GMT_X].item[GMT_ANNOT_UPPER+k].phase, &val);
 			last = nx - 1;
 			for (i = 0; i < nx; i++) {	/* Worry that we do not try to plot 0 and 360 OR -180 and +180 on top of each other */
 				if (check_edges && ((i == 0 && val[i] == w) || (i == last && val[i] == e)))
@@ -2916,9 +2928,9 @@ GMT_LOCAL void gmtplot_map_annotate (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL,
 				if (GMT->current.map.frame.axis[GMT_Y].file_custom[k])
 					ny = gmtlib_coordinate_array(GMT, 0.0, GMT->current.proj.z_radius-s, &GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER+k], &tval, &label_c);
 				else if (GMT->current.proj.z_down == GMT_ZDOWN_Z) /* z = n - r */
-					ny = gmtlib_linear_array (GMT, 0.0, GMT->current.proj.z_radius-s, dy[k], GMT->current.map.frame.axis[GMT_Y].phase, &tval);
+					ny = gmtlib_linear_array (GMT, 0.0, GMT->current.proj.z_radius-s, dy[k], GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER+k].phase, &tval);
 				else if (GMT->current.proj.z_down == GMT_ZDOWN_ZP) /* z = n - r */
-					ny = gmtlib_linear_array (GMT, GMT->current.proj.z_radius-n, GMT->current.proj.z_radius-s, dy[k], GMT->current.map.frame.axis[GMT_Y].phase, &tval);
+					ny = gmtlib_linear_array (GMT, GMT->current.proj.z_radius-n, GMT->current.proj.z_radius-s, dy[k], GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER+k].phase, &tval);
 				val = gmt_M_memory (GMT, NULL, ny, double);
 				for (i = 0; i < ny; i++) {
 					if (GMT->current.proj.z_down == GMT_ZDOWN_ZP)
@@ -2931,7 +2943,7 @@ GMT_LOCAL void gmtplot_map_annotate (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL,
 				if (GMT->current.map.frame.axis[GMT_Y].file_custom[k])
 					ny = gmtlib_coordinate_array(GMT, s, n, &GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER+k], &val, &label_c);
 				else
-					ny = gmtlib_linear_array (GMT, s, n, dy[k], GMT->current.map.frame.axis[GMT_Y].phase, &val);
+					ny = gmtlib_linear_array (GMT, s, n, dy[k], GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER+k].phase, &val);
 				tval = val;	/* Here they are the same thing */
 			}
 			PSL_command (PSL, "/PSL_AH1 0\n");	/* Initiate annotation width  */
@@ -3089,6 +3101,7 @@ GMT_LOCAL void gmtplot_map_boundary (struct GMT_CTRL *GMT) {
 		case GMT_ECKERT6:
 		case GMT_ROBINSON:
 		case GMT_VANGRINTEN:
+		case GMT_PROJ4_EQEARTH:
 			gmtplot_basic_map_boundary (GMT, PSL, w, e, s, n);
 			break;
 		case GMT_PROJ4_SPILHAUS:
@@ -5223,7 +5236,7 @@ GMT_LOCAL unsigned int gmtplot_geo_vector_smallcircle (struct GMT_CTRL *GMT, dou
 		az[0] = gmtplot_smallcircle_az (GMT, C.A, S);	/* Compute the azimuth from A to B at A along small circle */
 		scl[0] = (perspective) ? S->v.scale : gmtplot_get_local_scale (GMT, C.lon[0], C.lat[0], 0.001 * C.r, az[0]);	/* Get local deg/inch scale at A in az[0] direction */
 		dr[0] = scl[0] * (head_length - 1.1*dshift[0]);	/* This is arrow head length in degrees, approximately, adjusted for ~pen thickness to ensure no gap between head and line (the 1.1 slop) */
-		if (dr[0] > h_length_limit) {	/* Head length still too long, refuse to plot it */
+		if (dr[0] > h_length_limit * (1.0 + GMT_CONV8_LIMIT)) {	/* Head length still too long, refuse to plot it */
 			gmt_M_memcpy (Ax, C.A, 3, double);	/* No need to shorten arc at beginning */
 			heads -= 1;	/* Not purse this head any further */
 			warn = 1;
@@ -5247,7 +5260,7 @@ GMT_LOCAL unsigned int gmtplot_geo_vector_smallcircle (struct GMT_CTRL *GMT, dou
 		az[1] = -gmtplot_smallcircle_az (GMT, C.B, S);	/* Compute the azimuth from B to A at B along small circle */
 		scl[1] = (perspective) ? S->v.scale : gmtplot_get_local_scale (GMT, C.lon[1], C.lat[1], 0.01 * C.r, az[1]);	/* Get local deg/inch scale */
 		dr[1] = S->v.scale * (head_length - 1.1*dshift[1]);	/* This is arrow head length in degrees, approximately, adjusted for ~pen thickness to ensure no gap between head and line */
-		if (dr[1] > h_length_limit) {	/* Head length too long, refuse to plot it */
+		if (dr[1] > h_length_limit * (1.0 + GMT_CONV8_LIMIT)) {	/* Head length too long, refuse to plot it */
 			gmt_M_memcpy (Bx, C.B, 3, double);	/* No need to shorten arc at end */
 			heads -= 1;	/* Not purse this head any further */
 			warn = 1;
@@ -5476,7 +5489,7 @@ GMT_LOCAL unsigned int gmtplot_geo_vector_greatcircle (struct GMT_CTRL *GMT, dou
 		az[0] = gmt_az_backaz (GMT, C.lon[0], C.lat[0], C.lon[1], C.lat[1], false);	/* Compute the azimuth from A to B at A along great circle */
 		scl[0] = (perspective) ? S->v.scale : gmtplot_get_local_scale (GMT, C.lon[0], C.lat[0], 0.001 * C.r, az[0]);	/* Get local deg/inch scale at A in az[0] direction */
 		dr[0] = scl[0] * (head_length - 1.1*dshift[0]);	/* This is arrow head length in degrees, approximately, adjusted for ~pen thickness to ensure no gap between head and line */
-		if (dr[0] > h_length_limit) {   /* Head length still too long, refuse to plot it */
+		if (dr[0] > h_length_limit * (1.0 + GMT_CONV8_LIMIT)) {   /* Head length still too long, refuse to plot it */
 			gmt_M_memcpy (Ax, C.A, 3, double);	/* No need to shorten arc at beginning */
 			heads -= 1;	/* Not purse this head any further */
 			warn = 1;
@@ -5496,7 +5509,7 @@ GMT_LOCAL unsigned int gmtplot_geo_vector_greatcircle (struct GMT_CTRL *GMT, dou
 		az[1] = gmt_az_backaz (GMT, C.lon[1], C.lat[1], C.lon[0], C.lat[0], false);	/* Compute the azimuth from B to A at B along great circle */
 		scl[1] = (perspective) ? S->v.scale : gmtplot_get_local_scale (GMT, C.lon[1], C.lat[1], 0.01 * C.r, az[1]);	/* Get local deg/inch scale */
 		dr[1] = scl[1] * (head_length - 1.1*dshift[1]);	/* This is arrow head length in degrees, approximately, adjusted for ~pen thickness to ensure no gap between head and line */
-		if (dr[1] > h_length_limit) {	/* Head length still too long, refuse to plot it */
+		if (dr[1] > h_length_limit * (1.0 + GMT_CONV8_LIMIT)) {	/* Head length still too long, refuse to plot it */
 			gmt_M_memcpy (Bx, C.B, 3, double);	/* No need to shorten arc at end */
 			heads -= 2;	/* Not purse this head any further */
 			warn = 1;
@@ -5652,12 +5665,19 @@ void gmt_map_text (struct GMT_CTRL *GMT, double x, double y, struct GMT_FONT *fo
 		PSL_plottext (PSL, x, y, font->size, label, angle, just, form);
 }
 
+GMT_LOCAL bool gmtplot_upside_down_3D (struct GMT_CTRL *GMT, double angle) {
+	/* True if text at this x-y plane angle would read right-to-left (or downward) in the perspective view */
+	double s, c;
+	sincosd (angle + GMT->current.proj.z_project.view_azimuth, &s, &c);
+	return (c > GMT_CONV8_LIMIT || (fabs (c) <= GMT_CONV8_LIMIT && s > 0.0));
+}
+
 void gmt_xy_axis (struct GMT_CTRL *GMT, double x0, double y0, double length, double val0, double val1, struct GMT_PLOT_AXIS *A, bool below, unsigned side) {
 	unsigned int k, i, nx, nx1, np = 0;/* Misc. variables */
 	unsigned int annot_pos;	/* Either 0 for upper annotation or 1 for lower annotation */
 	unsigned int primary;		/* Axis item number of annotation with largest interval/unit */
 	unsigned int axis = A->id;	/* Axis id (GMT_X, GMT_Y, GMT_Z) */
-	unsigned int justify;
+	unsigned int justify[2];	/* Text justification for primary [0] and secondary [1] annotations */
 	unsigned int lx_just = PSL_BC, ly_just = PSL_BC;
 	bool horizontal;		/* true if axis is horizontal */
 	bool annotate = ((side & GMT_AXIS_ANNOT) > 0);
@@ -5668,16 +5688,18 @@ void gmt_xy_axis (struct GMT_CTRL *GMT, double x0, double y0, double length, dou
 	bool do_annot;		/* true unless we are dealing with Gregorian weeks */
 	bool do_tick;		/* true unless we are dealing with bits of weeks */
 	bool form;			/* true for outline font */
-	bool ortho = false;		/* true if annotations are orthogonal to axes */
+	bool ortho = false;		/* true if annotations are orthogonal to axes (based on primary settings; drives axis-wide layout) */
+	bool ortho2[2];			/* Same, but independently for primary [0] and secondary [1] annotations */
 	bool flip = false;		/* true if annotations are inside axes */
 	bool MM_set = false;		/* true after we define the MM PS macro for label offsets */
-	bool angled = false;		/* True if user used +angle to select a slanted annotation */
-	bool skip = false, just_set = false;
+	bool angled[2] = {false, false};	/* True if user used +angle to select a slanted annotation, per primary/secondary */
+	bool skip2[2] = {false, false}, just_set2[2] = {false, false};
 	bool save_pi = GMT->current.plot.substitute_pi;
     bool skip_center_annot = false; /* May be set to true to avoid annotation where two graph axes intersect */
     bool center_reset = false;
+	unsigned int pr;	/* Loop variable over GMT_PRIMARY/GMT_SECONDARY */
 	double *knots = NULL, *knots_p = NULL;	/* Array pointers with tick/annotation knots, the latter for primary annotations */
-	double x, t_use, text_angle, cos_a = 0.0, sin_a = 0.0, delta;	/* Misc. variables */
+	double x, t_use, text_angle[2], cos_a[2] = {0.0, 0.0}, sin_a[2] = {0.0, 0.0}, delta;	/* Misc. variables, now per primary [0] / secondary [1] */
 	double x_angle_add = 0.0, y_angle_add = 0.0;	/* Used when dealing with perspectives */
     double x_axis_pos = 0.0, y_axis_pos = 0.0;  /* Normal starting points for drawing x or y axis */
     double skip_val = 0.0;	/* Knot value to be skipped if graph-centered is selected */
@@ -5705,10 +5727,9 @@ void gmt_xy_axis (struct GMT_CTRL *GMT, double x0, double y0, double length, dou
 	horizontal = (axis == GMT_X);	/* This is a horizontal axis */
 	xyz_fwd = ((axis == GMT_X) ? &gmt_x_to_xx : (axis == GMT_Y) ? &gmt_y_to_yy : &gmt_z_to_zz);
 	primary = gmtplot_get_primary_annot (A);			/* Find primary axis items */
-	if (A->use_angle) {	/* Must honor the +a modifier */
-		if (axis != GMT_X && doubleAlmostEqualZero (A->angle, 90.0)) ortho = false, just_set = true;	/* Y/Z-Annotations are parallel */
-		else if (axis != GMT_X && doubleAlmostEqualZero (A->angle, 0.0)) ortho = true, just_set = true;	/* Y/Z-Annotations are normal */
-		if (doubleAlmostEqualZero (A->angle, 0.0)) skip = true;	/* Annotations are parallel so do nothing */
+	if (A->use_angle[GMT_PRIMARY]) {	/* Must honor the +a modifier - use primary setting to drive axis-wide layout (side, offsets) */
+		if (axis != GMT_X && doubleAlmostEqualZero (A->angle[GMT_PRIMARY], 90.0)) ortho = false;	/* Y/Z-Annotations are parallel */
+		else if (axis != GMT_X && doubleAlmostEqualZero (A->angle[GMT_PRIMARY], 0.0)) ortho = true;	/* Y/Z-Annotations are normal */
 	}
 	else if (strchr (GMT->current.setting.map_annot_ortho, axis_chr[axis][below]))
 		ortho = true;	/* Annotations are orthogonal for this axis */
@@ -5716,41 +5737,55 @@ void gmt_xy_axis (struct GMT_CTRL *GMT, double x0, double y0, double length, dou
 	faro = (neg == (horizontal && !ortho));			/* Current point is at the far side of the tickmark? */
 	if (A->type != GMT_TIME) {						/* Set the annotation format template */
 		int n_dec = gmt_get_format (GMT, gmtlib_get_map_interval (GMT, A->type, &A->item[GMT_ANNOT_UPPER]), A->unit, A->prefix, format);
-		if (!doubleAlmostEqualZero (A->phase, 0.0)) {	/* Phase is nonzero, must see if adding it gives more decimals */
+		if (!doubleAlmostEqualZero (A->item[GMT_ANNOT_UPPER].phase, 0.0)) {	/* Phase is nonzero, must see if adding it gives more decimals */
 			char format_w_phase[GMT_LEN256] = {""};	/* Format used if phase is added */
-			int ndec_p = gmt_get_format (GMT, gmtlib_get_map_interval (GMT, A->type, &A->item[GMT_ANNOT_UPPER]) + A->phase, A->unit, A->prefix, format_w_phase);
+			int ndec_p = gmt_get_format (GMT, gmtlib_get_map_interval (GMT, A->type, &A->item[GMT_ANNOT_UPPER]) + A->item[GMT_ANNOT_UPPER].phase, A->unit, A->prefix, format_w_phase);
 			if (ndec_p > n_dec)	/* Use the phase format which has more decimals */
 				strncpy (format, format_w_phase, GMT_LEN256);
 		}
 	}
-	text_angle = (ortho == horizontal) ? 90.0 : 0.0;
-	justify = (ortho) ? PSL_MR : PSL_BC;
-	if (A->use_angle && !skip) {	/* User override annotation angle */
-		text_angle = A->angle;
-		angled = true;
-		if (!just_set) {
-			if (text_angle > 0.0)
-				justify = (below) ? PSL_MR : PSL_ML;
-			else
-				justify = (below) ? PSL_ML : PSL_MR;
+	/* Compute angle/justify/ortho independently for primary [GMT_PRIMARY] and secondary [GMT_SECONDARY] annotations,
+	 * so -Bp...+a<angle1> and -Bs...+a<angle2> can differ (see issue #7036). */
+	for (pr = GMT_PRIMARY; pr <= GMT_SECONDARY; pr++) {
+		ortho2[pr] = ortho;	/* Start from the axis-wide default */
+		skip2[pr] = just_set2[pr] = false;
+		if (A->use_angle[pr]) {
+			if (axis != GMT_X && doubleAlmostEqualZero (A->angle[pr], 90.0)) ortho2[pr] = false, just_set2[pr] = true;
+			else if (axis != GMT_X && doubleAlmostEqualZero (A->angle[pr], 0.0)) ortho2[pr] = true, just_set2[pr] = true;
+			if (doubleAlmostEqualZero (A->angle[pr], 0.0)) skip2[pr] = true;	/* Annotations are parallel so do nothing */
 		}
-		if (axis == GMT_Y) {
-			ortho = true;
-			if (just_set && !below) justify = PSL_TC;
-		}
-		if (axis == GMT_X) {
-			cos_a = 0.5 * cosd (text_angle);	/* Half-height of text at an angle */
-			sin_a = fabs (sind (text_angle));	/* Fraction of y offset due to slanted annotation */
-		}
-		else {
-			cos_a = cosd (text_angle);	/* Full-height of text at an angle */
-			sin_a = fabs (sind (text_angle));	/* The y offset due to slanted annotation */
+		text_angle[pr] = (ortho2[pr] == horizontal) ? 90.0 : 0.0;
+		justify[pr] = (ortho2[pr]) ? PSL_MR : PSL_BC;
+		if (A->use_angle[pr] && !skip2[pr]) {	/* User override annotation angle for this level */
+			text_angle[pr] = A->angle[pr];
+			angled[pr] = true;
+			if (!just_set2[pr]) {
+				if (text_angle[pr] > 0.0)
+					justify[pr] = (below) ? PSL_MR : PSL_ML;
+				else
+					justify[pr] = (below) ? PSL_ML : PSL_MR;
+			}
+			if (axis == GMT_Y) {
+				ortho2[pr] = true;
+				if (just_set2[pr] && !below) justify[pr] = PSL_TC;
+			}
+			if (axis == GMT_X) {
+				cos_a[pr] = 0.5 * cosd (text_angle[pr]);	/* Half-height of text at an angle */
+				sin_a[pr] = fabs (sind (text_angle[pr]));	/* Fraction of y offset due to slanted annotation */
+			}
+			else {
+				cos_a[pr] = cosd (text_angle[pr]);	/* Full-height of text at an angle */
+				sin_a[pr] = fabs (sind (text_angle[pr]));	/* The y offset due to slanted annotation */
+			}
 		}
 	}
 	flip = (GMT->current.setting.map_frame_type & GMT_IS_INSIDE);	/* Inside annotation */
-	if (axis != GMT_Z && GMT->current.proj.three_D && GMT->current.proj.z_project.cos_az > 0) {	/* Rotate x/y-annotations when seen "from North" */
-		if (!flip) justify = gmt_flip_justify (GMT, justify);
-		text_angle += 180.0;
+	if (axis != GMT_Z && GMT->current.proj.three_D) {	/* Rotate x/y-annotations that would appear upside down */
+		for (pr = GMT_PRIMARY; pr <= GMT_SECONDARY; pr++) {
+			if (!gmtplot_upside_down_3D (GMT, text_angle[pr])) continue;
+			if (!flip) justify[pr] = gmt_flip_justify (GMT, justify[pr]);
+			text_angle[pr] += 180.0;
+		}
 	}
 //	else if (flip)
 //		justify = gmt_flip_justify (GMT, justify);
@@ -5919,11 +5954,11 @@ void gmt_xy_axis (struct GMT_CTRL *GMT, double x0, double y0, double length, dou
 				}
 				else
 					gmtlib_get_coordinate_label (GMT, string, &GMT->current.plot.calclock, format, T, knots[i], delta);	/* Get annotation string */
-				PSL_deftextdim (PSL, ortho ? "-w" : "-h", font.size, string);
+				PSL_deftextdim (PSL, ortho2[annot_pos] ? "-w" : "-h", font.size, string);
 				PSL_command (PSL, "mx\n");		/* Update the longest annotation stored in PSL_AH? */
 			}
 			PSL_command (PSL, "def\n");	/* Finalize the definition of longest (y-axis) or tallest (x-annotation) found */
-			if (angled && axis == GMT_X) {	/* Also need annotation width since a component of length is projected in the y-direction so label and title must be displaced by this amount */
+			if (angled[annot_pos] && axis == GMT_X) {	/* Also need annotation width since a component of length is projected in the y-direction so label and title must be displaced by this amount */
 				/* Note: PSL_slant_y will also be used when placing a Cartesian frame title */
 				PSL_command (PSL, "/PSL_slant_y ");
 				if (label_c && label_c[nx1-1] && label_c[nx1-1][0])	/* We only use the string for the max annotation value at index nx1-1 */
@@ -5931,12 +5966,12 @@ void gmt_xy_axis (struct GMT_CTRL *GMT, double x0, double y0, double length, dou
 				else
 					gmtlib_get_coordinate_label (GMT, string, &GMT->current.plot.calclock, format, T, knots[nx1-1], delta);	/* Get annotation string */
 				PSL_deftextdim (PSL, "-w", font.size, string);	/* Compute the width */
-				PSL_command (PSL, " %.12g mul def\n", sin_a);	/* Multiply this width by sine of the angle to get the y-component */
-				//PSL_command (PSL, " %.12g mul %g add def\n", sin_a, PSL_IZ (PSL, 72.0 * GMT->current.setting.font_annot[GMT_PRIMARY].size));	/* Multiply this width by sine of the angle to get the y-component */
+				PSL_command (PSL, " %.12g mul def\n", sin_a[annot_pos]);	/* Multiply this width by sine of the angle to get the y-component */
+				//PSL_command (PSL, " %.12g mul %g add def\n", sin_a[annot_pos], PSL_IZ (PSL, 72.0 * GMT->current.setting.font_annot[GMT_PRIMARY].size));	/* Multiply this width by sine of the angle to get the y-component */
 			}
-			else if (angled && axis == GMT_Y) {	/* Need a slant in x and reset PSL_AH? to 0 */
-				//PSL_command (PSL, "/PSL_slant_x PSL_AH%d %.12g mul %g add def\n", annot_pos, cos_a, PSL_IZ (PSL, 72.0 * GMT->current.setting.font_annot[GMT_PRIMARY].size));	/* Largest annotation width (or height) so far */
-				PSL_command (PSL, "/PSL_slant_x PSL_AH%d %.12g mul  def\n", annot_pos, cos_a);	/* Largest annotation width (or height) so far */
+			else if (angled[annot_pos] && axis == GMT_Y) {	/* Need a slant in x and reset PSL_AH? to 0 */
+				//PSL_command (PSL, "/PSL_slant_x PSL_AH%d %.12g mul %g add def\n", annot_pos, cos_a[annot_pos], PSL_IZ (PSL, 72.0 * GMT->current.setting.font_annot[GMT_PRIMARY].size));	/* Largest annotation width (or height) so far */
+				PSL_command (PSL, "/PSL_slant_x PSL_AH%d %.12g mul  def\n", annot_pos, cos_a[annot_pos]);	/* Largest annotation width (or height) so far */
 				PSL_command (PSL, "/PSL_AH%d 0 def\n", annot_pos);	/* Largest annotation width (or height) so far */
 			}
 
@@ -5956,17 +5991,17 @@ void gmt_xy_axis (struct GMT_CTRL *GMT, double x0, double y0, double length, dou
 				if (!is_interval && gmtplot_skip_second_annot (k, knots[i], knots_p, np, primary)) continue;	/* Secondary annotation skipped when coinciding with primary annotation */
 				/* Move to new anchor point */
 				PSL_command (PSL, "%d PSL_A%d_y MM\n", PSL_IZ (PSL, x), annot_pos);
-				if (angled) {	/* Must compensate for rotated textbox sticking too close to axis */
+				if (angled[annot_pos]) {	/* Must compensate for rotated textbox sticking too close to axis */
 					if (below) /* S axis */
-						PSL_command (PSL, "0 PSL_AH%d 1 %.12g sub mul G\n", annot_pos, cos_a);
+						PSL_command (PSL, "0 PSL_AH%d 1 %.12g sub mul G\n", annot_pos, cos_a[annot_pos]);
 					else /* N axis */
-						PSL_command (PSL, "0 PSL_AH%d %.12g mul G\n", annot_pos, cos_a);
+						PSL_command (PSL, "0 PSL_AH%d %.12g mul G\n", annot_pos, cos_a[annot_pos]);
 				}
 				if (label_c && label_c[i] && label_c[i][0])
 					strncpy (string, label_c[i], GMT_LEN256-1);
 				else
 					gmtlib_get_coordinate_label (GMT, string, &GMT->current.plot.calclock, format, T, knots[i], delta);	/* Get annotation string */
-				PSL_plottext (PSL, 0.0, 0.0, -font.size, string, text_angle, justify, form);
+				PSL_plottext (PSL, 0.0, 0.0, -font.size, string, text_angle[annot_pos], justify[annot_pos], form);
 			}
 			if (!faro) PSL_command (PSL, "/PSL_A%d_y PSL_A%d_y PSL_AH%d add def\n", annot_pos, annot_pos, annot_pos);
 		}
@@ -6006,9 +6041,9 @@ void gmt_xy_axis (struct GMT_CTRL *GMT, double x0, double y0, double length, dou
 		else
 			PSL_command (PSL, "/PSL_L_y PSL_A0_y PSL_A1_y mx %d add %sdef\n", PSL_IZ (PSL, GMT->current.setting.map_label_offset[L_axis]), (neg == horizontal) ? "PSL_LH add " : "");
 		/* Move to new anchor point for label */
-		if (angled && axis == GMT_X)	/* Add offset due to angled x-annotations */
+		if ((angled[GMT_PRIMARY] || angled[GMT_SECONDARY]) && axis == GMT_X)	/* Add offset due to angled x-annotations */
 			PSL_command (PSL, "%d PSL_L_y PSL_slant_y add MM\n", PSL_IZ (PSL, 0.5 * length));
-		else if (angled && axis == GMT_Y)
+		else if ((angled[GMT_PRIMARY] || angled[GMT_SECONDARY]) && axis == GMT_Y)
 			PSL_command (PSL, "%d PSL_L_y PSL_slant_x add MM\n", PSL_IZ (PSL, 0.5 * length));
 		else
 			PSL_command (PSL, "%d PSL_L_y MM\n", PSL_IZ (PSL, 0.5 * length));
@@ -6173,6 +6208,52 @@ GMT_LOCAL bool gmtplot_these_are_duplicates (double x0, double y0, double x1, do
 	return true;
 }
 
+void gmt_plot_end_vectors (struct GMT_CTRL *GMT, double *x, double *y, uint64_t n, struct GMT_PEN *P) {
+	/* Maybe add vector heads.  Here, x,y are in inches on the plot */
+	unsigned int k, current[2] = {0,0}, next[2] = {1,0};
+	double dim[PSL_MAX_DIMS], angle, s, c, L;
+	char *end[2] = {"start", "end"};
+	if (n < 2) return;	/* No line of mine */
+	if (P->end[0].V == NULL && P->end[1].V == NULL) return;	/* No arrow heads requested */
+	current[1] = (unsigned int)n-1;	next[1] = (unsigned int)n-2;
+	PSL_command (GMT->PSL, "V\n");
+	GMT->PSL->current.linewidth = -1.0;	/* Will be changed by next PSL_setlinewidth */
+	gmt_M_memset (dim, PSL_MAX_DIMS, double);
+	for (k = 0; k < 2; k++) {
+		if (P->end[k].V == NULL) continue;
+		P->end[k].V->v.status |= PSL_VEC_LINE;	/* Flag so head is not skipped due to "short" vector */
+		/* Add vector heads to this end */
+		PSL_comment (GMT->PSL, "Add vector head to %s of line\n", end[k]);
+		angle = d_atan2d (y[current[k]] - y[next[k]], x[current[k]] - x[next[k]]);
+		sincosd (angle, &s, &c);
+		L = (P->end[k].V->v.v_kind[1] == PSL_VEC_TERMINAL) ? 1e-3 : P->end[k].length;
+		P->end[k].V->v.v_width       = (float)(P->end[k].V->v.pen.width * GMT->session.u2u[GMT_PT][GMT_INCH]);	/* Set symbol pen width */
+		dim[PSL_VEC_XTIP]            = x[current[k]] + c * L;
+		dim[PSL_VEC_YTIP]            = y[current[k]] + s * L;
+		dim[PSL_VEC_TAIL_WIDTH]      = P->end[k].V->v.v_width;
+		dim[PSL_VEC_HEAD_LENGTH]     = P->end[k].V->v.h_length;
+		dim[PSL_VEC_HEAD_WIDTH]      = P->end[k].V->v.h_width;
+		dim[PSL_VEC_HEAD_SHAPE]      = P->end[k].V->v.v_shape;
+		dim[PSL_VEC_STATUS]          = (double)P->end[k].V->v.status;
+		dim[PSL_VEC_HEAD_TYPE_BEGIN] = (double)P->end[k].V->v.v_kind[0];
+		dim[PSL_VEC_HEAD_TYPE_END]   = (double)P->end[k].V->v.v_kind[1];
+		dim[PSL_VEC_TRIM_BEGIN]      = (double)P->end[k].V->v.v_trim[0];
+		dim[PSL_VEC_TRIM_END]        = (double)P->end[k].V->v.v_trim[1];
+		if (P->end[k].V->v.status & PSL_VEC_OUTLINE2) {	/* Gave specific head outline pen */
+			PSL_defpen (GMT->PSL, "PSL_vecheadpen", P->end[k].V->v.pen.width, P->end[k].V->v.pen.style, P->end[k].V->v.pen.offset, P->end[k].V->v.pen.rgb);
+			dim[PSL_VEC_HEAD_PENWIDTH] = P->end[k].V->v.pen.width;
+		}
+		else {	/* Set default based on line pen */
+			PSL_defpen (GMT->PSL, "PSL_vecheadpen", 0.5 * P->width, P->style, P->offset, P->rgb);
+			dim[PSL_VEC_HEAD_PENWIDTH] = 0.5 * P->width;
+		}
+		gmt_setfill (GMT, &P->end[k].V->v.fill, (P->end[k].V->v.status & PSL_VEC_OUTLINE2) == PSL_VEC_OUTLINE2);
+		PSL_plotsymbol (GMT->PSL, x[current[k]], y[current[k]], dim, PSL_VECTOR);
+	}
+	GMT->PSL->current.linewidth = -1.0;	/* Will be changed by next PSL_setlinewidth */
+	PSL_command (GMT->PSL, "U\n");
+}
+
 void gmt_plot_line (struct GMT_CTRL *GMT, double *x, double *y, unsigned int *pen, uint64_t n, unsigned int mode) {
 	/* Mode = PSL_LINEAR [0] or PSL_BEZIER [1] */
 	/* Drawing lines of finite thickness that cross map boundaries is tricky because the exit or entry point
@@ -6329,7 +6410,7 @@ void gmt_xy_axis2 (struct GMT_CTRL *GMT, double x0, double y0, double length, do
 	gmt_xy_axis (GMT, x0, y0, length, val0, val1, A, below, side);
 }
 
-void gmt_linearx_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval) {
+void gmt_linearx_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval, double phase) {
 	double *x = NULL, ys, yn, p_cap = 0.0, cap_start[2] = {0.0, 0.0}, cap_stop[2] = {0.0, 0.0};
 	unsigned int idup = 0, i, nx;
 	bool cap = false;
@@ -6359,7 +6440,7 @@ void gmt_linearx_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, dou
 		ys = s;
 		yn = n;
 	}
-	nx = gmtlib_linear_array (GMT, w, e, dval, GMT->current.map.frame.axis[GMT_X].phase, &x);
+	nx = gmtlib_linear_array (GMT, w, e, dval, phase, &x);
 	if (idup && !gmt_M_360_range(x[0],x[nx-1])) idup = 0;	/* Probably due to phase we don't need to remove any duplicate */
 	for (i = 0; i < nx - idup; i++)  {
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Draw %s = %g from %g to %g\n", type, x[i], ys, yn);
@@ -6370,7 +6451,7 @@ void gmt_linearx_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, dou
 	if (cap) {	/* Also draw the polar cap(s) */
 		nx = 0;
 		if (s < -GMT->current.setting.map_polar_cap[0]) {	/* Must draw some or all of the S polar cap */
-			nx = gmtlib_linear_array (GMT, w, e, GMT->current.setting.map_polar_cap[1], GMT->current.map.frame.axis[GMT_X].phase, &x);
+			nx = gmtlib_linear_array (GMT, w, e, GMT->current.setting.map_polar_cap[1], phase, &x);
 			for (i = 0; i < nx - idup; i++) {
 				GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Draw S polar cap %s = %g from %g to %g\n", type, x[i], ys, yn);
 				gmtplot_map_lonline (GMT, PSL, x[i], cap_start[0], cap_stop[0]);
@@ -6378,7 +6459,7 @@ void gmt_linearx_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, dou
 			gmtplot_map_latline (GMT, PSL, -p_cap, w, e);
 		}
 		if (n > GMT->current.setting.map_polar_cap[0]) {	/* Must draw some or all of the N polar cap */
-			if (nx == 0) nx = gmtlib_linear_array (GMT, w, e, GMT->current.setting.map_polar_cap[1], GMT->current.map.frame.axis[GMT_X].phase, &x);
+			if (nx == 0) nx = gmtlib_linear_array (GMT, w, e, GMT->current.setting.map_polar_cap[1], phase, &x);
 			for (i = 0; i < nx - idup; i++) {
 				GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Draw N polar cap %s = %g from %g to %g\n", type, x[i], ys, yn);
 				gmtplot_map_lonline (GMT, PSL, x[i], cap_start[1], cap_stop[1]);
@@ -9268,6 +9349,25 @@ struct PSL_CTRL *gmt_plotinit (struct GMT_CTRL *GMT, struct GMT_OPTION *options)
 		/* Consider offsets required to center the plot on the subplot panel [0/0] */
 		GMT->current.setting.map_origin[GMT_X] += (P->dx + P->gap[XLO]);
 		GMT->current.setting.map_origin[GMT_Y] += (P->dy + P->gap[YLO]);
+		if (GMT->current.proj.three_D) {
+			/* A subplot heading is laid out in figure coordinates, while a perspective panel may extend above its
+			 * nominal 2-D rectangle.  Record the highest projected y reached by any 3-D panel so that subplot end
+			 * can place the figure heading above the real perspective footprint (issue #4450). */
+			int fig = gmt_get_current_figure (GMT->parent);
+			char file[PATH_MAX] = {""};
+			double old_top = -DBL_MAX;
+			double top = GMT->current.setting.map_origin[GMT_Y] + GMT->current.proj.z_project.ymax;
+			FILE *fp_top = NULL;
+			snprintf (file, PATH_MAX, "%s/gmt.subplottop.%d", GMT->parent->gwf_dir, fig);
+			if ((fp_top = fopen (file, "r")) != NULL) {
+				if (fscanf (fp_top, "%lf", &old_top) != 1) old_top = -DBL_MAX;
+				fclose (fp_top);
+			}
+			if (top > old_top && (fp_top = fopen (file, "w")) != NULL) {
+				fprintf (fp_top, "%.16g\n", top);
+				fclose (fp_top);
+			}
+		}
 		if (P->first && O_active)	/* Run completion script, if any */
 			PSL_setexec (PSL, 1);
 	}
@@ -9289,6 +9389,7 @@ struct PSL_CTRL *gmt_plotinit (struct GMT_CTRL *GMT, struct GMT_OPTION *options)
 	else
 		snprintf (GMT->current.ps.title, GMT_LEN256, "GMT v%s Document from %s", GMT_VERSION, GMT->init.module_name);
 
+	PSL->internal.no_quantization = GMT->current.setting.ps_color_no_quantization;
 	PSL_beginplot (PSL, fp, GMT->current.setting.ps_orientation|write_to_mem|switch_charset, O_active, GMT->current.setting.ps_color_mode,
 		GMT->current.ps.origin, GMT->current.setting.map_origin, media_size, GMT->current.ps.title, fno);
 
@@ -9389,20 +9490,24 @@ struct PSL_CTRL *gmt_plotinit (struct GMT_CTRL *GMT, struct GMT_OPTION *options)
 		/* Place the panel tag, once per panel (if requested), then update the gmt.panel file to say we have been there */
 		if (strcmp (P->tag, "-")) {	/* Place the panel tag */
 			int form, refpoint, justify;
+			double w = 0.0, h = 0.0;
+			unsigned char *eps = NULL;
+			struct imageinfo header;
 
 			refpoint = gmt_just_decode (GMT, P->refpoint, PSL_NO_DEF);	/* Convert XX refpoint code to PSL number */
 			gmtlib_refpoint_to_panel_xy (GMT, refpoint, P, &plot_x, &plot_y);	/* Convert just code to panel location */
-			if (gmt_text_is_latex (GMT, P->tag)) {	/* LaTeX commands, i.e., "....@[LaTeX...@[ ..." or  "....<math>LaTeX...</math> ..." not supported in tags */
-				FILE *fp = NULL;
-				if ((fp = fopen ("/tmp/Crummy_Latex_equation_tmp.txt", "a"))) {
-					GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Unable to create temporary Latex file to bypass equations in panels\n");
-					/* See branch latex-in-subplot-tags. We get gs error when I tried to implement the standard solution inside the PSL_completion function.
-					 * More work is needed to learn what goes wrong, probably by asking on the ghostscript help/support line. */
-					GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Latex expressions are not (yet) supported as subplot panel tags - use text instead after subplot end\n");
-					fprintf (fp, "%lg\t%lg\t%s\n", P->col * P->w - P->off[GMT_X], (P->nrows - P->row) * P->h - P->off[GMT_Y], P->tag);
-					fclose (fp);
+			if (gmt_text_is_latex (GMT, P->tag)) {	/* LaTeX commands, i.e., "....@[LaTeX...@[ ..." or  "....<math>LaTeX...</math> ..." */
+				/* The EPS made from the LaTeX expression (with its embedded fonts) is too large to be part of the PSL_plot_completion
+				 * procedure (PostScript limitcheck), so we store it here in a reusable file object that the procedure executes later */
+				if ((eps = gmtplot_latex_eps (GMT, &GMT->current.setting.font_tag, P->tag, &header)) == NULL) {
+					GMT_Report (GMT->parent, GMT_MSG_ERROR, "Conversion of LaTeX panel tag to EPS failed\n");
+					goto no_latex_tags;
 				}
-				goto no_latex_tags;
+				/* Scale up EPS dimensions by the ratio of tag font size to LaTeX default size of 10p */
+				w = (header.width / 72.0)  * (GMT->current.setting.font_tag.size / 10.0);
+				h = (header.height / 72.0) * (GMT->current.setting.font_tag.size / 10.0);
+				PSL_deflatexeps (PSL, "PSL_latex_tag", eps, &header);
+				PSL_free (eps);
 			}
 			/* Undo any offsets above that was required to center the plot on the subplot panel */
 			plot_x -= (P->dx);
@@ -9418,7 +9523,33 @@ struct PSL_CTRL *gmt_plotinit (struct GMT_CTRL *GMT, struct GMT_OPTION *options)
 			PSL_command (PSL, PSL_makecolor (PSL, GMT->current.setting.font_tag.fill.rgb));
 			PSL_command (PSL, " ");
 			PSL_setfont (PSL, GMT->current.setting.font_tag.id);
-			if (P->pen[0] || P->fill[0] || P->shade[0]) {	/* Must deal with textbox fill/outline/shade */
+			if (w > 0.0) {	/* Place the LaTeX EPS stored above, possibly inside a box */
+				if (P->pen[0] || P->fill[0] || P->shade[0]) {	/* Must deal with box fill/outline/shade */
+					/* All fills and pens have already gone through a syntax check in subplot -A */
+					double x0 = plot_x - 0.5 * ((justify + 3) % 4) * w - P->clearance[GMT_X], y0 = plot_y - 0.5 * (justify / 4) * h - P->clearance[GMT_Y];
+					double x1 = x0 + w + 2.0 * P->clearance[GMT_X], y1 = y0 + h + 2.0 * P->clearance[GMT_Y];
+					int outline = 0;
+					struct GMT_FILL fill;
+					struct GMT_PEN pen;
+					gmt_M_memset (&pen, 1, struct GMT_PEN);
+					gmt_init_fill (GMT, &fill, -1.0, -1.0, -1.0);	/* No fill */
+					PSL_command (PSL, "FQ O0\n");	/* Ensure fill/pen have been reset */
+					if (P->shade[0] && !gmt_getfill (GMT, P->shade, &fill)) {  /* Want to paint an offset, shaded rectangle behind the tag box */
+						PSL_setfill (PSL, fill.rgb, 0);  /* Shade color */
+						PSL_plotbox (PSL, x0+P->soff[GMT_X], y0+P->soff[GMT_Y], x1+P->soff[GMT_X], y1+P->soff[GMT_Y]);
+					}
+					if (P->pen[0] && !gmt_getpen (GMT, P->pen, &pen)) {	/* Want to draw the outline of the tag box */
+						gmt_setpen (GMT, &pen);
+						outline = 1;
+					}
+					if (P->fill[0] && !gmt_getfill (GMT, P->fill, &fill)) {  /* Want to paint inside of tag box */
+						PSL_setfill (PSL, fill.rgb, outline);	/* Box color and possible outline */
+						PSL_plotbox (PSL, x0, y0, x1, y1);
+					}
+				}
+				PSL_plotlatexepsdef (PSL, plot_x, plot_y, w, h, justify, "PSL_latex_tag", GMT->current.setting.font_tag.fill.rgb, &header);
+			}
+			else if (P->pen[0] || P->fill[0] || P->shade[0]) {	/* Must deal with textbox fill/outline/shade */
 				/* All fills and pens have already gone through a syntax check in subplot -A */
 				int outline = 0;
 				struct GMT_FILL fill;
@@ -10841,11 +10972,7 @@ struct GMT_POSTSCRIPT * gmtlib_read_ps (struct GMT_CTRL *GMT, void *source, unsi
 	else if (source_type == GMT_IS_FDESC) {		/* Open file descriptor given, just convert to file pointer */
 		struct stat buf;
 		int *fd = source;
-#ifdef _WIN64									/* In lack of a clever solution, this is a hack for issue 8825 */
-		if (_fstat64(*fd, &buf)) {
-#else
-		if (fstat(*fd, &buf)) {
-#endif
+		if (fstat(*fd, &buf)) {	/* fstat and struct stat are mapped to their 64-bit variants on Windows (gmt_notposix.h) */
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Cannot determine size of PostScript file give by file descriptor %d\n", *fd);
 			return (NULL);
 		}
@@ -11106,6 +11233,26 @@ GMT_LOCAL int compare_curves (const void *p1, const void *p2) {
 	return (0);
 }
 
+GMT_LOCAL bool gmtplot_x_decreasing (struct GMT_DATASEGMENT *S) {
+	/* Compare the first and last non-NaN x values */
+	uint64_t first = 0, last = S->n_rows;
+	while (first < S->n_rows && gmt_M_is_dnan (S->data[GMT_X][first])) first++;
+	while (last > first && gmt_M_is_dnan (S->data[GMT_X][last-1])) last--;
+	return (last > first + 1 && S->data[GMT_X][first] > S->data[GMT_X][last-1]);
+}
+
+GMT_LOCAL struct GMT_DATASEGMENT *gmtplot_reverse_segment (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S, uint64_t n_cols) {
+	/* Return a new segment with the first n_cols columns of S in reverse row order */
+	uint64_t col, row, last = S->n_rows - 1;
+	struct GMT_DATASEGMENT *R = gmt_get_segment (GMT, n_cols);
+	gmt_alloc_segment (GMT, R, S->n_rows, n_cols, 0, true);
+	for (col = 0; col < n_cols; col++) {
+		for (row = 0; row <= last; row++)
+			R->data[col][row] = S->data[col][last-row];
+	}
+	return R;
+}
+
 /* #define FILL_DEBUG	Un-comment to get debug output */
 
 int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct GMT_DATASEGMENT *S1, struct GMT_FILL *F0, struct GMT_FILL *F1, struct GMT_PEN *P0, struct GMT_PEN *P1, struct GMT_PEN *PR, char *sec_label) {
@@ -11126,14 +11273,14 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 	int result;
 	uint64_t k, k0, k1, kk, row, nx, n, n_add, np, first[2] = {0, 0}, last[2] = {0, 0}, start[2] = {0, 0}, stop[2] = {0, 0}, n_alloc;
 	int64_t r;
-	double min_S0, min_S1, max_S0, max_S1, *xp = NULL, *yp = NULL;
+	double min_S0, min_S1, max_S0, max_S1, x_lo, x_hi, *xp = NULL, *yp = NULL;
 #ifdef FILL_DEBUG
 	char *debug_code = "GCX";
 #endif
 	struct GMT_CURVES_CROSS *X = NULL;
 	struct GMT_XOVER XC;
 	struct GMT_XSEGMENT *ylist1 = NULL, *ylist2 = NULL;
-	struct GMT_DATASEGMENT *S = NULL;
+	struct GMT_DATASEGMENT *S = NULL, *L0 = NULL, *L1 = NULL, *R0 = NULL, *R1 = NULL;
 	struct GMT_FILL *F = NULL;
 
 	if (S1 == NULL) {	/* Got a 3-column segment, finesse so no need to allocate */
@@ -11164,6 +11311,14 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 		return (GMT_NOERROR);
 	}
 
+	/* Polygon assembly below assumes increasing x, so work on reversed copies of decreasing curves */
+	L0 = S0;	L1 = S1;	/* Keep the originals for drawing the curves */
+	if (gmtplot_x_decreasing (S0)) S0 = R0 = gmtplot_reverse_segment (GMT, S0, col_y1 + 1);	/* x,y or x,y0,y1 */
+	if (L1 == L0)	/* Both curves are in the same segment */
+		S1 = S0;
+	else if (gmtplot_x_decreasing (S1))
+		S1 = R1 = gmtplot_reverse_segment (GMT, S1, col_y1 + 1);
+
 	/* Find the crossings between segments S0 and S1 */
 	gmt_init_track (GMT, S0->data[col_y0], S0->n_rows, &ylist1);
 	gmt_init_track (GMT, S1->data[col_y1], S1->n_rows, &ylist2);
@@ -11184,13 +11339,17 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 
 	/* If a line starts or ends with NaNs we skip then by setting first[] and shrinking S->n_rows */
 	first[0] = 0;
-	while (gmt_M_is_dnan (S0->data[col_y0][first[0]]) && first[0] < S0->n_rows) first[0]++;	/* Move past any initial NaNs */
+	while (first[0] < S0->n_rows && gmt_M_is_dnan (S0->data[col_y0][first[0]])) first[0]++;	/* Move past any initial NaNs */
 	first[1] = 0;
-	while (gmt_M_is_dnan (S1->data[col_y0][first[1]]) && first[1] < S1->n_rows) first[1]++;	/* Move past any initial NaNs */
+	while (first[1] < S1->n_rows && gmt_M_is_dnan (S1->data[col_y1][first[1]])) first[1]++;	/* Move past any initial NaNs */
+	if (first[0] == S0->n_rows || first[1] == S1->n_rows) goto draw_curves;	/* A curve is all NaNs, nothing to fill */
 	last[0] = S0->n_rows - 1;
-	while (gmt_M_is_dnan (S0->data[col_y1][last[0]]) && last[0] > 0) last[0]--;	/* Move past any initial NaNs */
+	while (last[0] > 0 && gmt_M_is_dnan (S0->data[col_y0][last[0]])) last[0]--;	/* Move past any trailing NaNs */
 	last[1] = S1->n_rows - 1;
-	while (gmt_M_is_dnan (S1->data[col_y1][last[1]]) && last[1] > 0) last[1]--;	/* Move past any initial NaNs */
+	while (last[1] > 0 && gmt_M_is_dnan (S1->data[col_y1][last[1]])) last[1]--;	/* Move past any trailing NaNs */
+	if (S0->data[GMT_X][last[0]] < S1->data[GMT_X][first[1]] || S1->data[GMT_X][last[1]] < S0->data[GMT_X][first[0]]) goto draw_curves;	/* No common x-range */
+	x_lo = MAX (S0->data[GMT_X][first[0]], S1->data[GMT_X][first[1]]);	/* Common x-range of the two curves */
+	x_hi = MIN (S0->data[GMT_X][last[0]], S1->data[GMT_X][last[1]]);
 	start[0] = first[0];	start[1] = first[1];
 	stop[0] = last[0];	/* Last point in S0 */
 	stop[1] = last[1];	/* Last point in S1 */
@@ -11212,22 +11371,23 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 					X[np].y0 = S0->data[col_y0][row];	/* Critical point's y0 coordinate */
 					X[np].s0_i0 = row;	/* Set S0 first index inside this section */
 					/* Must interpolate to get the corresponding value at x along S1 */
-					if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_AKIMA))) return (result);
+					if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_LINEAR))) return (result);
 					kk = 0;
-					while (S1->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first x point beyond the NaN gap */
+					while (kk < S1->n_rows - 1 && S1->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first x point beyond the NaN gap */
 					X[np].s1_i0 = kk;	/* Set first S1 index inside this section */
 				}
 				else {	/* Working on S1 */
-					X[np].y1 = S0->data[col_y0][row];	/* Critical point's y1 coordinate */
+					X[np].y1 = S1->data[col_y1][row];	/* Critical point's y1 coordinate */
 					X[np].s1_i0 = row;	/* Set S1 first index inside this section */
 					/* Must interpolate to get the corresponding value at x along S0 */
-					if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_AKIMA))) return (result);
+					if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_LINEAR))) return (result);
 					kk = 0;
-					while (S0->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first point beyond the NaN gap */
+					while (kk < S0->n_rows - 1 && S0->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first point beyond the NaN gap */
 					X[np].s0_i0 = kk;	/* Set first S0 index inside this section */
 				}
-				np++;	row++;
-				while (gmt_M_is_dnan (S->data[col][row]) && row <= last[k]) row++;	/* Skip to end of the NaN-sequence */
+				if (X[np].x >= x_lo && X[np].x <= x_hi) np++;	/* Only keep gaps inside the common x-range */
+				row++;
+				while (row <= last[k] && gmt_M_is_dnan (S->data[col][row])) row++;	/* Skip to end of the NaN-sequence */
 				if (row <= last[k]) {	/* Add start of non-NaN sequences as critical point */
 					if ((np + 1) > n_alloc) {
 						n_alloc += GMT_SMALL_CHUNK;
@@ -11239,21 +11399,21 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 						X[np].y0 = S0->data[col_y0][row];	/* Critical point's y0 coordinate */
 						X[np].s0_i0 = row;	/* Set S0 first index inside this section */
 						/* Must interpolate to get the corresponding value at x along S1 */
-						if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_AKIMA))) return (result);
+						if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_LINEAR))) return (result);
 						kk = 0;
-						while (S1->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first point beyond gap */
+						while (kk < S1->n_rows - 1 && S1->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first point beyond gap */
 						X[np].s1_i0 = kk;	/* Set S1 first index inside this section */
 					}
 					else {	/* Working on S1 */
 						X[np].y1 = S1->data[col_y1][row];	/* Critical point's y1 coordinate */
 						X[np].s1_i0 = row;	/* Set S1 first index inside this section */
-						if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_AKIMA))) return (result);
+						if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_LINEAR))) return (result);
 						kk = 0;
-						while (S0->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first point beyond gap */
+						while (kk < S0->n_rows - 1 && S0->data[GMT_X][kk] < X[np].x) kk++;	/* Wind to first point beyond gap */
 						X[np].s0_i0 = kk;	/* Set first S0 index inside this section */
 					}
 					X[np].s0_i1 = X[np].s1_i1 = -1;	/* Flat as not set */
-					np++;
+					if (X[np].x >= x_lo && X[np].x <= x_hi) np++;	/* Only keep gaps inside the common x-range */
 				}
 			}
 			else	/* Regular points, just move along */
@@ -11278,24 +11438,24 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 		X[np].type = GMT_CURVE_CUT;	/* CUT type at start of common x-domain */
 		X[np].s0_i1 = X[np].s1_i1 = -1;	/* Not set yet */
 		/* Must interpolate to get the corresponding value at x along S1 (y1) */
-		if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_AKIMA))) return (result);
+		if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_LINEAR))) return (result);
 		np++;
 	}
-	else if (S1->data[GMT_X][0] >= S0->data[GMT_X][0]) {	/* S0 has the minimum x */
+	else if (S1->data[GMT_X][first[1]] >= S0->data[GMT_X][first[0]]) {	/* S0 has the minimum x */
 		if ((np + 1) > n_alloc) {
 			n_alloc += GMT_SMALL_CHUNK;
 			X = gmt_M_memory (GMT, X, n_alloc, struct GMT_CURVES_CROSS);	/* Allocate more space */
 			gmt_M_memset (&X[np], n_alloc - np, struct GMT_CURVES_CROSS);	/* Initialize new memory to NULL/0 */
 		}
 		X[np].x  = S1->data[GMT_X][first[1]];	/* Critical point's x coordinate (start of overlap of S0 and S1) */
-		X[np].y0 = S1->data[col_y1][first[1]];	/* Critical point's y0 coordinate (start of overlap of S0 and S1) */
+		X[np].y1 = S1->data[col_y1][first[1]];	/* Critical point's y1 coordinate (start of overlap of S0 and S1) */
 		while (S0->data[GMT_X][start[0]] < S1->data[GMT_X][first[1]]) start[0]++;	/* Wind to first S0 point >= S1's first point */
 		X[np].s0_i0 = start[0];	/* S0 has been wound to start[0] */
 		X[np].s1_i0 = first[1];		/* First S1 in overlap is its first point */
 		X[np].type = GMT_CURVE_CUT;	/* CUT type at start of common x-domain */
 		X[np].s0_i1 = X[np].s1_i1 = -1;	/* Not set yet */
 		/* Must interpolate to get the corresponding value at x along S0 (y0) */
-		if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_AKIMA))) return (result);
+		if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_LINEAR))) return (result);
 		np++;
 	}
 	/* If S0 ends before S1 or the other way around we must get the y-value at the smallest end point */
@@ -11313,7 +11473,7 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 		X[np].s1_i0 = stop[1];	/* S1 has been wound back to stop[1] */
 		X[np].type = GMT_CURVE_CUT;	/* CUT type at end of common x-domain */
 		X[np].s0_i1 = X[np].s1_i1 = -1;	/* Not set yet */
-		if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_AKIMA))) return (result);
+		if ((result = gmt_intpol (GMT, S1->data[GMT_X], S1->data[col_y1], NULL, S1->n_rows, 1, &(X[np].x), &(X[np].y1), 0.0, GMT_SPLINE_LINEAR))) return (result);
 		np++;
 	}
 	else if (S1->data[GMT_X][last[1]] <= S0->data[GMT_X][last[0]]) {
@@ -11329,7 +11489,7 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 		X[np].s0_i0 = stop[0];	/* S0 has been wound back to stop[0] */
 		X[np].s1_i0 = last[1];	/* Last S1 in overlap is its last point */
 		X[np].s0_i1 = X[np].s1_i1 = -1;	/* Not set yet */
-		if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_AKIMA))) return (result);
+		if ((result = gmt_intpol (GMT, S0->data[GMT_X], S0->data[col_y0], NULL, S0->n_rows, 1, &(X[np].x), &(X[np].y0), 0.0, GMT_SPLINE_LINEAR))) return (result);
 		X[np].type = GMT_CURVE_CUT;	/* CUT type at end of common x-domain */
 		np++;
 	}
@@ -11380,14 +11540,15 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 		max_S0 = max_S1 = -DBL_MAX;	/* The one with the largest y-value is the one above * the other */
 		n = 0;	/* Start a empty polygon */
 		if (X[k1].type == GMT_CURVE_GAP && X[k0].type == GMT_CURVE_GAP) continue;	/* Cannot fill between two gap ends */
+		if (gmt_M_is_dnan (X[k0].y0) || gmt_M_is_dnan (X[k0].y1) || gmt_M_is_dnan (X[k1].y0) || gmt_M_is_dnan (X[k1].y1)) continue;	/* A cut inside a NaN gap */
 		xp[n] = X[k0].x;	yp[n] = min_S0 = max_S0 = X[k0].y0;	n = 1;	/* Start of closed polygon at left critical point k0 for S0 */
 		/* Copy S0 section from first critical point up to NaN or crossing (i.e., next critical point) */
-		n_add = X[k0].s0_i1 - X[k0].s0_i0;	/* Number of S0 points inside this critical segment */
+		n_add = (X[k0].s0_i1 >= X[k0].s0_i0) ? X[k0].s0_i1 - X[k0].s0_i0 + 1 : 0;	/* Number of S0 points inside this critical segment */
 		if (n_add) {	/* Add S0 points needed to draw portion of the polygon */
 			gmt_M_memcpy (&xp[n], &(S0->data[GMT_X][X[k0].s0_i0]), n_add, double);
 			gmt_M_memcpy (&yp[n], &(S0->data[col_y0][X[k0].s0_i0]),  n_add, double);
 			n += n_add;	
-			for (r = X[k0].s0_i0; r < X[k0].s0_i1; r++) {
+			for (r = X[k0].s0_i0; r <= X[k0].s0_i1; r++) {
 				if (S0->data[col_y0][r] < min_S0) min_S0 = S0->data[col_y0][r];
 				if (S0->data[col_y0][r] > max_S0) max_S0 = S0->data[col_y0][r];
 			}
@@ -11434,14 +11595,15 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 			PSL_plotpolygon (GMT->PSL, GMT->current.plot.x, GMT->current.plot.y, (int)GMT->current.plot.n);
 		}
 	}
+draw_curves:
 	if (P0) {	/* Must draw curve S0 with selected pen */
 		gmt_setpen (GMT, P0);
-		GMT->current.plot.n = gmt_cart_to_xy_line (GMT, S0->data[GMT_X], S0->data[col_y0], S0->n_rows);
+		GMT->current.plot.n = gmt_cart_to_xy_line (GMT, L0->data[GMT_X], L0->data[col_y0], L0->n_rows);
 		gmt_plot_line (GMT, GMT->current.plot.x, GMT->current.plot.y, GMT->current.plot.pen, GMT->current.plot.n, P0->mode);
 	}
 	if (P1) {	/* Must draw curve S1 with selected pen */
 		gmt_setpen (GMT, P1);
-		GMT->current.plot.n = gmt_cart_to_xy_line (GMT, S1->data[GMT_X], S1->data[col_y1], S1->n_rows);
+		GMT->current.plot.n = gmt_cart_to_xy_line (GMT, L1->data[GMT_X], L1->data[col_y1], L1->n_rows);
 		gmt_plot_line (GMT, GMT->current.plot.x, GMT->current.plot.y, GMT->current.plot.pen, GMT->current.plot.n, P1->mode);
 	}
 
@@ -11476,6 +11638,8 @@ int gmt_two_curve_fill (struct GMT_CTRL *GMT, struct GMT_DATASEGMENT *S0, struct
 	gmt_M_free (GMT, xp);
 	gmt_M_free (GMT, yp);
 	gmt_M_free (GMT, X);
+	gmt_free_segment (GMT, &R0);
+	gmt_free_segment (GMT, &R1);
 
 	return (GMT_NOERROR);
 }

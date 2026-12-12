@@ -10,35 +10,53 @@ on:
     branches:
       - master
       - 6.[0-9]+
-    paths:
-      - 'ci/**'
-      - 'cmake/**'
-      - 'src/**'
-      - '**/CMakeLists.txt'
-      - '.github/workflows/docker.yml'
   pull_request:
-    paths:
-      - 'ci/**'
-      - 'cmake/**'
-      - 'src/**'
-      - '**/CMakeLists.txt'
-      - '.github/workflows/docker.yml'
+  workflow_dispatch:
 
 defaults:
   run:
-    # default to use bash shell
     shell: bash
+
+permissions:
+  contents: read
+  actions: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
+  changes:
+    name: Detect relevant changes
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+      pull-requests: read  # required by dorny/paths-filter on pull_request events
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      # paths-filter needs a checkout for push events; on PRs it uses the API
+      - uses: actions/checkout@v7.0.1
+
+      - uses: dorny/paths-filter@v4.0.3
+        id: filter
+        with:
+          filters: |
+            relevant:
+              - 'ci/**'
+              - 'cmake/**'
+              - 'src/**'
+              - '**/CMakeLists.txt'
+              - '.github/workflows/docker.yml'
+
   docker:
     name: ${{ matrix.image }}
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     container:
       image: ${{ matrix.image }}
+    timeout-minutes: 30
 
     env:
       # directories
@@ -46,10 +64,8 @@ jobs:
       INSTALLDIR: ${{ github.workspace }}/gmt-install-dir
       # disable auto-display of GMT plots
       GMT_END_SHOW: off
-      # Compile only
-      BUILD_DOCS  : false
-      PACKAGE     : false
-      RUN_TESTS   : false
+      # Compile only. Used by ci/config-gmt.sh
+      RUN_TESTS: false
 
     strategy:
       fail-fast: false
@@ -57,16 +73,16 @@ jobs:
         image:
           # Test the oldest and latest Ubuntu LTS releases and also unstable Debian/Fedora
           # Ubuntu: https://en.wikipedia.org/wiki/Ubuntu_version_history#Table_of_versions
-          - ubuntu:20.04    # CMake 3.16.3 + GNU 9.3.0;  EOL: 2025-05-29
-          - ubuntu:24.04    # CMake 3.28.3 + GNU 13.2.0; EOL: 2029-05-31
+          - ubuntu:22.04    # CMake 3.22.1 + GNU 11.2.0; EOL: 2027-06-01
+          - ubuntu:26.04    # CMake 4.2.3 + GNU 15.2.0;  EOL: 2031-05-29
           - debian:sid      # rolling release with latest versions
           - fedora:rawhide  # rolling release with latest versions
 
     steps:
       - name: Install GMT dependencies
         run: |
-          os=$(grep -E "^ID=" /etc/os-release | cut -d= -f2)
-          if [[ "$os" = "ubuntu" || "$os" = "debian" ]]; then
+          . /etc/os-release
+          if [[ "$ID" = "ubuntu" || "$ID" = "debian" ]]; then
             apt-get update
             DEBIAN_FRONTEND="noninteractive" TZ="America/New_York" apt-get install -y tzdata
             apt-get install -y --no-install-recommends --no-install-suggests \
@@ -76,22 +92,20 @@ jobs:
                  ghostscript curl git
             apt reinstall -y ca-certificates
             update-ca-certificates
-            # Install gh from binary deb package
-            curl -LO https://github.com/cli/cli/releases/download/v2.49.0/gh_2.49.0_linux_amd64.deb
-            apt install ./gh_2.49.0_linux_amd64.deb
-          elif [[ "$os" = "fedora" ]]; then
-            dnf install -y \
-                cmake ninja-build \
-                libcurl-devel netcdf-devel gdal-devel gdal \
+            # Install gh from binary deb package.
+            curl -LO https://github.com/cli/cli/releases/download/v2.100.0/gh_2.100.0_linux_amd64.deb
+            apt install -y ./gh_2.100.0_linux_amd64.deb
+          elif [[ "$ID" = "fedora" ]]; then
+            dnf install -y --disablerepo=fedora-cisco-openh264 \
+                gcc git cmake ninja-build \
+                libcurl-devel netcdf-devel gdal-devel \
                 fftw3-devel pcre2-devel lapack-devel openblas-devel glib2-devel \
-                ghostscript openssl gh
+                ghostscript gh
           fi
 
       - name: Checkout
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v7.0.1
 
-      # Fix the git error:
-      # "failed to run git: fatal: detected dubious ownership in repository at '/__w/gmt/gmt'"
       - name: Fixup git
         run: git config --global --add safe.directory $GITHUB_WORKSPACE
 
@@ -101,7 +115,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Configure GMT
-        run: bash ci/config-gmt-unix.sh
+        run: bash ci/config-gmt.sh
 
       - name: Compile and install GMT
         run: |
@@ -114,7 +128,9 @@ jobs:
           echo "${INSTALLDIR}/bin" >> $GITHUB_PATH
 
       - name: Download cached GMT remote data from GitHub Artifacts
-        run: gh run download -n gmt-cache -D ~/.gmt/static/
+        run: |
+          gh run download -n gmt-cache -D ~/.gmt/static/
+          touch ~/.gmt/static/gmt_data_server.txt ~/.gmt/static/gmt_hash_server.txt
         env:
           GH_TOKEN: ${{ github.token }}
 

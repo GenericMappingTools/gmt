@@ -111,7 +111,7 @@ static int usage (struct GMTAPI_CTRL *API, int level) {
 	GMT_Usage (API, -2, "Set clip selection for the grid, using these directives:");
 	GMT_Usage (API, 3, "a: Append <high>/<above> and set all nodes > <high> to <above>. Append +e for >= instead.");
 	GMT_Usage (API, 3, "b: Append <low>/<below> and set all nodes < <low> to <below>. Append +e for <= instead.");
-	GMT_Usage (API, 3, "i: Append <low>/<high>/<between> a d set all nodes >= <low> and <= <high> to <between>.");
+	GMT_Usage (API, 3, "i: Append <low>/<high>/<between> and set all nodes >= <low> and <= <high> to <between>.");
 	GMT_Usage (API, 3, "r: Append <old>/<new> and set all nodes == <old> to <new>.");
 	GMT_Usage (API, -2, "Note: <above>, <below>, <between>, and <new> can be any number, including NaN. "
 		"Choose at least one -S option; -Si -Sr may be repeated.");

@@ -8,19 +8,7 @@ on:
     branches:
       - master
       - 6.[0-9]+
-    paths:
-      - 'src/**'
-      - 'test/**'
-      - 'doc/examples/**'
-      - 'doc/scripts/**'
-      - '.github/workflows/tests.yml'
   pull_request:
-    paths:
-      - 'src/**'
-      - 'test/**'
-      - 'doc/examples/**'
-      - 'doc/scripts/**'
-      - '.github/workflows/tests.yml'
   workflow_dispatch:
 
 defaults:
@@ -33,8 +21,31 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
+  changes:
+    name: Detect relevant changes
+    runs-on: ubuntu-slim
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      # paths-filter needs a checkout for push events; on PRs it uses the API
+      - uses: actions/checkout@v7.0.1
+
+      - uses: dorny/paths-filter@v4.0.3
+        id: filter
+        with:
+          filters: |
+            relevant:
+              - 'src/**'
+              - 'test/**'
+              - 'doc/examples/**'
+              - 'doc/scripts/**'
+              - '.github/actions/**'
+              - '.github/workflows/tests.yml'
+
   test:
     name: ${{ matrix.name }}
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
 
     env:
@@ -55,13 +66,13 @@ jobs:
           - name: Linux
             os: ubuntu-latest
           - name: macOS
-            os: macos-15-intel # macos-14 use M1 chips, which causes many failures
+            os: macos-26
           - name: Windows
             os: windows-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v7.0.1
 
       - name: Setup vcpkg (Windows)
         run: gh run download -n vcpkg-cache -D C:/vcpkg/installed/
@@ -69,9 +80,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - name: Setup conda
-        uses: conda-incubator/setup-miniconda@v4
-        if: runner.os == 'macOS'
+      - name: Setup micromamba
+        uses: mamba-org/setup-micromamba@v3.2.1
+        if: runner.os != 'Windows'
 
       - name: Install GMT dependencies
         run: |
@@ -97,12 +108,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Configure GMT
-        run: |
-          if [ "$RUNNER_OS" != "Windows" ]; then
-            bash ci/config-gmt-unix.sh
-          else
-            bash ci/config-gmt-windows.sh
-          fi
+        run: bash ci/config-gmt.sh
 
       - name: Compile GMT (Linux/macOS)
         run: |
@@ -112,33 +118,23 @@ jobs:
           cmake --build .
         if: runner.os != 'Windows'
 
+      - name: Setup MSVC (Windows)
+        if: runner.os == 'Windows'
+        uses: TheMrMilchmann/setup-msvc-dev@v4.1.1
+        with:
+          arch: x64
+
       - name: Compile GMT (Windows)
+        if: runner.os == 'Windows'
         shell: cmd
         run: |
           mkdir build
           cd build
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-          cmake -G Ninja .. -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%\scripts\buildsystems\vcpkg.cmake -DCMAKE_BUILD_TYPE=Release
+          cmake -G Ninja .. -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%\scripts\buildsystems\vcpkg.cmake -DCMAKE_BUILD_TYPE=Release -DVCPKG_APPLOCAL_DEPS=OFF
           cmake --build .
-        if: runner.os == 'Windows'
 
-      - name: Pull baseline image data from dvc remote
-        id: dvc-pull
-        continue-on-error: true
-        run: |
-          dvc remote modify origin url https://${DAGSHUB_TOKEN}@dagshub.com/GenericMappingTools/gmt.dvc --local
-          dvc pull --remote origin --no-run-cache --force
-        env:
-          DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
-
-      - name: Download DVC cache from GitHub Artifacts and restore baseline image data
-        if: steps.dvc-pull.outcome == 'failure'
-        run: |
-          rm -rf .dvc/cache
-          gh run download -n dvc-cache -D .dvc/cache/
-          dvc checkout --force
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Checkout the Git LFS objects (i.e., the baseline images)
+        uses: ./.github/actions/checkout-lfs
 
       - name: Install GMT
         run: |
@@ -148,7 +144,9 @@ jobs:
           echo "${INSTALLDIR}/bin" >> $GITHUB_PATH
 
       - name: Download cached GMT remote data from GitHub Artifacts
-        run: gh run download -n gmt-cache -D ~/.gmt/static/
+        run: |
+          gh run download -n gmt-cache -D ~/.gmt/static/
+          touch ~/.gmt/static/gmt_data_server.txt ~/.gmt/static/gmt_hash_server.txt
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -173,6 +171,7 @@ jobs:
           head -n 30 /tmp/cost.txt | awk 'NF==3 {printf("%50-s %d %5.1f\n", $1, $2, $3)}'
         env:
           CTEST_ARGS : "--output-on-failure --force-new-ctest-process -j4 --timeout 480"
+          OMP_NUM_THREADS : 1    # ctest -j4 already fills the cores; more threads per test oversubscribe them
 
       - name: Run DOS batch examples (Windows)
         shell: cmd
@@ -189,10 +188,25 @@ jobs:
         if: failure()
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v6.0.1
+        uses: codecov/codecov-action@v7.1.1
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         with:
           fail_ci_if_error: false
-          gcov: true
-        if: always()
+        if: always() && runner.os != 'Windows'
+
+  # Twin of "test" - see build-skip in build.yml.
+  test-skip:
+    name: ${{ matrix.name }}
+    needs: changes
+    if: needs.changes.outputs.relevant != 'true' && github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-slim
+    strategy:
+      matrix:
+        include:
+          - name: Linux
+          - name: macOS
+          - name: Windows
+    steps:
+      - name: No-op (no relevant changes)
+        run: echo "Skipping - no changes relevant to this workflow"

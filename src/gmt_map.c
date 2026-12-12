@@ -1121,12 +1121,14 @@ GMT_LOCAL unsigned int gmtmap_genper_crossing (struct GMT_CTRL *GMT, double lon1
 	 * Approach: Determine how the points do relative to either boundary. */
 
 	bool h_out[2], r_out[2];
+	int x_status = GMT->current.map.this_x_status, y_status = GMT->current.map.this_y_status;	/* The tests below overwrite these */
 
 	/* Check if point 1 is beyond horizon: */
 	h_out[0] = gmtmap_radial_outside (GMT, lon1, lat1);	/* true if point 1 is beyond the horizon */
 	h_out[1] = gmtmap_radial_outside (GMT, lon2, lat2);	/* true if point 2 is beyond the horizon */
 	r_out[0] = gmtmap_rect_outside (GMT, lon1, lat1);		/* true if point 1 is beyond the map box */
 	r_out[1] = gmtmap_rect_outside (GMT, lon2, lat2);		/* true if point 2 is beyond the map box */
+	GMT->current.map.this_x_status = x_status;	GMT->current.map.this_y_status = y_status;
 	if (h_out[0] == false && h_out[1] == false)	/* We are not beyond horizon so technically inside unless clipped by the window: */
 		return (gmtmap_rect_crossing (GMT, lon1, lat1, lon2, lat2, clon, clat, xx, yy, sides));
 	if (r_out[0] == false && r_out[1] == false)	/* We are not outside the map box but might be beyond horizon: */
@@ -2252,6 +2254,7 @@ GMT_LOCAL bool gmtmap_genperg_overlap (struct GMT_CTRL *GMT, double lon0, double
 /*! . */
 GMT_LOCAL bool gmtmap_genperw_overlap (struct GMT_CTRL *GMT, double lon0, double lat0, double lon1, double lat1) {
 	bool out0, out1;
+	int x_status = GMT->current.map.this_x_status, y_status = GMT->current.map.this_y_status;	/* The tests below overwrite these */
 	gmt_M_unused(lon0); gmt_M_unused(lat0); gmt_M_unused(lon1); gmt_M_unused(lat1);
 	/* Return true if either of the points (lon0,lat0) and (lon1,lat1) is inside (not on) the windowed genper boundary */
 	/* Check if point 1 is beyond horizon: */
@@ -2259,6 +2262,7 @@ GMT_LOCAL bool gmtmap_genperw_overlap (struct GMT_CTRL *GMT, double lon0, double
 	if (!out0) out0 = gmtmap_rect_outside (GMT, lon0, lat0);	/* true if point 0 is beyond the map box */
 	out1 = gmtmap_radial_outside (GMT, lon1, lat1);		/* true if point 1 is beyond the horizon */
 	if (!out1) out1 = gmtmap_rect_outside (GMT, lon1, lat1);	/* true if point 1 is beyond the map box */
+	GMT->current.map.this_x_status = x_status;	GMT->current.map.this_y_status = y_status;
 	return (out0 != out1);
 }
 
@@ -5330,6 +5334,20 @@ GMT_LOCAL int gmtmap_init_polyconic (struct GMT_CTRL *GMT, bool *search) {
 			GMT->current.proj.inv = &gmt_proj4_inv;
 			GMT->current.proj.scale[GMT_X] = GMT->current.proj.scale[GMT_Y] = GMT->current.proj.proj4_scl;
 			GMT->current.map.n_lon_nodes = 360;	GMT->current.map.n_lat_nodes = 180;
+			if (GMT->current.proj.projection == GMT_PROJ4_EQEARTH) {	/* Need the central meridian and world status as for the GMT pseudo-cylindricals */
+				char *pch = strstr(GMT->common.J.proj4string, "+lon_0=");
+				GMT->current.proj.proj4_lon0 = (pch) ? atof(&pch[7]) : 0.0;
+				/* If no +lon_0 was given we center the map on the middle of the -R, as GMT does for its own
+				 * pseudo-cylindricals.  PROJ still projects about proj4_lon0, but since x only depends on
+				 * (lon - lon_0) the wrappers below simply shift the longitudes into the PROJ frame. Without
+				 * this, -Rg (or any -R not centered on +lon_0) collapsed both map edges onto the same x. */
+				GMT->current.proj.central_meridian = (pch) ? GMT->current.proj.proj4_lon0 :
+				                                     0.5 * (GMT->common.R.wesn[XLO] + GMT->common.R.wesn[XHI]);
+				GMT->current.map.is_world = gmt_M_360_range(GMT->common.R.wesn[XLO], GMT->common.R.wesn[XHI]);
+				/* Must be in place before the xy search below since those wrap the GDAL transforms to honor the central meridian */
+				GMT->current.proj.fwd = &gmtproj_proj4_pcyl_fwd;
+				GMT->current.proj.inv = &gmtproj_proj4_pcyl_inv;
+			}
 			if (GMT->common.R.oblique) {
 				gmt_proj4_fwd(GMT, GMT->common.R.wesn[XLO], GMT->common.R.wesn[YLO], &xmin, &ymin);
 				gmt_proj4_fwd(GMT, GMT->common.R.wesn[XHI], GMT->common.R.wesn[YHI], &xmax, &ymax);
@@ -5347,8 +5365,17 @@ GMT_LOCAL int gmtmap_init_polyconic (struct GMT_CTRL *GMT, bool *search) {
 				GMT->current.map.crossing = &gmtmap_wesn_crossing;
 				GMT->current.map.overlap = &gmtmap_wesn_overlap;
 				GMT->current.map.clip = &gmt_map_wesn_clip;
-				GMT->current.map.left_edge = &gmtmap_left_rect;
-				GMT->current.map.right_edge = &gmtmap_right_rect;
+				if (GMT->current.proj.projection == GMT_PROJ4_EQEARTH) {	/* Pseudo-cylindrical, so curved W/E boundaries as in Robinson */
+					GMT->current.map.left_edge = &gmtproj_left_proj4_pcyl;
+					GMT->current.map.right_edge = &gmtproj_right_proj4_pcyl;
+					GMT->current.map.parallel_straight = 1;	/* Parallels are straight horizontal lines */
+					/* Unless MAP_ANNOT_OBLIQUE is set manually, we must add normal ticks for this pole-is-line projection */
+					if (!GMT->current.setting.map_annot_oblique_set) GMT->current.setting.map_annot_oblique |= GMT_OBL_ANNOT_NORMAL_TICKS;
+				}
+				else {
+					GMT->current.map.left_edge = &gmtmap_left_rect;
+					GMT->current.map.right_edge = &gmtmap_right_rect;
+				}
 				GMT->current.map.frame.horizontal = 2;
 			}
 			gmtmap_setinfo(GMT, xmin, xmax, ymin, ymax, GMT->current.proj.proj4_scl);
@@ -5367,6 +5394,11 @@ GMT_LOCAL int gmtmap_init_polyconic (struct GMT_CTRL *GMT, bool *search) {
 	/* Now we only have to replace the pointers to the FWD and INV transform functions */
 	GMT->current.proj.fwd = &gmt_proj4_fwd;
 	GMT->current.proj.inv = &gmt_proj4_inv;
+	if (GMT->current.proj.projection == GMT_PROJ4_EQEARTH) {	/* So that the frame/annotation/gridline machinery recognizes this projection */
+		GMT->current.proj.projection_GMT = GMT->current.proj.projection;
+		GMT->current.proj.fwd = &gmtproj_proj4_pcyl_fwd;	/* These wrap the GDAL transforms to honor the central meridian */
+		GMT->current.proj.inv = &gmtproj_proj4_pcyl_inv;
+	}
 	return error;
 }
 
@@ -6479,7 +6511,7 @@ GMT_LOCAL int gmtmap_init_three_D (struct GMT_CTRL *GMT) {
 			break;
 	}
 
-	if (!GMT->current.proj.three_D) easy = true;
+	if (!GMT->current.proj.three_D || GMT->current.proj.windowed) easy = true;	/* Windowed -JG: the outline is the rectangle */
 
 	GMT->current.proj.z_project.xmin = GMT->current.proj.z_project.ymin = DBL_MAX;
 	GMT->current.proj.z_project.xmax = GMT->current.proj.z_project.ymax = -DBL_MAX;
@@ -6515,19 +6547,20 @@ GMT_LOCAL int gmtmap_init_three_D (struct GMT_CTRL *GMT) {
 			}
 		}
 	}
-	else if (GMT->current.proj.r > 0.0) {	/* Do not think the next four lines mean anything in this case, just copied from the general case */
+	else if (GMT->current.proj.r > 0.0 && GMT->current.map.clip == &gmtmap_radial_clip) {	/* Map bounded by a full circle (horizon); sectors and caps sample the perimeter below */
 		GMT->current.proj.z_project.corner_x[0] = GMT->current.proj.z_project.corner_x[3] = (GMT->current.proj.xyz_pos[GMT_X]) ? GMT->common.R.wesn[XLO] : GMT->common.R.wesn[XHI];
 		GMT->current.proj.z_project.corner_x[1] = GMT->current.proj.z_project.corner_x[2] = (GMT->current.proj.xyz_pos[GMT_X]) ? GMT->common.R.wesn[XHI] : GMT->common.R.wesn[XLO];
 		GMT->current.proj.z_project.corner_y[0] = GMT->current.proj.z_project.corner_y[1] = (GMT->current.proj.xyz_pos[GMT_Y]) ? GMT->common.R.wesn[YLO] : GMT->common.R.wesn[YHI];
 		GMT->current.proj.z_project.corner_y[2] = GMT->current.proj.z_project.corner_y[3] = (GMT->current.proj.xyz_pos[GMT_Y]) ? GMT->common.R.wesn[YHI] : GMT->common.R.wesn[YLO];
 		for (i = 0; i < 360; i++) {	/* Go around the circle */
-			sincosd (i * 1.0, &y, &x);
-			gmt_xyz_to_xy (GMT, GMT->current.proj.r * (1.0 + x), GMT->current.proj.r * (1.0 + y), gmt_z_to_zz(GMT, GMT->common.R.wesn[ZLO]), &x, &y);
+			double s, c;
+			sincosd ((double)i, &s, &c);
+			gmt_xyz_to_xy (GMT, GMT->current.proj.r * (1.0 + c), GMT->current.proj.r * (1.0 + s), gmt_z_to_zz(GMT, GMT->common.R.wesn[ZLO]), &x, &y);
 			GMT->current.proj.z_project.xmin = MIN (GMT->current.proj.z_project.xmin, x);
 			GMT->current.proj.z_project.xmax = MAX (GMT->current.proj.z_project.xmax, x);
 			GMT->current.proj.z_project.ymin = MIN (GMT->current.proj.z_project.ymin, y);
 			GMT->current.proj.z_project.ymax = MAX (GMT->current.proj.z_project.ymax, y);
-			gmt_xyz_to_xy (GMT, GMT->current.proj.r * (1.0 + x), GMT->current.proj.r * (1.0 + y), gmt_z_to_zz(GMT, GMT->common.R.wesn[ZHI]), &x, &y);
+			gmt_xyz_to_xy (GMT, GMT->current.proj.r * (1.0 + c), GMT->current.proj.r * (1.0 + s), gmt_z_to_zz(GMT, GMT->common.R.wesn[ZHI]), &x, &y);
 			GMT->current.proj.z_project.xmin = MIN (GMT->current.proj.z_project.xmin, x);
 			GMT->current.proj.z_project.xmax = MAX (GMT->current.proj.z_project.xmax, x);
 			GMT->current.proj.z_project.ymin = MIN (GMT->current.proj.z_project.ymin, y);
@@ -6613,10 +6646,8 @@ GMT_LOCAL int gmtmap_init_three_D (struct GMT_CTRL *GMT) {
 			GMT->current.proj.z_project.world_z = GMT->current.proj.z_level;
 		}
 		gmt_geoz_to_xy(GMT, GMT->current.proj.z_project.world_x, GMT->current.proj.z_project.world_y, GMT->current.proj.z_project.world_z, &x, &y);
-		if (!GMT->current.proj.z_project.view_given) {	/* Pick center of current page */
-			GMT->current.proj.z_project.view_x = 0.5 * GMT->current.setting.ps_page_size[0] * GMT->session.u2u[GMT_PT][GMT_INCH];
-			GMT->current.proj.z_project.view_y = 0.5 * GMT->current.setting.ps_page_size[1] * GMT->session.u2u[GMT_PT][GMT_INCH];
-		}
+		if (!GMT->current.proj.z_project.view_given)	/* Keep the pivot where the 2-D map would place it */
+			gmt_geo_to_xy (GMT, GMT->current.proj.z_project.world_x, GMT->current.proj.z_project.world_y, &GMT->current.proj.z_project.view_x, &GMT->current.proj.z_project.view_y);
 		GMT->current.proj.z_project.x_off = GMT->current.proj.z_project.view_x - x;
 		GMT->current.proj.z_project.y_off = GMT->current.proj.z_project.view_y - y;
 	}
@@ -6626,10 +6657,7 @@ GMT_LOCAL int gmtmap_init_three_D (struct GMT_CTRL *GMT) {
 		 * stays at the same location a non-rotated plot would produce. We cannot just
 		 * centre the bbox because perimeter sampling inflates it asymmetrically.
 		 * See issue #8794. */
-		double wx, wy, xc, yc;
-		double world_x = (gmt_M_is_geographic(GMT, GMT_IN)) ? GMT->current.proj.central_meridian : 0.5 * (GMT->common.R.wesn[XLO] + GMT->common.R.wesn[XHI]);
-		double world_y = 0.5 * (GMT->common.R.wesn[YLO] + GMT->common.R.wesn[YHI]);
-		gmt_geo_to_xy(GMT, world_x, world_y, &wx, &wy);	/* 2-D projected coords of map centre */
+		double xc, yc, wx = 0.5 * GMT->current.map.width, wy = 0.5 * GMT->current.map.height;	/* Rotate about the centre of the 2-D map rectangle */
 		/* Apply the rotation part of gmt_xyz_to_xy (x_off=y_off=0) to get post-rotation position of centre */
 		xc = -wx * GMT->current.proj.z_project.cos_az + wy * GMT->current.proj.z_project.sin_az;
 		yc = -(wx * GMT->current.proj.z_project.sin_az + wy * GMT->current.proj.z_project.cos_az) * GMT->current.proj.z_project.sin_el;
@@ -6646,6 +6674,61 @@ GMT_LOCAL int gmtmap_init_three_D (struct GMT_CTRL *GMT) {
 	GMT->current.proj.z_project.xmax += GMT->current.proj.z_project.x_off;
 	GMT->current.proj.z_project.ymin += GMT->current.proj.z_project.y_off;
 	GMT->current.proj.z_project.ymax += GMT->current.proj.z_project.y_off;
+
+	if (GMT->current.proj.three_D && GMT->current.proj.zmax > GMT->current.proj.zmin &&
+		GMT->current.plot.panel.active && GMT->current.plot.panel.fixed_figure && GMT->current.plot.panel.no_scaling == 0) {
+		/* We are in a subplot panel.  gmtmap_setxy could only fit the nominal 2-D map rectangle into the panel,
+		 * since the perspective box is not known until here, and that box is the larger of the two - so the
+		 * panels stuck out of the figure [issue #4450].  Measure the box the frame will actually occupy from
+		 * the eight corners of the region, shrink the projection until it fits the panel, and center it there.
+		 * All projected coordinates are linear in the plot scales, so the measured box scales with them. */
+		struct GMT_SUBPLOT *P = &(GMT->current.plot.panel);
+		double bx[2] = {DBL_MAX, -DBL_MAX}, by[2] = {DBL_MAX, -DBL_MAX}, bw, bh, f, xc, yc, pad;
+		unsigned int ix, iy, iz;
+		for (ix = 0; ix < 2; ix++) for (iy = 0; iy < 2; iy++) for (iz = 0; iz < 2; iz++) {
+			gmt_xyz_to_xy (GMT, gmt_x_to_xx (GMT, GMT->common.R.wesn[XLO+ix]), gmt_y_to_yy (GMT, GMT->common.R.wesn[YLO+iy]),
+				gmt_z_to_zz (GMT, GMT->common.R.wesn[ZLO+iz]), &xc, &yc);
+			bx[0] = MIN (bx[0], xc);	bx[1] = MAX (bx[1], xc);
+			by[0] = MIN (by[0], yc);	by[1] = MAX (by[1], yc);
+		}
+		if ((bx[1] - bx[0]) <= P->w && (by[1] - by[0]) <= P->h)
+			return (GMT_NOERROR);	/* The box already fits the panel, so leave this plot exactly as it was */
+
+		/* It does not fit.  The frame is annotated outside the box, so when we shrink it we must also leave room
+		 * for a tick, the annotation offset and the annotation itself, or the annotations hang out of the panel */
+		pad = GMT->current.setting.map_tick_length[GMT_PRIMARY] + GMT->current.setting.map_annot_offset[GMT_PRIMARY] +
+			2.0 * GMT->current.setting.font_annot[GMT_PRIMARY].size * GMT->session.u2u[GMT_PT][GMT_INCH];
+		bx[0] -= pad;	bx[1] += pad;	by[0] -= pad;	by[1] += 0.25 * pad;	/* Nothing is annotated above the box */
+		bw = bx[1] - bx[0];	bh = by[1] - by[0];
+		f = (bw > 0.0 && bh > 0.0) ? MIN (P->w / bw, P->h / bh) : 1.0;
+		if (f < 1.0) {	/* Too big for the panel, so scale the projection down and center what is left.
+			 * A panel that already fits is left completely alone, so such plots are unchanged. */
+			GMT->current.proj.scale[GMT_X] *= f;	GMT->current.proj.scale[GMT_Y] *= f;	GMT->current.proj.scale[GMT_Z] *= f;
+			GMT->current.proj.i_scale[GMT_X] /= f;	GMT->current.proj.i_scale[GMT_Y] /= f;	GMT->current.proj.i_scale[GMT_Z] /= f;
+			GMT->current.proj.w_r *= f;
+			GMT->current.proj.rect[XHI] *= f;	GMT->current.proj.rect[YHI] *= f;
+			GMT->current.proj.origin[GMT_X] *= f;	GMT->current.proj.origin[GMT_Y] *= f;	GMT->current.proj.origin[GMT_Z] *= f;
+			GMT->current.proj.zmax *= f;	GMT->current.proj.zmin *= f;	/* The z axis length is in plot units too */
+			GMT->current.proj.z_project.x_off *= f;	GMT->current.proj.z_project.y_off *= f;
+			GMT->current.proj.z_project.xmin *= f;	GMT->current.proj.z_project.xmax *= f;
+			GMT->current.proj.z_project.ymin *= f;	GMT->current.proj.z_project.ymax *= f;
+			GMT->current.map.width  *= f;	GMT->current.map.height *= f;
+			GMT->current.map.half_width  = 0.5 * GMT->current.map.width;
+			GMT->current.map.half_height = 0.5 * GMT->current.map.height;
+			bx[0] *= f;	bx[1] *= f;	by[0] *= f;	by[1] *= f;
+			bw *= f;	bh *= f;
+			/* Shift the projection so the box sits centered inside the panel */
+			GMT->current.proj.z_project.x_off += 0.5 * (P->w - bw) - bx[0];
+			GMT->current.proj.z_project.y_off += 0.5 * (P->h - bh) - by[0];
+			GMT->current.proj.z_project.xmin += 0.5 * (P->w - bw) - bx[0];
+			GMT->current.proj.z_project.xmax += 0.5 * (P->w - bw) - bx[0];
+			GMT->current.proj.z_project.ymin += 0.5 * (P->h - bh) - by[0];
+			GMT->current.proj.z_project.ymax += 0.5 * (P->h - bh) - by[0];
+			P->dx = P->dy = 0.0;	/* The centering is in the projection now */
+			GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Perspective panel scaled by %g to a %g x %g footprint inside its %g x %g panel\n",
+				f, bw, bh, P->w, P->h);
+		}
+	}
 
 	return (GMT_NOERROR);
 }
@@ -7602,6 +7685,7 @@ double gmt_half_map_width (struct GMT_CTRL *GMT, double y) {
 		case GMT_ROBINSON:
 		case GMT_ECKERT4:
 		case GMT_ECKERT6:
+		case GMT_PROJ4_EQEARTH:
 			if (!GMT->common.R.oblique && GMT->current.map.is_world)
 				half_width = gmtlib_right_boundary (GMT, y) - GMT->current.map.half_width;
 			else
@@ -7820,7 +7904,7 @@ uint64_t *gmtlib_split_line (struct GMT_CTRL *GMT, double **xx, double **yy, uin
 	uint64_t i, j, jc, k, n, n_seg, *split = NULL, *pos = NULL;
 	size_t n_alloc = 0;
  	int l_or_r;
- 	char *way = NULL;
+	short int *way = NULL;
 	double *x = NULL, *y = NULL, *xin = NULL, *yin = NULL, xc[2], yc[2];
 
 	/* First quick scan to see how many jumps there are */
@@ -7832,10 +7916,10 @@ uint64_t *gmtlib_split_line (struct GMT_CTRL *GMT, double **xx, double **yy, uin
 			if (n_seg == n_alloc) {
 				pos = gmt_M_malloc (GMT, pos, n_seg, &n_alloc, uint64_t);
 				n_alloc = n_seg;
-				way = gmt_M_malloc (GMT, way, n_seg, &n_alloc, char);
+				way = gmt_M_malloc (GMT, way, n_seg, &n_alloc, short int);
 			}
 			pos[n_seg] = i;		/* 2nd of the two points that generate the jump */
-			way[n_seg] = (char)l_or_r;	/* Which way we jump : +1 is right to left, -1 is left to right, +2 is top to bottom, -2 is bottom to top */
+			way[n_seg] = (short int)l_or_r;	/* Which way we jump : +1 is right to left, -1 is left to right, +2 is top to bottom, -2 is bottom to top */
 			n_seg++;
 		}
 	}
@@ -9047,6 +9131,9 @@ uint64_t gmt_map_clip_path(struct GMT_CTRL *GMT, double **x, double **y, bool *d
 			case GMT_PROJ4_SPILHAUS:
 				np = 4;
 				break;
+			case GMT_PROJ4_EQEARTH:	/* Pseudo-cylindrical: curved W/E boundaries, straight N/S, as for Robinson */
+				np = 2 * GMT->current.map.n_lat_nodes + 2;
+				break;
 			default:
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Bad case in gmt_map_clip_path (%d)\n", GMT->current.proj.projection_GMT);
 				np = 0;
@@ -9180,6 +9267,7 @@ uint64_t gmt_map_clip_path(struct GMT_CTRL *GMT, double **x, double **y, bool *d
 			case GMT_MOLLWEIDE:
 			case GMT_SINUSOIDAL:
 			case GMT_ROBINSON:
+			case GMT_PROJ4_EQEARTH:
 				for (i = j = 0; i <= GMT->current.map.n_lat_nodes; i++, j++) {	/* Right */
 					lat = (i == GMT->current.map.n_lat_nodes) ? GMT->common.R.wesn[YHI] : GMT->common.R.wesn[YLO] + i * GMT->current.map.dlat;
 					gmt_geo_to_xy (GMT, GMT->common.R.wesn[XHI], lat, &work_x[j], &work_y[j]);
@@ -10073,6 +10161,8 @@ int gmt_proj_setup (struct GMT_CTRL *GMT, double wesn[]) {
 
 	if (!GMT->current.map.n_lon_nodes) GMT->current.map.n_lon_nodes = urint (GMT->current.map.width / GMT->current.setting.map_line_step);
 	if (!GMT->current.map.n_lat_nodes) GMT->current.map.n_lat_nodes = urint (GMT->current.map.height / GMT->current.setting.map_line_step);
+	GMT->current.map.dlon = (GMT->common.R.wesn[XHI] - GMT->common.R.wesn[XLO]) / GMT->current.map.n_lon_nodes;	/* Needed by the -p border sampling */
+	GMT->current.map.dlat = (GMT->common.R.wesn[YHI] - GMT->common.R.wesn[YLO]) / GMT->current.map.n_lat_nodes;
 
 	error = gmtmap_init_three_D (GMT);
 
