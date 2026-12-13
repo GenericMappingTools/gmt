@@ -8631,7 +8631,7 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 		if ((k = strcspn(line, ";")) && line[k] != '\0') {
 			char string[GMT_LEN64] = {""};
 			/* OK, find the label and chop it off */
-			strcpy (string, &line[k+1]);
+			strncpy (string, &line[k+1], GMT_LEN64-1);
 			gmt_chop (string);	/* Strip off trailing return */
 			X->data[n].label = strdup (string);
 			k--;	/* Position before ; */
