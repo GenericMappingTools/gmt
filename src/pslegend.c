@@ -372,7 +372,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSLEGEND_CTRL *Ctrl, struct GMT_O
 }
 
 #define bailout(code) {gmt_M_free_options (mode); return (code);}
-#define Return(code) {Free_Ctrl (GMT, Ctrl); gmt_end_module (GMT, GMT_cpy); bailout (code);}
+#define Return(code) {gmt_M_free (GMT, row_h); gmt_M_free (GMT, row_q); Free_Ctrl (GMT, Ctrl); gmt_end_module (GMT, GMT_cpy); bailout (code);}
 
 /* Used to draw the current y-line for debug purposes only. */
 GMT_LOCAL void pslegend_drawbase (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double x0, double x1, double y0) {
@@ -471,6 +471,114 @@ GMT_LOCAL void pslegend_maybe_realloc_segment (struct GMT_CTRL *GMT, struct GMT_
 	if (S->text) S->text = gmt_M_memory (GMT, S->text, SH->n_alloc, char *);
 }
 
+GMT_LOCAL bool pslegend_get_mechanism (char *word, double *strike, double *dip, double *rake) {
+	/* Return true if word is one of the shorthands for the main types of focal mechanisms (Aki & Richards convention) */
+	*strike = 0.0;
+	if (!strcasecmp (word, "thrust") || !strcasecmp (word, "reverse"))	{ *dip = 45.0; *rake = 90.0;	return (true); }
+	if (!strcasecmp (word, "normal"))	{ *dip = 45.0; *rake = -90.0;	return (true); }
+	if (!strcasecmp (word, "sinistral") || !strcasecmp (word, "strike-slip"))	{ *dip = 90.0; *rake = 0.0;	return (true); }	/* Left-lateral */
+	if (!strcasecmp (word, "dextral"))	{ *dip = 90.0; *rake = 180.0;	return (true); }	/* Right-lateral */
+	return (false);
+}
+
+GMT_LOCAL unsigned int pslegend_meca_n_values (char format) {
+	/* Number of mechanism values the user gives for each psmeca -S format (0 if not a format) */
+	switch (format) {
+		case 'a': return (3);	/* strike dip rake */
+		case 'c': return (6);	/* strike1 dip1 rake1 strike2 dip2 rake2 */
+		case 'p': return (4);	/* strike1 dip1 strike2 fault */
+		case 'm': case 'd': case 'z': return (6);	/* mrr mtt mff mrt mrf mtf */
+		case 'x': case 'y': case 't': return (9);	/* T, N and P axes: value azimuth plunge each */
+		default: return (0);
+	}
+}
+
+GMT_LOCAL char *pslegend_next_word (char *p, char *word) {
+	/* Copy the next blank-separated word of p into word and return a pointer past it, or NULL if there is none */
+	int n = 0;
+	word[0] = '\0';
+	if (sscanf (p, "%255s%n", word, &n) != 1) return (NULL);
+	return (p + n);
+}
+
+GMT_LOCAL int pslegend_parse_meca (struct GMTAPI_CTRL *API, char *line, char *dx1, char *size, char *format, double *val, char *fill, char *efill, char *pen, char *dx2, char *text) {
+	/* Parse Q dx1 size [format] values | type fill[,efill] pen [dx2 text] and return the psmeca format and its values */
+	char word[GMT_LEN256] = {""}, *p = line, *end = NULL;
+	unsigned int k, n_val;
+	double sum = 0.0;
+
+	dx2[0] = text[0] = '\0';
+	if ((p = pslegend_next_word (p, dx1)) == NULL || (p = pslegend_next_word (p, size)) == NULL || (p = pslegend_next_word (p, word)) == NULL) {
+		GMT_Report (API, GMT_MSG_ERROR, "Q record needs dx1 size ([format] values | type) fill pen [dx2 text]\n");
+		return (GMT_RUNTIME_ERROR);
+	}
+	if (strlen (word) == 1 && (n_val = pslegend_meca_n_values (word[0])) > 0) {	/* Gave a psmeca format, then its values follow */
+		*format = word[0];
+		for (k = 0; k < n_val; k++) {
+			if ((p = pslegend_next_word (p, word)) == NULL || (val[k] = strtod (word, &end), end == word || *end)) {
+				GMT_Report (API, GMT_MSG_ERROR, "Q record: format %c needs %u numerical values\n", *format, n_val);
+				return (GMT_RUNTIME_ERROR);
+			}
+		}
+	}
+	else if (isalpha ((unsigned char)word[0])) {	/* Shorthand for the type of mechanism */
+		*format = 'a';
+		if (!pslegend_get_mechanism (word, &val[0], &val[1], &val[2])) {
+			GMT_Report (API, GMT_MSG_ERROR, "Q record: unknown mechanism or format %s (use thrust, normal, sinistral, strike-slip, dextral, or one of the formats a, c, p, m, d, z, x, y, t followed by its values)\n", word);
+			return (GMT_RUNTIME_ERROR);
+		}
+	}
+	else {	/* Default format a: strike dip rake */
+		*format = 'a';
+		for (k = 0; k < 3; k++) {
+			if (k && (p = pslegend_next_word (p, word)) == NULL) word[0] = '\0';
+			if ((val[k] = strtod (word, &end), end == word || *end)) {
+				GMT_Report (API, GMT_MSG_ERROR, "Q record needs dx1 size ([format] values | type) fill pen [dx2 text]\n");
+				return (GMT_RUNTIME_ERROR);
+			}
+		}
+	}
+	if ((p = pslegend_next_word (p, fill)) == NULL || (p = pslegend_next_word (p, pen)) == NULL) {
+		GMT_Report (API, GMT_MSG_ERROR, "Q record needs a fill and a pen after the mechanism\n");
+		return (GMT_RUNTIME_ERROR);
+	}
+	efill[0] = '\0';
+	if ((k = gmt_char_count (fill, ',')) > 0) {	/* Gave fill,efill for the compressional and extensional quadrants */
+		char *c = strchr (fill, ',');
+		if (k > 1) {	/* Numerical colors are r/g/b, as in color lists */
+			GMT_Report (API, GMT_MSG_ERROR, "Q record: give the fills of the compressional and extensional quadrants as fill,efill (use r/g/b for numerical colors), not %s\n", fill);
+			return (GMT_RUNTIME_ERROR);
+		}
+		*c = '\0';
+		strncpy (efill, c + 1, GMT_LEN256-1);
+		if (!fill[0] || !efill[0]) {
+			GMT_Report (API, GMT_MSG_ERROR, "Q record: give both fills in fill,efill (use - for the default)\n");
+			return (GMT_RUNTIME_ERROR);
+		}
+	}
+	if ((p = pslegend_next_word (p, dx2)) != NULL) {	/* Optional label offset and text */
+		while (*p && isspace ((unsigned char)*p)) p++;
+		strncpy (text, p, GMT_BUFSIZ-1);
+		gmt_chop (text);
+	}
+	/* Catch mechanisms that psmeca cannot draw */
+	if (*format == 'p' && !doubleAlmostEqual (fabs (val[3]), 1.0)) {
+		GMT_Report (API, GMT_MSG_ERROR, "Q record: the fault value of format p must be +1 (normal) or -1 (inverse)\n");
+		return (GMT_RUNTIME_ERROR);
+	}
+	if (strchr ("mdz", *format))	/* Moment tensor */
+		for (k = 0; k < 6; k++) sum += fabs (val[k]);
+	else if (strchr ("xyt", *format))	/* Values of the T, N and P axes */
+		for (k = 0; k < 9; k += 3) sum += fabs (val[k]);
+	else
+		sum = 1.0;
+	if (gmt_M_is_zero (sum)) {
+		GMT_Report (API, GMT_MSG_ERROR, "Q record: the mechanism of format %c cannot be zero\n", *format);
+		return (GMT_RUNTIME_ERROR);
+	}
+	return (GMT_NOERROR);
+}
+
 GMT_LOCAL double pslegend_get_image_aspect (struct GMTAPI_CTRL *API, char *file) {
 	double aspect;
 	struct GMT_IMAGE *I = NULL;
@@ -534,12 +642,12 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 	int i, justify = 0, n = 0, n_columns = 1, n_col, col, error = 0, column_number = 0, id, n_scan, status = 0, max_cols = 0;
 	bool flush_paragraph = false, v_line_draw_now = false, gave_label, gave_mapscale_options, did_old = false, use[2] = {false, true};
 	bool drawn = false, b_cpt = false, C_is_active = false, do_width = false, in_PS_ok = true, got_line = false, got_geometric = false;
-	bool confidence_band = false;
-	uint64_t seg, row, n_fronts = 0, n_quoted_lines = 0, n_decorated_lines = 0, n_symbols = 0, n_par_lines = 0, n_par_total = 0, krow[N_DAT], n_records = 0;
+	bool confidence_band = false, has_dx2, has_label, cur_row_q = false, *row_q = NULL;
+	uint64_t seg, row, n_row_h = 0, n_fronts = 0, n_quoted_lines = 0, n_decorated_lines = 0, n_symbols = 0, n_par_lines = 0, n_par_total = 0, krow[N_DAT], n_records = 0;
 	int64_t n_para = -1;
 	size_t n_char = 0;
 	char txt_a[GMT_LEN256] = {""}, txt_b[GMT_LEN256] = {""}, txt_c[GMT_LEN256] = {""}, txt_d[GMT_LEN256] = {""};
-	char txt_e[GMT_LEN256] = {""}, txt_f[GMT_LEN256] = {""}, key[GMT_LEN256] = {""}, sub[GMT_LEN256] = {""}, just;
+	char txt_e[GMT_LEN256] = {""}, txt_f[GMT_LEN256] = {""}, txt_g[GMT_LEN256] = {""}, key[GMT_LEN256] = {""}, sub[GMT_LEN256] = {""}, just;
 	char tmp[GMT_LEN256] = {""}, symbol[GMT_LEN256] = {""}, text[GMT_BUFSIZ] = {""}, image[GMT_BUFSIZ] = {""}, xx[GMT_LEN256] = {""};
 	char yy[GMT_LEN256] = {""}, size[GMT_LEN256] = {""}, angle[GMT_LEN256] = {""}, mapscale[GMT_LEN256] = {""};
 	char font[GMT_LEN256] = {""}, lspace[GMT_LEN256] = {""}, tw[GMT_LEN256] = {""}, jj[GMT_LEN256] = {""};
@@ -550,10 +658,10 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 	char *plot_points[2] = {"psxy", "plot"}, *plot_text[2] = {"pstext", "text"}, orig_symbol = 0;
 	char *line = NULL, string[GMT_VF_LEN] = {""}, *c = NULL, *fill[PSLEGEND_MAX_COLS];
 #ifdef DEBUG
-	char *dname[N_DAT] = {"symbol", "front", "qline", "textline", "partext"};
+	char *dname[N_DAT] = {"symbol", "front", "qline", "dline", "textline", "partext"};
 #endif
 
-	double x_orig, y_orig, x_off, x, y, r, col_left_x, row_base_y, d_line_half_width, d_line_hor_offset, off_ss, off_tt, def_dx2 = 0.0, W, H;
+	double cur_row_h = 0.0, s_shift = 0.0, q_size = 0.0, *row_h = NULL, x_orig, y_orig, x_off, x, y, r, col_left_x, row_base_y, d_line_half_width, d_line_hor_offset, off_ss, off_tt, def_dx2 = 0.0, W, H;
 	double v_line_ver_offset = 0.0, height, az1, az2, row_height, scl, aspect, xy_offset[2], line_size = 0.0, C_rgb[4] = {0.0, 0.0, 0.0, 0.0};
 	double half_line_spacing, quarter_line_spacing, one_line_spacing, v_line_y_start = 0.0, d_off, def_size = 0.0, shrink[4] = {0.0, 0.0, 0.0, 0.0};
 	double sum_width, h, gap, d_line_after_gap = 0.0, d_line_last_y0 = 0.0, col_width[PSLEGEND_MAX_COLS], x_off_col[PSLEGEND_MAX_COLS];
@@ -678,6 +786,9 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 
 	/* First attempt to compute the legend height */
 
+	row_h = gmt_M_memory (GMT, NULL, n_records + 1, double);	/* Height of each row opened by an S, L or Q record, so rows that mix them line up in the second pass */
+	row_q = gmt_M_memory (GMT, NULL, n_records + 1, bool);	/* True for rows holding a Q record, whose S and L items are centered vertically */
+
 	one_line_spacing = Ctrl->D.spacing * GMT->current.setting.font_annot[GMT_PRIMARY].size / PSL_POINTS_PER_INCH;
 	half_line_spacing    = 0.5  * one_line_spacing;
 	quarter_line_spacing = 0.25 * one_line_spacing;
@@ -717,15 +828,19 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 
 						case 'D':	/* Delimiter record: D offset pen [-|=|+] */
 							txt_c[0] = '\0';
-							sscanf (&line[2], "%s %s %s", txt_a, txt_b, txt_c);
+							n = sscanf (&line[2], "%s %s %s", txt_a, txt_b, txt_c);
+							if (n == 2 && strchr ("-=+", txt_b[0])) strcpy (txt_c, txt_b);	/* Offset was skipped: D pen flag */
 							if (!(txt_c[0] == '-' || txt_c[0] == '=')) height += quarter_line_spacing;
 							if (!(txt_c[0] == '+' || txt_c[0] == '=')) height += quarter_line_spacing;
 							column_number = 0;
 							break;
 
 						case 'G':	/* Gap record */
-							sscanf (&line[2], "%s", txt_a);
-							height += (txt_a[strlen(txt_a)-1] == 'l') ? atoi (txt_a) * one_line_spacing : gmt_M_to_inch (GMT, txt_a);
+							if (strlen (line) < 3 || sscanf (&line[2], "%s", txt_a) != 1) {
+								GMT_Report (API, GMT_MSG_ERROR, "Not enough arguments given to G operator\n");
+								Return (GMT_RUNTIME_ERROR);
+							}
+							height += (txt_a[strlen(txt_a)-1] == 'l') ? atof (txt_a) * one_line_spacing : gmt_M_to_inch (GMT, txt_a);
 							column_number = 0;
 							break;
 
@@ -787,7 +902,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							ifont = GMT->current.setting.font_label;	/* Set default font */
 							gmt_getfont (GMT, tmp, &ifont);
 							if (column_number%n_columns == 0) {
-								height += Ctrl->D.spacing * ifont.size / PSL_POINTS_PER_INCH;
+								cur_row_h = row_h[n_row_h++] = Ctrl->D.spacing * ifont.size / PSL_POINTS_PER_INCH;	/* Height of the row, in case a later Q in this row is taller */
+								height += cur_row_h;
 								column_number = 0;
 							}
 							column_number++;
@@ -799,6 +915,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							break;
 
 						case 'M':	/* Map scale record M lon0|- lat0 length[n|m|k][+opts] f|p  [-R -J] */
+							txt_a[0] = txt_b[0] = txt_c[0] = txt_d[0] = txt_e[0] = txt_f[0] = '\0';	/* Do not inherit leftovers from previous records */
 							sscanf (&line[2], "%s %s %s %s %s %s", txt_a, txt_b, txt_c, txt_d, txt_e, txt_f);
 							for (i = 0, gave_mapscale_options = false; txt_c[i] && !gave_mapscale_options; i++) if (txt_c[i] == '+') gave_mapscale_options = true;
 							/* Default assumes label is added on top */
@@ -833,6 +950,35 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							column_number = 0;
 							break;
 
+						case 'Q':	/* Focal mechanism record [use GMT_psmeca]: Q dx1 size ([format] values | type) fill[,efill] pen [dx2 text] */
+							if (sscanf (&line[2], "%*s %s", size) != 1) {
+								GMT_Report (API, GMT_MSG_ERROR, "Q record needs dx1 size ([format] values | type) fill pen [dx2 text]\n");
+								Return (GMT_RUNTIME_ERROR);
+							}
+							if (!strcmp (size, "-") || (x = gmt_M_to_inch (GMT, size)) <= 0.0) {
+								GMT_Report (API, GMT_MSG_ERROR, "Q record: symbol size must be positive (got %s)\n", size);
+								Return (GMT_RUNTIME_ERROR);
+							}
+							if (x > q_size) q_size = x;	/* Largest beachball, to align the Q labels */
+							x = Ctrl->S.scale * x + 0.3 * one_line_spacing;	/* Symbol plus clearance so symbols in adjacent rows do not touch */
+							if (x < one_line_spacing) x = one_line_spacing;
+							if (column_number%n_columns == 0) {	/* First column starts a new row */
+								height += x;
+								cur_row_h = row_h[n_row_h] = x;
+								row_q[n_row_h++] = true;
+								column_number = 0;
+							}
+							else if (n_row_h) {	/* Shares the row opened by a previous column */
+								if (x > cur_row_h) {	/* Taller than that row: grow it */
+									height += x - cur_row_h;
+									cur_row_h = row_h[n_row_h-1] = x;
+								}
+								row_q[n_row_h-1] = true;
+							}
+							column_number++;
+							in_PS_ok = false;
+							break;
+
 						case '>':	/* Paragraph text header */
 							if (gmt_M_compat_check (GMT, 4)) /* Warn and fall through on purpose */
 								GMT_Report (API, GMT_MSG_COMPAT, "Paragraph text header flag > is deprecated; use P instead\n");
@@ -854,9 +1000,10 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							n_scan = sscanf (line, "%*s %*s %s %s %*s %*s %s %[^\n]", symbol, size, txt_b, text);
 							if (column_number%n_columns == 0 && symbol[0] != 'L') {	/* Skip L to not count both symbols making up the confidence line */
 								height += one_line_spacing;
+								cur_row_h = row_h[n_row_h++] = one_line_spacing;	/* Height of the row, in case a later Q in this row is taller */
 								column_number = 0;
 							}
-							column_number++;
+							if (symbol[0] != 'L') column_number++;	/* The L and the line that follows it make up one cell (as in the second pass) */
 							/* Find the largest symbol size specified */
 							gmt_strrepc (size, '/', ' ');	/* Replace any slashes with spaces */
 							gmt_strrepc (size, ',', ' ');	/* Replace any commas with spaces */
@@ -946,8 +1093,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 	}
 	else if (def_size == 0.0)	/* No sizes specified in input file; default to H */
 		def_size = H;	/* In inches */
-	if (def_dx2 == 0.0)	/* No dist to text label given; set to default symbol size + annotation size */
-		def_dx2 = MAX (def_size, line_size) + W;	/* In inches */
+	if (def_dx2 == 0.0)	/* No dist to text label given; set to default symbol size (or largest beachball) + annotation size */
+		def_dx2 = MAX (MAX (def_size, line_size), q_size) + W;	/* In inches */
 	GMT_Report (API, GMT_MSG_DEBUG, "Default symbol size = %g and default distance to text label is %g\n", def_size, def_dx2);
 
 	if (n_char) {	/* Typesetting paragraphs, make a guesstimate of number of typeset lines */
@@ -1092,6 +1239,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 	row_base_y = Ctrl->D.refpoint->y + Ctrl->D.R.dim[GMT_Y] - Ctrl->C.off[GMT_Y];	/* Top justification edge of items inside legend box accounting for clearance  */
 	column_number = 0;	/* Start at first column in multi-column setup */
 	n_columns = 1;		/* Reset to default number of columns */
+	n_row_h = 0;		/* Replay the S/L/Q row heights learned in the first pass */
 	/* Reset to annotation font text color */
 	sprintf (def_txtcolor, "%s", gmt_putcolor (GMT, GMT->current.setting.font_annot[GMT_PRIMARY].fill.rgb));
 	sprintf (txtcolor, "%s", gmt_putcolor (GMT, GMT->current.setting.font_annot[GMT_PRIMARY].fill.rgb));
@@ -1225,7 +1373,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							pos = n_col = 0;
 							while ((gmt_strtok (&line[2], " \t", &pos, p))) {
 								if ((API->error = gmt_get_rgbtxt_from_z (GMT, P, p)) != 0) Return (GMT_RUNTIME_ERROR);	/* If given z=value then we look up colors */
-								if (strcmp (p, "-")) fill[n_col++] = strdup (p);
+								if (strcmp (p, "-")) fill[n_col] = strdup (p);	/* A - means no fill but still takes up a column */
+								n_col++;
 								if (n_col > n_columns) {
 									GMT_Report (API, GMT_MSG_ERROR, "Exceeding specified N columns (%d) in F operator (%d)\n", n_columns, n_col);
 									Return (GMT_RUNTIME_ERROR);
@@ -1237,8 +1386,11 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							break;
 
 						case 'G':	/* Gap record: G gap (will be filled with current fill[0] setting if active) */
-							sscanf (&line[2], "%s", txt_a);
-							row_height = (txt_a[strlen(txt_a)-1] == 'l') ? atoi (txt_a) * one_line_spacing : gmt_M_to_inch (GMT, txt_a);
+							if (strlen (line) < 3 || sscanf (&line[2], "%s", txt_a) != 1) {
+								GMT_Report (API, GMT_MSG_ERROR, "Not enough arguments given to G operator\n");
+								Return (GMT_RUNTIME_ERROR);
+							}
+							row_height = (txt_a[strlen(txt_a)-1] == 'l') ? atof (txt_a) * one_line_spacing : gmt_M_to_inch (GMT, txt_a);
 							pslegend_fillcell (GMT, Ctrl->D.refpoint->x, row_base_y-row_height, row_base_y+gap, x_off_col, &d_line_after_gap, n_columns, fill);
 							row_base_y -= row_height;
 							column_number = 0;
@@ -1320,6 +1472,81 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							drawn = true;
 							break;
 
+						case 'Q': {	/* Focal mechanism record [use GMT_psmeca]: Q dx1 size ([format] values | type) fill[,efill] pen [dx2 text] */
+							struct GMT_DATASET *Dq = NULL;
+							struct GMT_DATASEGMENT *Sq = NULL;
+							uint64_t dim_q[GMT_DIM_SIZE] = {1, 1, 1, 0}, col;
+							unsigned int n_val, n_extra;
+							char q_format = 'a';
+							double q_val[9];
+							if (pslegend_parse_meca (API, &line[2], txt_a, size, &q_format, q_val, txt_f, txt_g, symbol, txt_b, text)) Return (GMT_RUNTIME_ERROR);
+							has_dx2 = (txt_b[0] != '\0');	has_label = (text[0] != '\0');
+							if ((API->error = gmt_get_rgbtxt_from_z (GMT, P, txt_f)) != 0) Return (GMT_RUNTIME_ERROR);	/* If given z=value then we look up colors */
+							if ((API->error = gmt_get_rgbtxt_from_z (GMT, P, txt_g)) != 0) Return (GMT_RUNTIME_ERROR);	/* Same for the extensional quadrants */
+							x = Ctrl->S.scale * gmt_M_to_inch (GMT, size);	/* Symbol diameter */
+							if (column_number%n_columns == 0) {	/* First column: start a new row, with the height found in the first pass */
+								cur_row_q = row_q[n_row_h];
+								cur_row_h = row_h[n_row_h++];
+								pslegend_fillcell (GMT, Ctrl->D.refpoint->x, row_base_y-cur_row_h, row_base_y+gap, x_off_col, &d_line_after_gap, n_columns, fill);
+								row_base_y -= cur_row_h;
+								column_number = 0;
+							}
+							if (strchr ("LCR", txt_a[0])) {	/* Gave L, C, or R justification relative to current cell */
+								justify = gmt_just_decode (GMT, txt_a, 0);
+								off_ss = (justify%4 == 1) ? Ctrl->C.off[GMT_X] + 0.5 * x : ((justify%4 == 3) ? (x_off_col[column_number+1]-x_off_col[column_number]) - Ctrl->C.off[GMT_X] - 0.5 * x : 0.5 * (x_off_col[column_number+1]-x_off_col[column_number]));
+								x_off = Ctrl->D.refpoint->x + x_off_col[column_number];
+							}
+							else {	/* Automatic or specific offset from the left edge of the cell to the symbol center */
+								off_ss = (!strcmp (txt_a, "-")) ? Ctrl->S.scale * 0.5 * q_size : gmt_M_to_inch (GMT, txt_a);	/* Automatic: center all beachballs on the largest one */
+								x_off = col_left_x + x_off_col[column_number];
+							}
+							if (!has_dx2 || !strcmp (txt_b, "-"))	/* Automatic label offset: same as for S symbols, but clear of the beachball */
+								off_tt = MAX (Ctrl->S.scale * def_dx2, (!strcmp (txt_a, "-")) ? Ctrl->S.scale * (q_size + W) : off_ss + 0.5 * x + Ctrl->S.scale * W);
+							else	/* Gave a specific offset */
+								off_tt = gmt_M_to_inch (GMT, txt_b);
+							n_val = pslegend_meca_n_values (q_format);
+							n_extra = (q_format == 'c') ? 2 : 1;	/* Magnitude, or mantissa and exponent, or exponent */
+							dim_q[GMT_COL] = 3 + n_val + n_extra + 2;	/* x y depth, the values, the extra columns, and newX newY */
+							if ((Dq = GMT_Create_Data (API, GMT_IS_DATASET, GMT_IS_POINT, 0, dim_q, NULL, NULL, 0, 0, NULL)) == NULL) Return (API->error);
+							Sq = Dq->table[0]->segment[0];
+							Sq->data[GMT_X][0] = x_off + off_ss;	/* Plot x,y in inches (-Jx1i) */
+							Sq->data[GMT_Y][0] = row_base_y + 0.5 * cur_row_h;
+							Sq->data[2][0] = 0.0;	/* Depth */
+							for (col = 0; col < n_val; col++) Sq->data[3+col][0] = q_val[col];	/* The mechanism */
+							col = 3 + n_val;
+							if (q_format == 'a' || q_format == 'p' || q_format == 'c') Sq->data[col++][0] = 5.0;	/* Magnitude or mantissa (symbol has fixed size via +m) */
+							if (q_format != 'a' && q_format != 'p') Sq->data[col++][0] = 0.0;	/* Exponent of the moment */
+							Sq->data[col][0] = Sq->data[col+1][0] = 0.0;	/* newX newY unused */
+							if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_POINT, GMT_IN|GMT_IS_REFERENCE, Dq, string) != GMT_NOERROR) Return (API->error);
+							sprintf (buffer, "%s -R0/%g/0/%g -Jx1i -S%c%gi+m -N -O -K", string, GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], q_format, x);
+							if (strcmp (txt_f, "-")) {strcat (buffer, " -G"); strcat (buffer, txt_f);}
+							if (txt_g[0] && strcmp (txt_g, "-")) {strcat (buffer, " -E"); strcat (buffer, txt_g);}	/* Fill of the extensional quadrants [white] */
+							strcat (buffer, " -W"); strcat (buffer, (strcmp (symbol, "-")) ? symbol : gmt_putpen (GMT, &GMT->current.setting.map_default_pen));
+							strcat (buffer, " --GMT_HISTORY=readonly");
+							GMT_Report (API, GMT_MSG_DEBUG, "RUNNING: gmt psmeca %s\n", buffer);
+							status = GMT_Call_Module (API, "psmeca", GMT_MODULE_CMD, buffer);	/* Plot the focal mechanism */
+							GMT_Close_VirtualFile (API, string);
+							GMT_Destroy_Data (API, &Dq);
+							if (status) {
+								GMT_Report (API, GMT_MSG_ERROR, "GMT_psmeca returned error %d.\n", status);
+								Return (GMT_RUNTIME_ERROR);
+							}
+							if (has_label) {	/* Place label to the side of the symbol, vertically centered on it */
+								if ((D[TXT] = pslegend_get_dataset_pointer (API, D[TXT], GMT_IS_NONE, 1U, GMT_SMALL_CHUNK, 2U, true)) == NULL) return (API->error);
+								S[TXT] = pslegend_get_segment (D, TXT, 0);
+								sprintf (buffer, "%gp,%d,%s ML %s", GMT->current.setting.font_annot[GMT_PRIMARY].size, GMT->current.setting.font_annot[GMT_PRIMARY].id, txtcolor, text);
+								S[TXT]->data[GMT_X][krow[TXT]] = x_off + off_tt;
+								S[TXT]->data[GMT_Y][krow[TXT]] = row_base_y + 0.5 * cur_row_h;
+								S[TXT]->text[krow[TXT]++] = strdup (buffer);
+								S[TXT]->n_rows++;
+								pslegend_maybe_realloc_segment (GMT, S[TXT]);
+							}
+							column_number++;
+							if (Ctrl->F.debug) pslegend_drawbase (GMT, PSL, Ctrl->D.refpoint->x, Ctrl->D.refpoint->x + Ctrl->D.R.dim[GMT_X], row_base_y);
+							drawn = true;
+							break;
+						}
+
 						case 'L':	/* Label record: L font|- justification label */
 							text[0] = '\0';
 							sscanf (&line[2], "%s %s %s %[^\n]", size, font, key, text);
@@ -1339,13 +1566,16 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							gmt_getfont (GMT, tmp, &ifont);
 							if (C_is_active) gmt_M_rgb_copy (ifont.fill.rgb, C_rgb);	/* Must update text color */
 							d_off = 0.5 * (Ctrl->D.spacing - FONT_HEIGHT (ifont.id)) * ifont.size / PSL_POINTS_PER_INCH;	/* To center the text */
+							row_height = Ctrl->D.spacing * ifont.size / PSL_POINTS_PER_INCH;
 							if (column_number%n_columns == 0) {	/* Label in first column, also fill row if requested */
-								row_height = Ctrl->D.spacing * ifont.size / PSL_POINTS_PER_INCH;
-								pslegend_fillcell (GMT, Ctrl->D.refpoint->x, row_base_y-row_height, row_base_y+gap, x_off_col, &d_line_after_gap, n_columns, fill);
-								row_base_y -= row_height;
+								cur_row_q = row_q[n_row_h];
+								cur_row_h = row_h[n_row_h++];	/* Row height from first pass (taller if a Q shares this row) */
+								pslegend_fillcell (GMT, Ctrl->D.refpoint->x, row_base_y-cur_row_h, row_base_y+gap, x_off_col, &d_line_after_gap, n_columns, fill);
+								row_base_y -= cur_row_h;
 								column_number = 0;
 								if (Ctrl->F.debug) pslegend_drawbase (GMT, PSL, Ctrl->D.refpoint->x, Ctrl->D.refpoint->x + Ctrl->D.R.dim[GMT_X], row_base_y);
 							}
+							if (cur_row_q) d_off += 0.5 * (cur_row_h - row_height);	/* A Q made this row taller: center the label vertically */
 							if (text[0] == '\0') {	/* Nothing to do, just skip to next */
 								column_number++;
 								GMT_Report (API, GMT_MSG_DEBUG, "The L record gave no info so skip to next cell\n");
@@ -1381,6 +1611,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 
 						case 'M':	/* Map scale record M lon0|- lat0 length[n|m|k][+mods] [-F] [-R -J] */
 							/* Was: Map scale record M lon0|- lat0 length[n|m|k][+opts] f|p  [-R -J] */
+							txt_a[0] = txt_b[0] = txt_c[0] = txt_d[0] = txt_e[0] = txt_f[0] = '\0';	/* Do not inherit leftovers from previous records */
 							n_scan = sscanf (&line[2], "%s %s %s %s %s %s", txt_a, txt_b, txt_c, txt_d, txt_e, txt_f);
 							r_options[0] = module_options[0] = '\0';
 							if (txt_d[0] == 'f' || txt_d[0] == 'p') {	/* Old-style args */
@@ -1544,8 +1775,12 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								n_scan = 0;
 							orig_symbol = symbol[0];	/* Needed for L since we change it to r herein */
 							if (column_number%n_columns == 0) {	/* Symbol in first column, also fill row if requested */
-								pslegend_fillcell (GMT, Ctrl->D.refpoint->x, row_base_y-one_line_spacing, row_base_y+gap, x_off_col, &d_line_after_gap, n_columns, fill);
-								if (!confidence_band) row_base_y -= one_line_spacing;
+								if (!confidence_band) {	/* Row height from first pass (taller if a Q shares this row) */
+									cur_row_q = row_q[n_row_h];
+									cur_row_h = row_h[n_row_h++];
+								}
+								pslegend_fillcell (GMT, Ctrl->D.refpoint->x, row_base_y-cur_row_h, row_base_y+gap, x_off_col, &d_line_after_gap, n_columns, fill);
+								if (!confidence_band) row_base_y -= cur_row_h;
 								column_number = 0;
 							}
 							if (symbol[0] == 'L') symbol[0] = 'r';	/* L means rectangle followed by central line */
@@ -1574,7 +1809,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							else	/* Gave a specific offset */
 								off_tt = gmt_M_to_inch (GMT, txt_b);
 							d_off = 0.5 * (Ctrl->D.spacing - FONT_HEIGHT_PRIMARY) * GMT->current.setting.font_annot[GMT_PRIMARY].size / PSL_POINTS_PER_INCH;	/* To center the text */
-							row_base_y += half_line_spacing;	/* Move to center of box */
+							s_shift = (cur_row_q) ? 0.5 * (cur_row_h - one_line_spacing) : 0.0;	/* A Q made this row taller: center the symbol vertically */
+							row_base_y += half_line_spacing + s_shift;	/* Move to center of box */
 							if (strchr ("-~q", symbol[0]) && !strcmp (size, "-")) sprintf (size, "%gi", line_size);	/* If no size given then we must pick what we learned above */
 							if (symbol[0] == 'f') {	/* Front is different, must plot as a line segment */
 								double length, tlen, gap;
@@ -1846,13 +2082,13 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								pslegend_maybe_realloc_table (GMT, D[SYM]->table[0], n_symbols, 1U);
 							}
 							/* Finally, print text; skip when empty */
-							row_base_y -= half_line_spacing;	/* Go back to bottom of box */
+							row_base_y -= half_line_spacing + s_shift;	/* Go back to bottom of box */
 							if (n_scan == 7) {	/* Place symbol text */
 								if ((D[TXT] = pslegend_get_dataset_pointer (API, D[TXT], GMT_IS_NONE, 1U, GMT_SMALL_CHUNK, 2U, true)) == NULL) return (API->error);
 								S[TXT] = pslegend_get_segment (D, TXT, 0);	/* Since there will only be one table with one segment for each set, except for fronts */
 								sprintf (buffer, "%gp,%d,%s BL %s", GMT->current.setting.font_annot[GMT_PRIMARY].size, GMT->current.setting.font_annot[GMT_PRIMARY].id, txtcolor, text);
 								S[TXT]->data[GMT_X][krow[TXT]] = x_off + off_tt;
-								S[TXT]->data[GMT_Y][krow[TXT]] = row_base_y + d_off;
+								S[TXT]->data[GMT_Y][krow[TXT]] = row_base_y + d_off + s_shift;
 								S[TXT]->text[krow[TXT]++] = strdup (buffer);
 								S[TXT]->n_rows++;
 								pslegend_maybe_realloc_segment (GMT, S[TXT]);

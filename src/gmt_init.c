@@ -3588,6 +3588,8 @@ GMT_LOCAL int gmtinit_get_history (struct GMT_CTRL *GMT) {
 				sscanf (value, "%lg %lg", &GMT->current.plot.gridline_spacing[GMT_X], &GMT->current.plot.gridline_spacing[GMT_Y]);
 			else if (option[1] == 'L')	/* Read PS layer */
 				GMT->current.ps.layer = atoi (value);
+			else if (option[1] == 'N')	/* The -J in this history was given with fixed dimensions inside a subplot panel */
+				GMT->current.plot.panel.fixed_J = atoi (value);
 			else if (option[1] == 'S')	/* Read next sequential color IDs */
 				sscanf (value, "%d %d", &GMT->current.plot.color_seq_id[0], &GMT->current.plot.color_seq_id[1]);
 			continue;
@@ -3668,6 +3670,7 @@ GMT_LOCAL int gmtinit_put_history (struct GMT_CTRL *GMT) {
 	if (GMT->current.plot.gridline_spacing[GMT_X] > 0.0 || GMT->current.plot.gridline_spacing[GMT_Y] > 0.0)	/* Save gridline spacing in history */
 		fprintf (fp, "@G\t%g %g\n", GMT->current.plot.gridline_spacing[GMT_X], GMT->current.plot.gridline_spacing[GMT_Y]);
 	if (GMT->current.ps.layer) fprintf (fp, "@L\t%d\n", GMT->current.ps.layer); /* Write PS layer, if non-zero */
+	if (GMT->current.plot.panel.fixed_J) fprintf (fp, "@N\t%d\n", GMT->current.plot.panel.fixed_J); /* Panel -J has fixed dimensions, if non-zero */
 	if (GMT->current.plot.color_seq_id[0] || GMT->current.plot.color_seq_id[1]) fprintf (fp, "@S\t%d %d\n", GMT->current.plot.color_seq_id[0], GMT->current.plot.color_seq_id[1]); /* Write next sequential color IDs, if non-zero */
 	fprintf (fp, "END\n");
 
@@ -3685,6 +3688,7 @@ void gmt_reset_history (struct GMT_CTRL *GMT) {
 	for (int id = 0; id < GMT_N_UNIQUE; id++) {
 		if (GMT->init.history[id]) gmt_M_str_free (GMT->init.history[id]);
 	}
+	GMT->current.plot.panel.fixed_J = 0;	/* Goes with the -J being forgotten */
 }
 
 /*! . */
@@ -4275,7 +4279,6 @@ GMT_LOCAL int gmtinit_set_titem (struct GMT_CTRL *GMT, struct GMT_PLOT_AXIS *A, 
 			break;
 	}
 
-	if (phase != 0.0) A->phase = phase;	/* phase must apply to entire axis */
 	if (I->active) {
 		GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Axis sub-item %c set more than once (typo?)\n", flag);
 		return (GMT_NOERROR);
@@ -4293,6 +4296,7 @@ GMT_LOCAL int gmtinit_set_titem (struct GMT_CTRL *GMT, struct GMT_PLOT_AXIS *A, 
 	I->type = flag;
 	I->unit = unit;
 	I->interval = val;
+	I->phase = phase;	/* Phase shift only applies to this axis item [0] */
 	I->flavor = 0;
 	I->active = true;
 	if (!custom && in[0] && val == 0.0) I->active = false;
@@ -6976,6 +6980,7 @@ EXTERN_MSC void gmtinit_conf_classic (struct GMT_CTRL *GMT) {
 	gmtinit_load_encoding (GMT);
 	/* PS_COLOR_MODEL */
 	GMT->current.setting.ps_color_mode = PSL_RGB;
+	GMT->current.setting.ps_color_no_quantization = false;
 	/* PS_IMAGE_COMPRESS */
 	if (GMT->PSL) {	/* Only when using PSL in this session */
 #ifdef HAVE_ZLIB
@@ -7756,7 +7761,7 @@ void gmtlib_explain_options (struct GMT_CTRL *GMT, char *options) {
 				"more substrings of the form [a|f|g][<stride>[+-<phase>]], where the (optional) a "
 				"indicates annotation and major tick interval, f minor tick interval, and g grid interval. "
 				"Here, <stride> is the spacing between ticks or annotations, the (optional, and with required sign)"
-				"<phase> specifies phase-shifted annotations/ticks by that amount, and the (optional) "
+				"<phase> shifts that item (only) by that amount, and the (optional) "
 				"<unit> specifies the <stride> unit [Default is the unit implied in -R]. There can be "
 				"no spaces between the substrings; just append items to make one very long string. "
 				"For custom annotations or intervals, let <intervals> be c<intfile>; see documentation for details. "
@@ -9423,7 +9428,7 @@ int gmt_parse_R_option (struct GMT_CTRL *GMT, char *arg) {
 	for (i = first; item[i]; i++)
 		if (item[i] == '/') cnt++;
 
-	if ((cnt == 3 || cnt == 5) && (item[first] == '-' || item[first] == '+' || isdigit(item[first]))) {	/* Plain old -Rw/e/s/n */
+	if ((cnt == 3 || cnt == 5) && (item[first] == '-' || item[first] == '+' || isdigit(item[first]) || (item[first] == '.' && isdigit(item[first+1])))) {	/* Plain old -Rw/e/s/n (allow leading . as in .5) */
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Got regular w/e/s/n for region (%s)\n", item);
 		strncpy (string, item, GMT_BUFSIZ-1);
 	}
@@ -10645,7 +10650,7 @@ unsigned int gmt_setdefaults (struct GMT_CTRL *GMT, struct GMT_OPTION *options) 
 void gmt_set_undefined_axes (struct GMT_CTRL *GMT, bool conf_update) {
 	char axes[GMT_LEN32] = {""};
 	double az = (gmt_M_is_zero (GMT->common.p.z_rotation)) ? GMT->current.proj.z_project.view_azimuth : GMT->common.p.z_rotation;
-	if (strcmp (GMT->current.setting.map_frame_axes, "auto") || !GMT->current.map.frame.draw) return;
+	if (strcmp (GMT->current.setting.map_frame_axes, "auto") || !GMT->current.map.frame.draw || GMT->current.map.frame.no_frame) return;
 
 	/* Determine suitable MAP_FRAME_AXES for plot */
 	if (GMT->current.proj.projection == GMT_POLAR) {	/* May need to switch what is south and north */
@@ -11754,14 +11759,26 @@ unsigned int gmtlib_setparameter (struct GMT_CTRL *GMT, const char *keyword, cha
 			gmt_M_compat_translate ("PS_COLOR_MODEL");
 			break;
 		case GMTCASE_PS_COLOR_MODEL:
-			if (!strcmp (lower_value, "rgb"))
+			if (!strcmp (lower_value, "rgb")) {
 				GMT->current.setting.ps_color_mode = PSL_RGB;
-			else if (!strcmp (lower_value, "cmyk"))
+				GMT->current.setting.ps_color_no_quantization = false;
+			}
+			else if (!strcmp (lower_value, "rgbnoquant")) {
+				GMT->current.setting.ps_color_mode = PSL_RGB;
+				GMT->current.setting.ps_color_no_quantization = true;
+			}
+			else if (!strcmp (lower_value, "cmyk")) {
 				GMT->current.setting.ps_color_mode = PSL_CMYK;
-			else if (!strcmp (lower_value, "hsv"))
+				GMT->current.setting.ps_color_no_quantization = false;
+			}
+			else if (!strcmp (lower_value, "hsv")) {
 				GMT->current.setting.ps_color_mode = PSL_HSV;
-			else if (!strcmp (lower_value, "gray") || !strcmp (lower_value, "grey"))
+				GMT->current.setting.ps_color_no_quantization = false;
+			}
+			else if (!strcmp (lower_value, "gray") || !strcmp (lower_value, "grey")) {
 				GMT->current.setting.ps_color_mode = PSL_GRAY;
+				GMT->current.setting.ps_color_no_quantization = false;
+			}
 			else
 				error = true;
 			break;
@@ -13265,7 +13282,9 @@ char *gmtlib_getparameter (struct GMT_CTRL *GMT, const char *keyword) {
 			else { error = gmtinit_badvalreport (GMT, keyword); break; }	/* Not recognized so give error message */
 			/* Intentionally fall through */
 		case GMTCASE_PS_COLOR_MODEL:
-			if (GMT->current.setting.ps_color_mode == PSL_RGB)
+			if (GMT->current.setting.ps_color_no_quantization)
+				strcpy (value, "rgbnoquant");
+			else if (GMT->current.setting.ps_color_mode == PSL_RGB)
 				strcpy (value, "rgb");
 			else if (GMT->current.setting.ps_color_mode == PSL_CMYK)
 				strcpy (value, "cmyk");
@@ -15105,7 +15124,6 @@ GMT_LOCAL int gmtinit_get_region_from_data(struct GMTAPI_CTRL *API, int family, 
 			if (GMT_Destroy_Data (API, &Out) != GMT_OK)
 				return (API->error);
 			geo = gmt_M_is_geographic (API->GMT, GMT_IN);
-			if (!exact) gmt_round_wesn (wesn, geo);	/* Use data range to round to nearest reasonable multiples */
 			/* Safety valve if w == e or s == n */
 			if (doubleAlmostEqualZero (wesn[XLO], wesn[XHI])) {
 				if (gmt_M_is_zero (wesn[XLO]))	/* No info to do anything other than this */
@@ -15119,6 +15137,7 @@ GMT_LOCAL int gmtinit_get_region_from_data(struct GMTAPI_CTRL *API, int family, 
 				else
 					wesn[YLO] *= 0.9, wesn[YHI] *= 1.1;	/* +/- 10% of values */
 			}
+			if (!exact) gmt_round_wesn (wesn, geo);	/* Use data range to round to nearest reasonable multiples */
 			break;
 		default:
 			GMT_Report (API, GMT_MSG_DEBUG, "gmtinit_get_region_from_data: Family %d not supported", family);
@@ -16187,8 +16206,10 @@ struct GMT_CTRL *gmt_init_module (struct GMTAPI_CTRL *API, const char *lib_name,
 				if ((opt = GMT_Make_Option (API, 'Y', arg)) == NULL) return NULL;	/* Failure to make option */
 				if ((*options = GMT_Append_Option (API, opt, *options)) == NULL) return NULL;	/* Failure to append option */
 				if (gmtinit_build_new_J_option (API, opt_J, P, NULL, is_psrose))	/* Found ?-mark(s) and replaced them */
-					GMT->current.plot.panel.no_scaling = 0;
+					GMT->current.plot.panel.no_scaling = GMT->current.plot.panel.fixed_J = 0;
 				else if (opt_J && strchr (opt_J->arg, '?') == NULL) /* Do not auto-scale but use the given dimensions */
+					GMT->current.plot.panel.no_scaling = GMT->current.plot.panel.fixed_J = 1;
+				else if (opt_J == NULL && GMT->current.plot.panel.fixed_J && !GMT->current.plot.inset.active)	/* -J will come from history and was given with fixed dimensions */
 					GMT->current.plot.panel.no_scaling = 1;
 			}
 		}
@@ -16308,6 +16329,9 @@ struct GMT_CTRL *gmt_init_module (struct GMTAPI_CTRL *API, const char *lib_name,
 
 		for (opt = *options; opt; opt = opt->next) {	/* Loop over all options */
 			if (gmt_M_file_is_memory (opt->arg) || opt->arg[0] != '@') continue;	/* No remote file argument given */
+			/* An in-memory object followed by modifiers (e.g. nswing -T@GMTAPI@-...+o<file>+t<n>) fails the exact-length
+			 * test above but is still never a remote file: handing it to the gmt_remote_* parsers overran their buffers */
+			if (!strncmp(opt->arg, "@GMTAPI@-", GMTAPI_PREFIX_LEN)) continue;
 			if ((k_data = gmt_remote_dataset_id (API, opt->arg)) != GMT_NOTSET) {	/* Got a remote file to work on */
 				API->tile_inc = API->remote_info[k_data].d_inc;	/* In case rounding is needed elsewhere */
 				API->tile_reg = API->remote_info[k_data].reg;	/* So we can create a grid header without reading the tile data */
@@ -16727,6 +16751,7 @@ void gmt_end_module (struct GMT_CTRL *GMT, struct GMT_CTRL *Ccopy) {
 	Ccopy->current.ps.initialize = GMT->current.ps.initialize;
 	Ccopy->current.plot.color_seq_id[0] = GMT->current.plot.color_seq_id[0];
 	Ccopy->current.plot.color_seq_id[1] = GMT->current.plot.color_seq_id[1];
+	Ccopy->current.plot.panel.fixed_J = GMT->current.plot.panel.fixed_J;	/* Goes with the -J history above */
 
 	/* GMT_COMMON */
 
@@ -18773,7 +18798,16 @@ int gmt_parse_common_options (struct GMT_CTRL *GMT, char *list, char option, cha
 				if (GMT->current.gdal_read_in.hCT_inv) OCTDestroyCoordinateTransformation(GMT->current.gdal_read_in.hCT_inv);
 				GMT->current.gdal_read_in.hCT_fwd = gmt_OGRCoordinateTransformation(GMT, source, dest);
 				GMT->current.gdal_read_in.hCT_inv = gmt_OGRCoordinateTransformation(GMT, dest, source);
-				GMT->current.proj.projection = strstr(dest, "spilhaus") ? GMT_PROJ4_SPILHAUS : GMT_PROJ4_PROJS;	/* Special case for spilhaus */
+				if (strstr(dest, "spilhaus"))		/* Special case for spilhaus */
+					GMT->current.proj.projection = GMT_PROJ4_SPILHAUS;
+				else if (strstr(dest, "eqearth")) {	/* Special case for the Equal Earth projection */
+					GMT->current.proj.projection = GMT_PROJ4_EQEARTH;
+					/* gmtinit_parse_J_option does this for the projections GMT knows, but it is not called for
+					 * the PROJ-only ones, so a non-global -R would not be recognized as geographic */
+					gmt_set_geographic(GMT, GMT_IN);	/* This may be overridden by mapproject -I */
+				}
+				else
+					GMT->current.proj.projection = GMT_PROJ4_PROJS;
 				GMT->common.J.active = true;
 				if (GMT->current.gdal_read_in.hCT_fwd == NULL || GMT->current.gdal_read_in.hCT_inv == NULL)
 					error = 1;

@@ -19,7 +19,7 @@ Synopsis
 [ |-F|\ **a**\|\ **c**\|\ **e**\|\ **l**\|\ **n**\|\ **s**\ *p*\ [**+d1**\|\ **2**] ]
 [ |SYN_OPT-R| ]
 [ |-S|\ *x/y*\|\ *pointfile*\ [**+h**\ *header*] ]
-[ |-T|\ [*min/max*\ /]\ *inc*\ [**+i**\|\ **n**] \|\ |-T|\ *file*\|\ *list* ]
+[ |-T|\ *level*\|\ *min/max/inc*\ [**+i**\|\ **n**]\|\ *file*\|\ *list* ]
 [ |SYN_OPT-V| ]
 [ |-Z|\ [*levels*] ]
 [ |SYN_OPT-b| ]
@@ -109,10 +109,12 @@ Optional Arguments
 
 .. _-T:
 
-**-T**\ [*min/max*\ /]\ *inc*\ [**+i**\|\ **n**] \|\ |-T|\ *file*\|\ *list*
-    Make evenly spaced time-steps from *min* to *max* by *inc* [Default uses input times].
+**-T**\ *level*\|\ *min/max/inc*\ [**+i**\|\ **n**]\|\ *file*\|\ *list*
+    Set the output levels along the third dimension [Default uses input levels]. Give a single *level*
+    (e.g., |-T|\ 3400) to extract a horizontal slice as a 2-D grid. If the level falls between input
+    layers, GMT interpolates the slice. For evenly spaced levels, give *min/max/inc*.
     For details on array creation, see `Generate 1-D Array`_.  **Note**: If |-Z| is set
-    and no output times are set with |-T| we simply rewrite the grid-produced cube as
+    and no output levels are set with |-T| we simply rewrite the grid-produced cube as
     a 3-D data cube file and exit. Also, for |-E| and |-S| you may also just give
     a range via |-T|\ *min/max* to limit the layers considered, with no interpolation
     between the selected layers.  If |-T| is not given and neither |-E| nor |-S| are
@@ -236,7 +238,7 @@ To extract a vertical slice of the 3-D grid S362ANI_kmps.nc with seismic velocit
 through the Hawaii hotspot, selecting cube vs (Isotropic Shear Velocity) and letting the
 distances be longitude degrees along the parallel, try::
 
-    gmt grdinterpolate S362ANI_kmps.nc?vs -E180/20/220/20+i1d+g+p -T25/500/25 -Gslice.nc
+    gmt grdinterpolate @S362ANI_kmps.nc?vs -E180/20/220/20+i1d+g+p -T25/500/25 -Gslice.nc
 
 See Also
 --------

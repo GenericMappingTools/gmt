@@ -30,21 +30,25 @@ vcpkg list
 
 conda_packages="ninja ghostscript=10.03.0"
 if [ "$BUILD_DOCS" = "true" ]; then
-    conda_packages+=" sphinx dvc"
+    conda_packages+=" sphinx"
     # choco install pngquant
 fi
 
 if [ "$RUN_TESTS" = "true" ]; then
-    conda_packages+=" dvc"
-
-    # Install graphicsmagick via choco
-    choco install graphicsmagick --version 1.3.42 --no-progress
+    # Install graphicsmagick via choco (retry: SourceForge download occasionally times out)
+    for i in 1 2 3; do
+        choco install graphicsmagick --version 1.3.42 --no-progress && break
+        [ "$i" -lt 3 ] || { echo "choco install graphicsmagick failed after $i attempts" >&2; exit 1; }
+        sleep 15
+    done
     echo 'C:\Program Files\GraphicsMagick-1.3.42-Q8\' >> $GITHUB_PATH
 fi
 
 # we need the GNU tar for packaging
 if [ "$PACKAGE" = "true" ]; then
     echo 'C:\Program Files\Git\usr\bin\' >> $GITHUB_PATH
+    # Install NSIS for building Windows installer
+    choco install nsis --no-progress
 fi
 
 # install more packages using conda
