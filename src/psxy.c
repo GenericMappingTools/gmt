@@ -470,52 +470,6 @@ GMT_LOCAL int psxy_plot_decorations (struct GMT_CTRL *GMT, struct GMT_DATASET *D
 	return GMT_NOERROR;
 }
 
-GMT_LOCAL void psxy_plot_end_vectors (struct GMT_CTRL *GMT, double *x, double *y, uint64_t n, struct GMT_PEN *P) {
-	/* Maybe add vector heads.  Here, x,y are in inches on the plot */
-	unsigned int k, current[2] = {0,0}, next[2] = {1,0};
-	double dim[PSL_MAX_DIMS], angle, s, c, L;
-	char *end[2] = {"start", "end"};
-	if (n < 2) return;	/* No line of mine */
-	if (P->end[0].V == NULL && P->end[1].V == NULL) return;	/* No arrow heads requested */
-	current[1] = (unsigned int)n-1;	next[1] = (unsigned int)n-2;
-	PSL_command (GMT->PSL, "V\n");
-	GMT->PSL->current.linewidth = -1.0;	/* Will be changed by next PSL_setlinewidth */
-	gmt_M_memset (dim, PSL_MAX_DIMS, double);
-	for (k = 0; k < 2; k++) {
-		if (P->end[k].V == NULL) continue;
-		P->end[k].V->v.status |= PSL_VEC_LINE;	/* Flag so head is not skipped due to "short" vector */
-		/* Add vector heads to this end */
-		PSL_comment (GMT->PSL, "Add vector head to %s of line\n", end[k]);
-		angle = d_atan2d (y[current[k]] - y[next[k]], x[current[k]] - x[next[k]]);
-		sincosd (angle, &s, &c);
-		L = (P->end[k].V->v.v_kind[1] == PSL_VEC_TERMINAL) ? 1e-3 : P->end[k].length;
-		P->end[k].V->v.v_width       = (float)(P->end[k].V->v.pen.width * GMT->session.u2u[GMT_PT][GMT_INCH]);	/* Set symbol pen width */
-		dim[PSL_VEC_XTIP]            = x[current[k]] + c * L;
-		dim[PSL_VEC_YTIP]            = y[current[k]] + s * L;
-		dim[PSL_VEC_TAIL_WIDTH]      = P->end[k].V->v.v_width;
-		dim[PSL_VEC_HEAD_LENGTH]     = P->end[k].V->v.h_length;
-		dim[PSL_VEC_HEAD_WIDTH]      = P->end[k].V->v.h_width;
-		dim[PSL_VEC_HEAD_SHAPE]      = P->end[k].V->v.v_shape;
-		dim[PSL_VEC_STATUS]          = (double)P->end[k].V->v.status;
-		dim[PSL_VEC_HEAD_TYPE_BEGIN] = (double)P->end[k].V->v.v_kind[0];
-		dim[PSL_VEC_HEAD_TYPE_END]   = (double)P->end[k].V->v.v_kind[1];
-		dim[PSL_VEC_TRIM_BEGIN]      = (double)P->end[k].V->v.v_trim[0];
-		dim[PSL_VEC_TRIM_END]        = (double)P->end[k].V->v.v_trim[1];
-		if (P->end[k].V->v.status & PSL_VEC_OUTLINE2) {	/* Gave specific head outline pen */
-			PSL_defpen (GMT->PSL, "PSL_vecheadpen", P->end[k].V->v.pen.width, P->end[k].V->v.pen.style, P->end[k].V->v.pen.offset, P->end[k].V->v.pen.rgb);
-			dim[PSL_VEC_HEAD_PENWIDTH] = P->end[k].V->v.pen.width;
-		}
-		else {	/* Set default based on line pen */
-			PSL_defpen (GMT->PSL, "PSL_vecheadpen", 0.5 * P->width, P->style, P->offset, P->rgb);
-			dim[PSL_VEC_HEAD_PENWIDTH] = 0.5 * P->width;
-		}
-		gmt_setfill (GMT, &P->end[k].V->v.fill, (P->end[k].V->v.status & PSL_VEC_OUTLINE2) == PSL_VEC_OUTLINE2);
-		PSL_plotsymbol (GMT->PSL, x[current[k]], y[current[k]], dim, PSL_VECTOR);
-	}
-	GMT->PSL->current.linewidth = -1.0;	/* Will be changed by next PSL_setlinewidth */
-	PSL_command (GMT->PSL, "U\n");
-}
-
 GMT_LOCAL bool psxy_is_stroke_symbol (int symbol) {
 	/* Return true if cross, x, y, - symbols */
 	if (symbol == PSL_CROSS) return true;
@@ -1202,7 +1156,7 @@ EXTERN_MSC int GMT_psxy (void *V_API, int mode, void *args) {
 	unsigned int n_total_read = 0, j, geometry, xcol = 0, icol = 0, tcol_f = 0, tcol_s = 0, n_z = 0, k, kk;
 	unsigned int bcol, ex1, ex2, ex3, change = 0, pos2x, pos2y, save_u = false;
 	unsigned int xy_errors[2], error_type[2] = {EBAR_NONE, EBAR_NONE}, error_cols[5] = {0,1,2,4,5};
-	int error = GMT_NOERROR, outline_setting = 0, seq_n_legends = 0, seq_frequency = 0;
+	int error = GMT_NOERROR, outline_setting = 0, text_mode, seq_n_legends = 0, seq_frequency = 0;
 	uint64_t n_z_for_cpt = 0;
 
 	char s_args[GMT_BUFSIZ] = {""};
@@ -1483,7 +1437,7 @@ EXTERN_MSC int GMT_psxy (void *V_API, int mode, void *args) {
 	if (Ctrl->A.active) Ctrl->A.step = Ctrl->A.step / GMT->current.proj.scale[GMT_X] / GMT->current.proj.M_PR_DEG;
 #endif
 	if (clip_set) gmt_map_clip_on (GMT, GMT->session.no_rgb, 3);
-	if (S.symbol == GMT_SYMBOL_TEXT && Ctrl->G.active && !Ctrl->W.active) PSL_setcolor (PSL, current_fill.rgb, PSL_IS_FILL);
+	if (S.symbol == GMT_SYMBOL_TEXT && Ctrl->G.active && !Ctrl->W.active && gmt_M_is_zero (current_fill.rgb[3])) PSL_setcolor (PSL, current_fill.rgb, PSL_IS_FILL);
 	if (S.symbol == GMT_SYMBOL_TEXT) gmt_setfont (GMT, &S.font);	/* Set the required font */
 	if (S.symbol == GMT_SYMBOL_BARX && !S.base_set) S.base = GMT->common.R.wesn[XLO];	/* Default to west level for horizontal log10 bars */
 	if (S.symbol == GMT_SYMBOL_BARY && !S.base_set) S.base = GMT->common.R.wesn[YLO];	/* Default to south level for vertical log10 bars */
@@ -2192,15 +2146,20 @@ EXTERN_MSC int GMT_psxy (void *V_API, int mode, void *args) {
 						}
 						break;
 					case GMT_SYMBOL_TEXT:
-						if (fill_active && !outline_active)
+						text_mode = outline_setting;
+						if ((get_rgb || (fill_active && !gmt_M_is_zero (current_fill.rgb[3]))) && !outline_active) {	/* CPT or transparent fill: paint via fs so it stays local */
+							PSL_setfill (PSL, current_fill.rgb, 0);
+							text_mode = 2;
+						}
+						else if (fill_active && !outline_active)
 							PSL_setcolor (PSL, current_fill.rgb, PSL_IS_FILL);
-						else if (fill_active)
+						else if (fill_active || get_rgb)
 							PSL_setcolor (PSL, current_fill.rgb, outline_setting);
 						else
 							PSL_setfill (PSL, GMT->session.no_rgb, outline_setting);
 						(void) gmt_setfont (GMT, &S.font);
 						direction = (S.azim) ? gmt_azim_to_angle (GMT, in[GMT_X], in[GMT_Y], 0.1, S.angle) : S.angle;
-						PSL_plottext (PSL, xpos[item], plot_y, dim[0] * PSL_POINTS_PER_INCH, S.string, direction, S.justify, outline_setting);
+						PSL_plottext (PSL, xpos[item], plot_y, dim[0] * PSL_POINTS_PER_INCH, S.string, direction, S.justify, text_mode);
 						break;
 					case PSL_VECTOR:	/* Cartesian vector symbol */
 						gmt_init_vector_param (GMT, &S, false, false, NULL, false, NULL);	/* Update vector head parameters */
@@ -3255,7 +3214,7 @@ EXTERN_MSC int GMT_psxy (void *V_API, int mode, void *args) {
 					else if (draw_line) {
 						if ((GMT->current.plot.n = gmt_geo_to_xy_line (GMT, L->data[GMT_X], L->data[GMT_Y], L->n_rows)) == 0) continue;
 						if (S.symbol != GMT_SYMBOL_FRONT || !S.f.invisible) gmt_plot_line (GMT, GMT->current.plot.x, GMT->current.plot.y, GMT->current.plot.pen, GMT->current.plot.n, current_pen.mode);
-						psxy_plot_end_vectors (GMT, GMT->current.plot.x, GMT->current.plot.y, GMT->current.plot.n, &current_pen);	/* Maybe add vector heads */
+						gmt_plot_end_vectors (GMT, GMT->current.plot.x, GMT->current.plot.y, GMT->current.plot.n, &current_pen);	/* Maybe add vector heads */
 					}
 				}
 				if (S.symbol == GMT_SYMBOL_FRONT) { /* Must also draw fault crossbars */

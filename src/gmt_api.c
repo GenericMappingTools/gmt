@@ -6005,6 +6005,7 @@ int GMT_Put_Levels (void *V_API, struct GMT_CUBE *C, double *levels, uint64_t n_
 	if ((C->z = gmt_duplicate_array (API->GMT, levels, n_levels)) == NULL) return_error (API, GMT_MEMORY_ERROR);
 	CU->xyz_alloc_mode[GMT_Z] = GMT_ALLOC_INTERNALLY;	/* Since allocated by GMT */
 	C->header->n_bands = (uint32_t)n_levels;
+	C->z_range[0] = levels[0];	C->z_range[1] = levels[n_levels-1];	/* Keep the range consistent with the new levels */
 
 	return (GMT_NOERROR);
 }

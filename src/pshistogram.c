@@ -58,7 +58,7 @@ struct PSHISTOGRAM_CTRL {
 		struct GMT_FONT font;
 		double offset;
 	} D;
-	struct PSHISTOGRAM_E {	/* -E<width>[u][+o<off>[u]] */
+	struct PSHISTOGRAM_E {	/* -E<width>[u][+o<off>[u]|l|c|r] */
 		bool active;
 		bool do_offset, w_is_dim, o_is_dim;
 		double width;
@@ -297,6 +297,21 @@ GMT_LOCAL int pshistogram_fill_boxes (struct GMT_CTRL *GMT, struct PSHISTOGRAM_I
 	return (0);
 }
 
+GMT_LOCAL bool pshistogram_auto_annot (struct GMT_CTRL *GMT, unsigned int axis) {
+	/* True if we may pick the annotation interval for this axis: not when -B only set ticks, gridlines or no intervals (e.g., -Bf, -B0) */
+	unsigned int k;
+	struct GMT_PLOT_AXIS *A = &GMT->current.map.frame.axis[axis];
+	if (A->item[GMT_ANNOT_UPPER].interval != 0.0)
+		return false;
+	if (A->item[GMT_ANNOT_UPPER].active)
+		return true;
+	for (k = GMT_ANNOT_UPPER; k <= GMT_GRID_LOWER; k++) {
+		if (A->item[k].active)
+			return false;
+	}
+	return !GMT->current.map.frame.set[axis];
+}
+
 GMT_LOCAL double pshistogram_set_xy_array (struct GMT_CTRL *GMT, struct PSHISTOGRAM_CTRL *Ctrl, struct PSHISTOGRAM_INFO *F, uint64_t ibox, double *x, double *y, double *px, double *py) {
 	/* Compute the x- and y-coordinates for this bar given bin ibox and return polygon coordinates via px, py.
 	 * We also return the z-value of the bar for CPT lookup purposes. */
@@ -342,21 +357,22 @@ GMT_LOCAL double pshistogram_set_xy_array (struct GMT_CTRL *GMT, struct PSHISTOG
 			for (i = 0; i < 4; i++) x[i] += Ctrl->E.off;
 		}
 	}
-	/* Now convert locations to plot coordinates */
+	/* Now convert locations to plot coordinates.  Note x[] ends up with the bin-axis plot coordinate
+	 * either way (px == x normally, py == x under -A), so adjust x[] below and not px[] */
 	for (i = 0; i < 4; i++) {
 		gmt_geo_to_xy (GMT, px[i], py[i], &xx, &yy);
 		px[i] = xx;	py[i] = yy;
 	}
-	dx = px[1] - px[0];	/* Update bar width, now in plot units */
+	dx = x[1] - x[0];	/* Update bar width, now in plot units */
 	if (Ctrl->E.active) {	/* Adjust histogram plot width and possibly shift position if they are given in plot units (c|i|p)*/
-		if (Ctrl->E.w_is_dim) {	/* Must adjust this bins x-coords to have this x-width instead */
+		if (Ctrl->E.w_is_dim) {	/* Must adjust this bins bin-axis coords to have this width instead */
 			/* dx is current width in plot-units, shift/center to use the new width */
 			off = (dx - Ctrl->E.width) / 2.0;	/* Adjustment to center the new narrower bin */
-			px[0] += off;	px[3] += off;
-			px[1] -= off;	px[2] -= off;
+			x[0] += off;	x[3] += off;
+			x[1] -= off;	x[2] -= off;
 		}
-		if (Ctrl->E.do_offset && Ctrl->E.o_is_dim) {	/* Must adjust this bins x-coords for this shift */
-			for (i = 0; i < 4; i++) px[i] += Ctrl->E.off;
+		if (Ctrl->E.do_offset && Ctrl->E.o_is_dim) {	/* Must adjust this bins bin-axis coords for this shift */
+			for (i = 0; i < 4; i++) x[i] += Ctrl->E.off;
 		}
 	}
 	return (zval);
@@ -394,14 +410,14 @@ GMT_LOCAL double pshistogram_plot_boxes (struct GMT_CTRL *GMT, struct PSL_CTRL *
 	if (!cpt)	/* Just set fill once since constant for all bars */
 		gmt_setfill (GMT, fill, draw_outline);
 
+	if (F->cumulative) area = F->sum_w;	/* Cumulative curves span the entire sum, either direction */
+
 	/* First lay down the bars or curve */
 	for (ibox = 0; ibox < F->n_boxes; ibox++) {
 		if (stairs || F->boxh[ibox]) {
 			bin_width = F->T->array[ibox+1] - F->T->array[ibox];
 			xval = 0.5 * (F->T->array[ibox] + F->T->array[ibox+1]);
-			if (F->cumulative)
-				area = F->boxh[ibox];	/* Just pick up the final bin as it has the entire sum */
-			else	/* Add up as we go along */
+			if (!F->cumulative)	/* Add up as we go along */
 				area += bin_width * F->boxh[ibox];
 			zval = pshistogram_set_xy_array (GMT, Ctrl, F, ibox, x, y, px, py);	/* Get polygon coordinates for this bar in plot units */
 
@@ -594,11 +610,16 @@ static int usage (struct GMTAPI_CTRL *API, int level) {
 	GMT_Usage (API, 3, "+f Sets the label <font> [FONT_ANNOT_PRIMARY].");
 	GMT_Usage (API, 3, "+o Sets the offset <off> between bar and label [6p].");
 	GMT_Usage (API, 3, "+r Rotate the label to be vertical [horizontal].");
-	GMT_Usage (API, 1, "\n-E<width>[+o<offset>]");
-	GMT_Usage (API, -2, "Use custom bar <width> and optionally <offset>. "
-		"By default, the bar width is implicitly set via -T and the offset is zero. "
+	GMT_Usage (API, 1, "\n-E<width>[+o<offset>|l|c|r]");
+	GMT_Usage (API, -2, "Use custom bar <width> and optionally shift or align it within the bin. "
+		"By default, the bar width is implicitly set via -T and the bar is centered on the bin. "
 		"Append desired bar width in data units, or append a valid unit (%s) for a fixed width.", GMT_DIM_UNITS_DISPLAY);
-	GMT_Usage (API, 3, "+o Add an offset in data units, or append a valid unit (%s) for a fixed offset [0].", GMT_DIM_UNITS_DISPLAY);
+	GMT_Usage (API, 3, "+o Shift the bar by <offset>, or place it relative to the bin center via a directive:");
+	GMT_Usage (API, 4, "c: Center the bar on the bin [Default].");
+	GMT_Usage (API, 4, "l: Place the bar just left of the bin center (shorthand for +o-<width>/2).");
+	GMT_Usage (API, 4, "r: Place the bar just right of the bin center (shorthand for +o+<width>/2).");
+	GMT_Usage (API, 4, "<offset>: Shift the bar by <offset> in data units, or append a valid unit (%s) for a fixed offset [0].", GMT_DIM_UNITS_DISPLAY);
+	GMT_Usage (API, -2, "Note: Set <width> to half the bin width so that l|r align the bars with the bin edges (grouped bars).");
 	GMT_Usage (API, 1, "\n-F The bin boundaries given should be considered bin centers instead.");
 	gmt_fill_syntax (API->GMT, 'G', NULL, "Select color/pattern for columns.");
 	GMT_Usage (API, 1, "\n-I[o|O]");
@@ -648,7 +669,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSHISTOGRAM_CTRL *Ctrl, struct GM
 	unsigned int n_errors = 0, mode = 0, pos = 0;
 	int sval;
 	size_t L;
-	char *c = NULL, *l_arg = NULL, *t_arg = NULL, *w_arg = NULL, p[GMT_BUFSIZ] = {""};
+	char *c = NULL, *l_arg = NULL, *t_arg = NULL, *w_arg = NULL, p[GMT_BUFSIZ] = {""}, *align = NULL;
 	struct GMT_OPTION *opt = NULL;
 	struct GMTAPI_CTRL *API = GMT->parent;
 
@@ -702,16 +723,21 @@ static int parse (struct GMT_CTRL *GMT, struct PSHISTOGRAM_CTRL *Ctrl, struct GM
 				break;
 			case 'E':	/* Alternative histogram bar width */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->E.active);
-				if ((c = strstr (opt->arg, "+o"))) {	/* Asking for offset */
+				align = NULL;
+				if ((c = strstr (opt->arg, "+o"))) {	/* Asking for offset or alignment */
 					Ctrl->E.do_offset = true;
 					L = strlen (c);
-					if (strchr (GMT_DIM_UNITS, c[L-1])) {	/* In plot-dimension unit */
+					if (!strcmp (&c[2], "c"))	/* Centered [Default] */
+						Ctrl->E.off = 0.0;
+					else if (!strcmp (&c[2], "l") || !strcmp (&c[2], "r"))	/* Needs the width, so resolve below */
+						align = &c[2];
+					else if (strchr (GMT_DIM_UNITS, c[L-1])) {	/* In plot-dimension unit */
 						Ctrl->E.off = gmt_M_to_inch (GMT, &c[2]);
 						Ctrl->E.o_is_dim = true;
 					}
 					else
 						Ctrl->E.off = atof (&c[2]);	/* In data units */
-					c[0] = '\0';	/* Chop off the modifier */
+					c[0] = '\0';	/* Chop off the modifier to parse the width */
 				}
 				if (opt->arg[0]) {	/* Gave a different bar width */
 					L = strlen (opt->arg);
@@ -721,6 +747,14 @@ static int parse (struct GMT_CTRL *GMT, struct PSHISTOGRAM_CTRL *Ctrl, struct GM
 					}
 					else
 						Ctrl->E.width = atof (opt->arg);	/* In data units */
+				}
+				if (align) {	/* Now the width is known, so resolve +ol|+or */
+					if (gmt_M_is_zero (Ctrl->E.width)) {
+						GMT_Report (API, GMT_MSG_ERROR, "Option -E: Directives +ol and +or require an explicit <width>\n");
+						n_errors++;
+					}
+					Ctrl->E.off = (*align == 'l') ? -0.5 * Ctrl->E.width : 0.5 * Ctrl->E.width;
+					Ctrl->E.o_is_dim = Ctrl->E.w_is_dim;
 				}
 				if (c) c[0] = '+';	/* Restore the modifier */
 				break;
@@ -949,11 +983,13 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 	F.weights = Ctrl->Z.weights;
 	F.T = &(Ctrl->T.T);
 	if (!Ctrl->I.active && (!GMT->common.R.active[RSET] || GMT->common.R.wesn[YLO] == GMT->common.R.wesn[YHI])) automatic = true;
-	if (GMT->common.R.active[RSET]) {	/* Gave -R which initially defines the bins also */
+	if (GMT->common.R.active[RSET]) {	/* Gave -R which defines the plot region */
 		gmt_M_memcpy (F.wesn, GMT->common.R.wesn, 4, double);
-		Ctrl->T.T.min = F.wesn[XLO]; Ctrl->T.T.max = F.wesn[XHI];
+		if (Ctrl->T.T.set != 3) {	/* No -T<min>/<max>/<inc> so the x-range in -R also defines the bins */
+			Ctrl->T.T.min = F.wesn[XLO]; Ctrl->T.T.max = F.wesn[XHI];
+		}
 	}
-	if (Ctrl->T.T.set == 3) {	/* Gave a specific -Tmin/max/inc setting */
+	else if (Ctrl->T.T.set == 3) {	/* No -R but gave a specific -T<min>/<max>/<inc> so use that x-range for the plot region */
 		F.wesn[XLO] = Ctrl->T.T.min; F.wesn[XHI] = Ctrl->T.T.max;
 	}
 	n_cols = (F.weights) ? 2 : 1;
@@ -966,10 +1002,6 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 	}
 	if (GMT_Begin_IO (API, GMT_IS_DATASET, GMT_IN, GMT_HEADER_ON) != GMT_NOERROR) {	/* Enables data input and sets access mode */
 		Return (API->error);
-	}
-
-	if (Ctrl->C.active && (P = GMT_Read_Data (API, GMT_IS_PALETTE, GMT_IS_FILE, GMT_IS_NONE, GMT_READ_NORMAL, NULL, Ctrl->C.file, NULL)) == NULL) {
-		Return (GMT_DATA_READ_ERROR);
 	}
 
 	data = gmt_M_memory (GMT, NULL, n_alloc , double);
@@ -1092,7 +1124,7 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 			F.wesn[XHI] = ceil  (b_max / tmp) * tmp;
 		}
 		if (GMT->current.proj.xyz_projection[GMT_X] == GMT_LOG10 && F.wesn[XLO] == 0.0) F.wesn[XLO] = 1.0;	/* To avoid any log10 of zero issues */
-		if (GMT->current.map.frame.axis[GMT_X].item[GMT_ANNOT_UPPER].interval == 0.0) {
+		if (pshistogram_auto_annot (GMT, GMT_X)) {	/* Annotations not set */
 			GMT->current.map.frame.axis[GMT_X].item[GMT_ANNOT_UPPER].interval = GMT->current.map.frame.axis[GMT_X].item[GMT_TICK_UPPER].interval = tmp;
 			GMT->current.map.frame.axis[GMT_X].item[GMT_ANNOT_UPPER].parent = 0;
 			GMT->current.map.frame.axis[GMT_X].item[GMT_ANNOT_UPPER].active = true;
@@ -1241,6 +1273,30 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 		Return (GMT_NOERROR);
 	}
 
+	if (Ctrl->C.active) {	/* A master CPT is stretched to the bin midpoints or to the bin values (+b) */
+		double z_min, z_max;
+		if (Ctrl->C.binval) {
+			z_min = z_max = 0.0;
+			for (uint64_t ibox = 0; ibox < F.n_boxes; ibox++) {
+				z_min = MIN (z_min, F.boxh[ibox]);
+				z_max = MAX (z_max, F.boxh[ibox]);
+			}
+			if (F.hist_type == PSHISTOGRAM_FREQ_PCT || F.hist_type == PSHISTOGRAM_LOG_FREQ_PCT || F.hist_type == PSHISTOGRAM_LOG10_FREQ_PCT) {
+				z_min = (F.sum_w > 0.0) ? 100.0 * z_min / F.sum_w : 0.0;
+				z_max = (F.sum_w > 0.0) ? 100.0 * z_max / F.sum_w : 0.0;
+			}
+		}
+		else {	/* Must include the first and last bin midpoints used for the lookup */
+			z_min = MIN (F.wesn[XLO], 0.5 * (F.T->array[0] + F.T->array[1]));
+			z_max = MAX (F.wesn[XHI], 0.5 * (F.T->array[F.n_boxes-1] + F.T->array[F.n_boxes]));
+		}
+		if ((P = gmt_get_palette (GMT, Ctrl->C.file, GMT_CPT_OPTIONAL, z_min, z_max, 0.0)) == NULL) {
+			gmt_M_free (GMT, data);		gmt_M_free (GMT, F.boxh);
+			if (F.weights) gmt_M_free (GMT, weights);
+			Return (GMT_DATA_READ_ERROR);
+		}
+	}
+
 	if (automatic) {	/* Set up s/n based on 'clever' rounding up of the minmax values */
 		GMT->common.R.active[RSET] = true;
 		if (GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].interval == 0.0) {
@@ -1272,7 +1328,7 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 			F.wesn[YLO] = 0.0;
 			F.wesn[YHI] = ceil (F.yy1 / tmp) * tmp;
 		}
-		if (GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].interval == 0.0) {	/* Tickmarks not set */
+		if (pshistogram_auto_annot (GMT, GMT_Y)) {	/* Annotations not set */
 			GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].interval = GMT->current.map.frame.axis[GMT_Y].item[GMT_TICK_UPPER].interval = tmp;
 			GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].parent = 1;
 			GMT->current.map.frame.axis[GMT_Y].item[GMT_ANNOT_UPPER].active = true;
@@ -1383,7 +1439,7 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 					yp[k] = f * gmt_vonmises_pdf (GMT, stats[6] * xp[k], stats[0], stats[3]);
 				else if (Ctrl->Q.active) {	/* Want a cumulative curve */
 					yp[k] = f * (1.0 + erf (z / M_SQRT2));
-					if (Ctrl->Q.mode == -1) yp[k] = f - yp[k];
+					if (Ctrl->Q.mode == -1) yp[k] = 2.0 * f - yp[k];	/* f is only half the total sum */
 				}
 				else
 					yp[k] = f * exp (-0.5 * z * z);
