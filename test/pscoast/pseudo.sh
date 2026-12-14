@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# GMT_KNOWN_FAILURE
 # GMT test script for pseudo perspective on some gmt projections. By Ken McLean.
 # Create normal plot, 180 deg rotation, and oblique pseudo perspective of each.
 
 ps=pseudo.ps
+gmt set MAP_FRAME_TYPE plain
 
 coast () {
 gmt pscoast -B+glightblue -Dc -Gblack -O -K -Ya0c -p180/90 $*

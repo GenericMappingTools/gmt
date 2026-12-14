@@ -4,7 +4,9 @@
 name: Docs
 
 on:
-  # pull_request:
+  # Pull requests only build the documentation when they have the "preview-docs" label
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
   push:
     branches:
       - master
@@ -13,25 +15,33 @@ on:
       - 'ci/**'
       - 'doc/**'
       - '**/CMakeLists.txt'
+      - '.github/actions/**'
       - '.github/workflows/docs.yml'
   release:
     types:
       - published
+  workflow_dispatch:
 
 defaults:
   run:
     # default to use bash shell
     shell: bash -el {0}
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
-
 jobs:
   docs:
     name: ${{ matrix.name }}
+    # On pull requests, only run when the PR has the "preview-docs" label, and don't
+    # run again when another label is added
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'preview-docs') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'preview-docs'))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    # Job-level, so that a skipped run (e.g., adding another label) doesn't cancel a running build
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.os }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
     env:
       # directories
@@ -57,7 +67,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v7.0.1
 
       - name: Setup vcpkg (Windows)
         run: gh run download -n vcpkg-cache -D C:/vcpkg/installed/
@@ -65,9 +75,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - name: Setup conda (macOS)
-        uses: conda-incubator/setup-miniconda@v4
-        if: runner.os == 'macOS'
+      - name: Setup micromamba
+        uses: mamba-org/setup-micromamba@v3.2.1
+        if: runner.os != 'Windows'
 
       - name: Install GMT dependencies
         run: |
@@ -81,31 +91,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - name: Pull baseline image data from dvc remote
-        id: dvc-pull
-        continue-on-error: true
-        run: |
-          dvc remote modify origin url https://${DAGSHUB_TOKEN}@dagshub.com/GenericMappingTools/gmt.dvc --local
-          dvc pull --remote origin --no-run-cache --force
-        env:
-          DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
-
-      - name: Download DVC cache from GitHub Artifacts and restore baseline image data
-        if: steps.dvc-pull.outcome == 'failure'
-        run: |
-          rm -rf .dvc/cache/
-          gh run download -n dvc-cache -D .dvc/cache/
-          dvc checkout --force
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Checkout the Git LFS objects (i.e., the baseline images)
+        uses: ./.github/actions/checkout-lfs
 
       - name: Configure GMT
-        run: |
-          if [ "$RUNNER_OS" != "Windows" ]; then
-            bash ci/config-gmt-unix.sh
-          else
-            bash ci/config-gmt-windows.sh
-          fi
+        run: bash ci/config-gmt.sh
 
       - name: Compile GMT (Linux/macOS)
         run: |
@@ -115,15 +105,20 @@ jobs:
           cmake --build .
         if: runner.os != 'Windows'
 
+      - name: Setup MSVC (Windows)
+        if: runner.os == 'Windows'
+        uses: TheMrMilchmann/setup-msvc-dev@v4.1.1
+        with:
+          arch: x64
+
       - name: Compile GMT (Windows)
+        if: runner.os == 'Windows'
         shell: cmd
         run: |
           mkdir build
           cd build
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-          cmake -G Ninja .. -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%\scripts\buildsystems\vcpkg.cmake -DCMAKE_BUILD_TYPE=Release
+          cmake -G Ninja .. -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%\scripts\buildsystems\vcpkg.cmake -DCMAKE_BUILD_TYPE=Release -DVCPKG_APPLOCAL_DEPS=OFF
           cmake --build .
-        if: runner.os == 'Windows'
 
       - name: Build documentation
         run: |
@@ -141,6 +136,19 @@ jobs:
           # See https://github.com/GenericMappingTools/gmt/issues/7253
           grep -v 'WARNING: duplicate label -' doc/rst/html.log
 
+      # Pull requests get a preview on Read the Docs. Secrets aren't available to
+      # pull requests from forks, so the upload is skipped for them.
+      - name: Upload documentation to Read the Docs
+        uses: readthedocs/upload-action@v1
+        with:
+          token: ${{ secrets.READTHEDOCS_TOKEN }}
+          project-slug: gmt-dev-docs
+          html: build/doc/rst/html
+        if: >-
+          matrix.os == 'ubuntu-latest' &&
+          (github.event_name != 'pull_request' ||
+           github.event.pull_request.head.repo.full_name == github.repository)
+
       - name: Install GMT
         run: |
           cd build
@@ -149,7 +157,7 @@ jobs:
           echo "${INSTALLDIR}/bin" >> $GITHUB_PATH
 
       - name: Checkout the gh-pages branch in a separate folder
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v7.0.1
         with:
           ref: gh-pages
           # Checkout to this folder instead of the current one

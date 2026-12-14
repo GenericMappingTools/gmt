@@ -768,14 +768,20 @@ GMT_LOCAL bool gmtio_ogr_data_parser (struct GMT_CTRL *GMT, char *record) {
 }
 
 /*! Simplify aspatial data grabbing when -a is used */
-GMT_LOCAL void gmtio_align_ogr_values (struct GMT_CTRL *GMT) {
+GMT_LOCAL bool gmtio_align_ogr_values (struct GMT_CTRL *GMT) {
 	unsigned int k;
 	int id;
-	if (!GMT->common.a.active) return;	/* Nothing selected with -a */
+	if (!GMT->common.a.active) return true;	/* Nothing selected with -a */
 	for (k = 0; k < GMT->common.a.n_aspatial; k++) {	/* Process the requested columns */
 		id = gmt_get_ogr_id (GMT->current.io.OGR, GMT->common.a.name[k]);	/* See what order in the OGR struct this -a column appear */
+		if (id == GMT_NOTSET) {	/* No aspatial field by that name - bail before it is used as an array index */
+			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -a: No such named aspatial item: %s\n", GMT->common.a.name[k]);
+			GMT->current.io.ogr = GMT_OGR_FALSE;
+			return false;
+		}
 		GMT->common.a.ogr[k] = id;
 	}
+	return true;
 }
 
 GMT_LOCAL void gmtio_ogr_check_if_geographic (struct GMT_CTRL *GMT) {
@@ -830,7 +836,7 @@ GMT_LOCAL bool gmtio_ogr_header_parser (struct GMT_CTRL *GMT, char *record) {
 	if (record[0] != '#') return (false);			/* Not a comment record so no point looking any further */
 	if (GMT->current.io.ogr == GMT_OGR_TRUE && !strncmp (record, "# FEATURE_DATA", 14)) {	/* It IS an OGR file and we found end of OGR header section and start of feature data */
 		GMT->current.io.ogr_parser = &gmtio_ogr_data_parser;	/* From now on only parse for feature tags */
-		gmtio_align_ogr_values (GMT);	/* Simplify copy from aspatial values to input columns as per -a option */
+		if (!gmtio_align_ogr_values (GMT)) return (false);	/* Simplify copy from aspatial values to input columns as per -a option */
 		gmtio_ogr_check_if_geographic (GMT);	/* Check if we should set -fg */
 		return (true);
 	}
@@ -3805,6 +3811,7 @@ GMT_LOCAL void *gmtio_ascii_input (struct GMT_CTRL *GMT, FILE *fp, uint64_t *n, 
 
 		if (GMT->common.a.active && GMT->current.io.ogr == GMT_OGR_FALSE) {	/* Cannot give -a and not be reading an OGR/GMT file */
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Aspatial associations set with -a but input file is not in OGR/GMT format!\n");
+			*status = gmtio_reached_EOF (GMT);
 			return NULL;
 		}
 
@@ -3955,7 +3962,10 @@ GMT_LOCAL void *gmtio_ascii_input (struct GMT_CTRL *GMT, FILE *fp, uint64_t *n, 
 	}
 	else if (GMT->current.proj.inv_coordinates)
 		gmtio_adjust_projected (GMT);	/* Must apply inverse projection to get lon, lat */
-	if (gmtlib_gap_detected (GMT)) {	/* A gap between this an previous record was detected (see -g) so we set status and return 0 */
+	if (GMT->current.io.status & GMT_IO_MISMATCH) {	/* A skipped short record is neither a gap nor the previous record for -g */
+		if (GMT->current.io.need_previous) gmt_M_memcpy (GMT->current.io.curr_rec, GMT->current.io.prev_rec, n_use, double);
+	}
+	else if (gmtlib_gap_detected (GMT)) {	/* A gap between this an previous record was detected (see -g) so we set status and return 0 */
 		*status = gmtlib_set_gap (GMT);
 		return (&GMT->current.io.record);
 	}
@@ -5724,7 +5734,7 @@ char *gmt_get_filename (struct GMTAPI_CTRL *API, const char* filename, const cha
 	if (strstr(filename, "/=tiled_") || strstr(filename, "\\=tiled_"))	/* Special list with remote tiles, use exactly as is */
 		strncpy (file, filename, PATH_MAX-1);
 	else	/* Strip off netCDF3-D grid extensions to make sure we get a valid file name */
-		sscanf (filename, "%[^=?]", file);
+		strncpy (file, filename, MIN (strcspn (filename, "=?"), PATH_MAX-1));
 	if (file[0] == '\0')
 		return NULL;	/* It happens for example when parsing grdmath args and it finds an isolated  "=" */
 	if (mods) {	/* Given modifiers to chop off if they are valid */
@@ -7713,6 +7723,7 @@ int gmt_parse_segment_header (struct GMT_CTRL *GMT, char *header, struct GMT_PAL
 					}
 					break;
 				case GMT_IS_Z:
+					if (!P) break;	/* No CPT given via -C so we cannot look up a fill for this z-value */
 					if (P->categorical & GMT_CPT_CATEGORICAL_KEY)
 						gmt_get_fill_from_key (GMT, P, txt, fill);
 					else
@@ -7992,6 +8003,8 @@ void gmt_adjust_dataset (struct GMT_CTRL *GMT, struct GMT_DATASET *D, uint64_t n
 	uint64_t tbl;
 
 	for (tbl = 0; tbl < D->n_tables; tbl++) gmtio_adjust_table (GMT, D->table[tbl], n_columns);
+	if (D->min) D->min = gmt_M_memory (GMT, D->min, n_columns, double);
+	if (D->max) D->max = gmt_M_memory (GMT, D->max, n_columns, double);
 	D->n_columns = n_columns;
 }
 
@@ -8413,6 +8426,8 @@ struct GMT_DATATABLE *gmtlib_read_table(struct GMT_CTRL *GMT, void *source, unsi
 		while (! (GMT->current.io.status & (GMT_IO_SEGMENT_HEADER | GMT_IO_GAP | GMT_IO_EOF))) {	/* Keep going until false or find a new segment header */
 			if (GMT->current.io.status & GMT_IO_MISMATCH) {
 				In = GMT->current.io.input (GMT, fp, &n_expected_fields, &status);
+				while (gmt_M_rec_is_table_header (GMT))	/* Wind past comments here too */
+					In = GMT->current.io.input (GMT, fp, &n_expected_fields, &status);
 				if (In == NULL) continue;
 				if ((GMT->current.io.status & (GMT_IO_SEGMENT_HEADER | GMT_IO_GAP | GMT_IO_EOF))) break; 
 			}
@@ -8447,12 +8462,12 @@ struct GMT_DATATABLE *gmtlib_read_table(struct GMT_CTRL *GMT, void *source, unsi
 		}
 		if (pol_check) this_is_poly = (row > 2 && !gmt_polygon_is_open (GMT, GMT->hidden.mem_coord[GMT_X], GMT->hidden.mem_coord[GMT_Y], row));	/* true if this segment is closed polygon */
 		if (this_is_poly) n_poly_seg++;
-		if (check_geometry) {	/* Determine if dealing with closed polygons or lines based on first segment only */
+		if (check_geometry && row) {	/* Determine if dealing with closed polygons or lines based on first non-empty segment only */
 			if (this_is_poly) poly = true;
 			check_geometry = false;	/* Done with one-time checking */
 			*geometry = (poly) ? GMT_IS_POLY : GMT_IS_LINE;	/* Update the geometry setting */
 		}
-		if (poly) {	/* If file contains a polygon then we must close it if needed */
+		if (poly && row) {	/* If file contains a polygon then we must close it if needed */
 			if (gmt_M_type (GMT, GMT_IN, GMT_X) & GMT_IS_GEO) {	/* Must check for polar cap */
 				double dlon = GMT->hidden.mem_coord[GMT_X][0] - GMT->hidden.mem_coord[GMT_X][row-1];
 				if (!((fabs (dlon) == 0.0 || fabs (dlon) == 360.0) && GMT->hidden.mem_coord[GMT_Y][0] == GMT->hidden.mem_coord[GMT_Y][row-1])) {
@@ -8479,8 +8494,12 @@ struct GMT_DATATABLE *gmtlib_read_table(struct GMT_CTRL *GMT, void *source, unsi
 		}
 
 		if (row == 0) {	/* Empty segment; we delete to avoid problems downstream in applications */
+			gmt_M_str_free (T->segment[seg]->header);
+			gmt_M_str_free (T->segment[seg]->label);
+			gmt_M_free (GMT, T->segment[seg]->hidden);
 			gmt_M_free (GMT, T->segment[seg]);
-			seg--;	/* Go back to where we were */
+			if (seg) seg--;	/* Go back to where we were */
+			else first_seg = true;	/* That was the first segment, so start over */
 		}
 		else {	/* OK to populate segment and increment counters */
 			gmtlib_assign_segment (GMT, GMT_IN, T->segment[seg], row, T->segment[seg]->n_columns);	/* Allocate and place arrays into segment */

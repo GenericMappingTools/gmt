@@ -49,6 +49,7 @@ struct PSMECA_CTRL {
 	struct SEIS_OFFSET_LINE A; 	/* -A[+g<fill>][+o[<dx>[/<dy>]]][+p<pen>][+s<size>] */
 	struct PSMECA_C {	/* -C<cpt> */
 		bool active;
+		bool master;	/* True if a master CPT name was given, hence we may stretch it to the depth range */
 		char *file;
 	} C;
 	struct PSMECA_D {	/* -D<min/max> */
@@ -78,6 +79,7 @@ struct PSMECA_CTRL {
 	} I;
 	struct PSMECA_L {	/* -L<pen> */
 		bool active;
+		bool pen_set;	/* True if a pen (even just color/style) was given */
 		struct GMT_PEN pen;
 	} L;
 	struct PSMECA_N {	/* -N */
@@ -88,6 +90,7 @@ struct PSMECA_CTRL {
 	} S;
 	struct PSMECA_T {	/* -T[<plane>][+p<pen>] */
 		bool active;
+		bool pen_set;	/* True if a pen (even just color/style) was given */
 		unsigned int n_plane;
 		struct GMT_PEN pen;
 	} T;
@@ -110,6 +113,7 @@ struct PSMECA_CTRL {
 	} G2;
 	struct PSMECA_P2 {	/* -Fp[<pen>] */
 		bool active;
+		bool pen_set;	/* True if a pen (even just color/style) was given */
 		struct GMT_PEN pen;
 	} P2;
 	struct PSMECA_R2 {	/* -Fr[<fill>] */
@@ -118,6 +122,7 @@ struct PSMECA_CTRL {
 	} R2;
 	struct PSMECA_T2 {	/* -Ft[<pen>] */
 		bool active;
+		bool pen_set;	/* True if a pen (even just color/style) was given */
 		struct GMT_PEN pen;
 	} T2;
 	struct PSMECA_O2 {	/* -Fo */
@@ -125,6 +130,7 @@ struct PSMECA_CTRL {
 	} O2;
 	struct PSMECA_Z2 {	/* -Fz[<pen>] */
 		bool active;
+		bool pen_set;	/* True if a pen (even just color/style) was given */
 		struct GMT_PEN pen;
 	} Z2;
 };
@@ -258,12 +264,30 @@ static int usage (struct GMTAPI_CTRL *API, int level) {
 	return (GMT_MODULE_USAGE);
 }
 
+GMT_LOCAL bool psmeca_is_cpt_master (struct GMT_CTRL *GMT, char *arg) {
+	/* Return true if arg is the name of a master CPT (e.g., batlow).  Such a CPT only has the
+	 * default 0-1 range so it must be stretched to the depth range of the events [see #8966]. */
+	char *master = NULL;
+	if (arg == NULL || arg[0] == '\0') return false;	/* Modern mode -C means use the current CPT, which has its own range */
+	if (strstr (arg, GMT_CPT_EXTENSION)) return false;	/* Clearly a CPT file given, so it has its own range */
+	if ((master = gmt_is_cpt_master (GMT, arg)) == NULL) return false;
+	gmt_M_str_free (master);
+	return true;
+}
+
+GMT_LOCAL void psmeca_set_cpt (struct GMT_CTRL *GMT, struct PSMECA_CTRL *Ctrl, char *arg) {
+	/* Set the CPT given in -C (or the deprecated -Z) and note whether it is a master CPT name */
+	if (arg[0] == '\0') return;	/* Modern mode -C with no argument means use the current CPT */
+	Ctrl->C.file = strdup (arg);
+	Ctrl->C.master = psmeca_is_cpt_master (GMT, arg);
+}
+
 GMT_LOCAL bool psmeca_is_old_C_option (struct GMT_CTRL *GMT, char *arg) {
-	if (strstr(arg, ".cpt")) return false;	/* Clearly a CPT file given */
-	if (strstr(arg, "+s") || strchr(arg, 'P')) return true;	/* Clearly setting the circle diameter in old -C */
+	if (strstr (arg, GMT_CPT_EXTENSION)) return false;	/* Clearly a CPT file given */
+	if (strstr (arg, "+s") || strchr (arg, 'P')) return true;	/* Clearly setting the circle diameter in old -C */
 	if (GMT->current.setting.run_mode == GMT_CLASSIC && arg[0] == '\0') return true;	/* A blank -C in classic mode is clearly the old -C with no settings */
-	if (arg[0] && !gmt_is_cpt_master(GMT, arg)) return true;	/* Whatever this is, it is for -A to deal with */
-	GMT_Report(GMT->parent, GMT_MSG_INFORMATION, "Option -C: Must assume under modern mode that -C here means use current CPT\n");
+	if (arg[0] && !psmeca_is_cpt_master (GMT, arg)) return true;	/* Whatever this is, it is for -A to deal with */
+	GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Option -C: Must assume under modern mode that -C here means use current CPT\n");
 	return false;	/* This assumes nobody would use just -C in modern mode but actually mean the old -C */
 }
 
@@ -302,7 +326,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSMECA_CTRL *Ctrl, struct GMT_OPT
 				}
 				else {	/* Here we have the modern -C<cpt> parsing */
 					n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
-					if (opt->arg[0]) Ctrl->C.file = strdup (opt->arg);
+					psmeca_set_cpt (GMT, Ctrl, opt->arg);
 				}
 				break;
 			case 'D':	/* Plot events between depmin and depmax deep */
@@ -352,9 +376,12 @@ static int parse (struct GMT_CTRL *GMT, struct PSMECA_CTRL *Ctrl, struct GMT_OPT
 						break;
 					case 'p':	/* Draw outline of P axis symbol [set outline attributes] */
 						n_errors += gmt_M_repeated_module_option (API, Ctrl->P2.active);
-						if (opt->arg[1] && gmt_getpen (GMT, &opt->arg[1], &Ctrl->P2.pen)) {
-							gmt_pen_syntax (GMT, ' ', "Fp", " ", NULL, 0);
-							n_errors++;
+						if (opt->arg[1]) {
+							Ctrl->P2.pen_set = true;
+							if (gmt_getpen (GMT, &opt->arg[1], &Ctrl->P2.pen)) {
+								gmt_pen_syntax (GMT, ' ', "Fp", " ", NULL, 0);
+								n_errors++;
+							}
 						}
 						break;
 					case 'r':	/* draw box around text */
@@ -366,9 +393,12 @@ static int parse (struct GMT_CTRL *GMT, struct PSMECA_CTRL *Ctrl, struct GMT_OPT
 						break;
 					case 't':	/* Draw outline of T axis symbol [set outline attributes] */
 						n_errors += gmt_M_repeated_module_option (API, Ctrl->T2.active);
-						if (opt->arg[1] && gmt_getpen (GMT, &opt->arg[1], &Ctrl->T2.pen)) {
-							gmt_pen_syntax (GMT, ' ', "Ft", " ", NULL, 0);
-							n_errors++;
+						if (opt->arg[1]) {
+							Ctrl->T2.pen_set = true;
+							if (gmt_getpen (GMT, &opt->arg[1], &Ctrl->T2.pen)) {
+								gmt_pen_syntax (GMT, ' ', "Ft", " ", NULL, 0);
+								n_errors++;
+							}
 						}
 						break;
 					case 'o':	/* use psvelomeca format (without depth in 3rd column) */
@@ -376,9 +406,12 @@ static int parse (struct GMT_CTRL *GMT, struct PSMECA_CTRL *Ctrl, struct GMT_OPT
 						break;
 					case 'z':	/* overlay zerotrace moment tensor */
 						n_errors += gmt_M_repeated_module_option (API, Ctrl->Z2.active);
-						if (opt->arg[1] && gmt_getpen (GMT, &opt->arg[1], &Ctrl->Z2.pen)) { /* Set pen attributes */
-							gmt_pen_syntax (GMT, ' ', "Fz", " ", NULL, 0);
-							n_errors++;
+						if (opt->arg[1]) {
+							Ctrl->Z2.pen_set = true;
+							if (gmt_getpen (GMT, &opt->arg[1], &Ctrl->Z2.pen)) { /* Set pen attributes */
+								gmt_pen_syntax (GMT, ' ', "Fz", " ", NULL, 0);
+								n_errors++;
+							}
 						}
 						break;
 				}
@@ -406,9 +439,12 @@ static int parse (struct GMT_CTRL *GMT, struct PSMECA_CTRL *Ctrl, struct GMT_OPT
 				break;
 			case 'L':	/* Draw outline [set outline attributes] */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->L.active);
-				if (opt->arg[0] && gmt_getpen (GMT, opt->arg, &Ctrl->L.pen)) {
-					gmt_pen_syntax (GMT, 'L', NULL, " ", NULL, 0);
-					n_errors++;
+				if (opt->arg[0]) {
+					Ctrl->L.pen_set = true;
+					if (gmt_getpen (GMT, opt->arg, &Ctrl->L.pen)) {
+						gmt_pen_syntax (GMT, 'L', NULL, " ", NULL, 0);
+						n_errors++;
+					}
 				}
 				break;
 			case 'M':	/* Same size for any magnitude [Deprecated 8/14/2021 6.3.0 - use -S+m instead] */
@@ -519,13 +555,19 @@ static int parse (struct GMT_CTRL *GMT, struct PSMECA_CTRL *Ctrl, struct GMT_OPT
 			case 'T':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->T.active);
 				if (opt->arg[0] == '\0') continue;	/* Default plane and pen implied; move on */
-				if ((p = strstr (opt->arg, "+p")) && gmt_getpen (GMT, &p[2], &Ctrl->T.pen)) {	/* Modern modifier for pen but failed parsing the pen */
-					gmt_pen_syntax (GMT, 'T', NULL, " ", NULL, 0);
-					n_errors++;
+				if ((p = strstr (opt->arg, "+p"))) {	/* Modern modifier for pen */
+					Ctrl->T.pen_set = true;
+					if (gmt_getpen (GMT, &p[2], &Ctrl->T.pen)) {	/* Failed parsing the pen */
+						gmt_pen_syntax (GMT, 'T', NULL, " ", NULL, 0);
+						n_errors++;
+					}
 				}
-				else if ((p = strchr (opt->arg, '/')) && gmt_getpen (GMT, &p[1], &Ctrl->T.pen)) {
-					gmt_pen_syntax (GMT, 'T', NULL, " ", NULL, 0);
-					n_errors++;
+				else if ((p = strchr (opt->arg, '/'))) {
+					Ctrl->T.pen_set = true;
+					if (gmt_getpen (GMT, &p[1], &Ctrl->T.pen)) {
+						gmt_pen_syntax (GMT, 'T', NULL, " ", NULL, 0);
+						n_errors++;
+					}
 				}
 				if (strchr ("012", opt->arg[0])) Ctrl->T.n_plane = opt->arg[0] - '0';
 				break;
@@ -540,7 +582,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSMECA_CTRL *Ctrl, struct GMT_OPT
 				if (gmt_M_compat_check (GMT, 6)) {
 					GMT_Report (API, GMT_MSG_COMPAT, "-Z is deprecated from 6.2.0; use -C instead.\n");
 					n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
-					if (opt->arg[0]) Ctrl->C.file = strdup (opt->arg);
+					psmeca_set_cpt (GMT, Ctrl, opt->arg);
 				}
 				else {
 					n_errors += gmt_default_option_error (GMT, opt);
@@ -561,14 +603,27 @@ static int parse (struct GMT_CTRL *GMT, struct PSMECA_CTRL *Ctrl, struct GMT_OPT
 	//n_errors += gmt_M_check_condition (GMT, Ctrl->S.active && Ctrl->S.scale <= 0.0, "Option -S: must specify scale\n");
 	n_errors += gmt_M_check_condition (GMT, Ctrl->C.active && Ctrl->O2.active, "Option -Z cannot be combined with -Fo\n");
 
-	/* Set to default pen where needed */
+	/* Set to default pen where needed.  If the option was never given a pen at all
+	 * (e.g., plain -T with no plane/pen, or -L with no argument) we fully inherit
+	 * -W's pen.  But if a pen was given, even if it only set the color and/or style
+	 * (e.g., -T0/red or -A+pred), we must not discard that; we only need to supply
+	 * a width, since none was given [see #6840]. */
+#define SEIS_PEN_UNSET(pen) (gmt_M_is_dnan ((pen).width) || (pen).width < 0.0)
 
-	if (Ctrl->A.pen.width  < 0.0) Ctrl->A.pen  = Ctrl->W.pen;
-	if (Ctrl->L.pen.width  < 0.0) Ctrl->L.pen  = Ctrl->W.pen;
-	if (Ctrl->T.pen.width  < 0.0) Ctrl->T.pen  = Ctrl->W.pen;
-	if (Ctrl->T2.pen.width < 0.0) Ctrl->T2.pen = Ctrl->W.pen;
-	if (Ctrl->P2.pen.width < 0.0) Ctrl->P2.pen = Ctrl->W.pen;
-	if (Ctrl->Z2.pen.width < 0.0) Ctrl->Z2.pen = Ctrl->W.pen;
+	if (Ctrl->A.pen_set)  { if (SEIS_PEN_UNSET (Ctrl->A.pen))  Ctrl->A.pen.width  = Ctrl->W.pen.width; }
+	else if (SEIS_PEN_UNSET (Ctrl->A.pen))  Ctrl->A.pen  = Ctrl->W.pen;
+	if (Ctrl->L.pen_set)  { if (SEIS_PEN_UNSET (Ctrl->L.pen))  Ctrl->L.pen.width  = Ctrl->W.pen.width; }
+	else if (SEIS_PEN_UNSET (Ctrl->L.pen))  Ctrl->L.pen  = Ctrl->W.pen;
+	if (Ctrl->T.pen_set)  { if (SEIS_PEN_UNSET (Ctrl->T.pen))  Ctrl->T.pen.width  = Ctrl->W.pen.width; }
+	else if (SEIS_PEN_UNSET (Ctrl->T.pen))  Ctrl->T.pen  = Ctrl->W.pen;
+	if (Ctrl->T2.pen_set) { if (SEIS_PEN_UNSET (Ctrl->T2.pen)) Ctrl->T2.pen.width = Ctrl->W.pen.width; }
+	else if (SEIS_PEN_UNSET (Ctrl->T2.pen)) Ctrl->T2.pen = Ctrl->W.pen;
+	if (Ctrl->P2.pen_set) { if (SEIS_PEN_UNSET (Ctrl->P2.pen)) Ctrl->P2.pen.width = Ctrl->W.pen.width; }
+	else if (SEIS_PEN_UNSET (Ctrl->P2.pen)) Ctrl->P2.pen = Ctrl->W.pen;
+	if (Ctrl->Z2.pen_set) { if (SEIS_PEN_UNSET (Ctrl->Z2.pen)) Ctrl->Z2.pen.width = Ctrl->W.pen.width; }
+	else if (SEIS_PEN_UNSET (Ctrl->Z2.pen)) Ctrl->Z2.pen = Ctrl->W.pen;
+
+#undef SEIS_PEN_UNSET
 
 	/* Default -Fe<fill> and -Fg<fill> to -E<fill> and -G<fill> */
 
@@ -607,6 +662,7 @@ EXTERN_MSC int GMT_psmeca (void *V_API, int mode, void *args) {
 	struct GMT_DATASET *D = NULL;	/* Pointer to GMT multisegment input tables */
 	struct GMT_DATASEGMENT *S = NULL;
 	struct GMT_PEN current_pen;
+	struct GMT_FILL G_fill;
 	struct PSMECA_CTRL *Ctrl = NULL;
 	struct GMT_CTRL *GMT = NULL, *GMT_cpy = NULL;		/* General GMT internal parameters */
 	struct GMT_OPTION *options = NULL;
@@ -646,6 +702,7 @@ EXTERN_MSC int GMT_psmeca (void *V_API, int mode, void *args) {
 		gmt_illuminate (GMT, Ctrl->I.value, Ctrl->G.fill.rgb);
 		Ctrl->I.active = false;	/* So we don't do this again */
 	}
+	G_fill = Ctrl->G.fill;	/* The -G fill, before any per-event intensity is applied */
 
 	if (gmt_map_setup (GMT, GMT->common.R.wesn)) Return (GMT_PROJECTION_ERROR);
 
@@ -708,24 +765,25 @@ EXTERN_MSC int GMT_psmeca (void *V_API, int mode, void *args) {
 	if (D->n_records == 0)
 		GMT_Report (API, GMT_MSG_WARNING, "No data records provided\n");
 
-	if (Ctrl->C.active && !Ctrl->O2.active && CPT) {
-		/* Resample the CPT to span the actual depth range of the events to be plotted */
+	if (Ctrl->C.master && !Ctrl->O2.active && CPT) {
+		/* A master CPT name was given in -C (e.g., -Cbatlow) so it has the default 0-1 range; stretch it to
+		 * span the actual depth range of the events to be plotted [see #8966].  Note: A real CPT file, or the
+		 * current CPT in modern mode (e.g., made by makecpt), is used as is since the user set its range [#9176]. */
 		double dep_min = DBL_MAX, dep_max = -DBL_MAX, d;
 		for (tbl = 0; tbl < D->n_tables; tbl++)
 			for (seg = 0; seg < D->table[tbl]->n_segments; seg++)
 				for (row = 0; row < D->table[tbl]->segment[seg]->n_rows; row++) {
 					d = D->table[tbl]->segment[seg]->data[GMT_Z][row];
-					if (gmt_M_is_dnan(d) || d < Ctrl->D.depmin || d > Ctrl->D.depmax) continue;
+					if (gmt_M_is_dnan (d) || d < Ctrl->D.depmin || d > Ctrl->D.depmax) continue;
 					if (d < dep_min) dep_min = d;
 					if (d > dep_max) dep_max = d;
 				}
 		if (dep_min < dep_max) {
-			unsigned int k;
-			double *z_new = gmt_M_memory(GMT, NULL, CPT->n_colors + 1, double);
-			for (k = 0; k <= CPT->n_colors; k++)
-				z_new[k] = dep_min + k * (dep_max - dep_min) / CPT->n_colors;
-			CPT = gmt_sample_cpt(GMT, CPT, z_new, (int)(CPT->n_colors + 1), CPT->is_continuous, false, false, false);
-			gmt_M_free(GMT, z_new);
+			/* Prevent slight round-off from placing the extreme depths outside the stretched CPT range,
+			 * which would give those events the background or foreground color instead */
+			double noise = (dep_max - dep_min) * GMT_CONV8_LIMIT;
+			GMT_Report (API, GMT_MSG_INFORMATION, "Stretch master CPT %s to fit the depth range %g/%g\n", Ctrl->C.file, dep_min, dep_max);
+			gmt_stretch_cpt (GMT, CPT, dep_min - noise, dep_max + noise);
 		}
 	}
 
@@ -756,6 +814,7 @@ EXTERN_MSC int GMT_psmeca (void *V_API, int mode, void *args) {
 						gmt_get_fill_from_z (GMT, CPT, depth, &Ctrl->G.fill);
 				}
 				if (Ctrl->I.active) {	/* Modify color based on intensity */
+					if (!Ctrl->C.active) Ctrl->G.fill = G_fill;	/* Start from the -G fill, not from the one already illuminated for the previous event */
 					if (Ctrl->I.mode == 0)
 						gmt_illuminate (GMT, Ctrl->I.value, Ctrl->G.fill.rgb);
 					else
@@ -779,6 +838,8 @@ EXTERN_MSC int GMT_psmeca (void *V_API, int mode, void *args) {
 				}
 
 				/* Must examine the trailing text for optional columns: newX, newY and title */
+				xynew[GMT_X] = xynew[GMT_Y] = 0.0;	/* No alternate location unless this record gives one */
+				if (Ctrl->A.mode == SEIS_CART_OFFSET) Ctrl->A.off[GMT_X] = Ctrl->A.off[GMT_Y] = 0.0;	/* Nor offsets read from the record (-A+o) */
 				if (S->text && S->text[row]) {
 					unsigned int n_comma = gmt_count_char (GMT, S->text[row], ',');
 					char tmp_buffer[GMT_LEN256] = {""};	/* Local buffer in case S->text is read-only */
@@ -858,6 +919,8 @@ EXTERN_MSC int GMT_psmeca (void *V_API, int mode, void *args) {
 					if (gmt_M_is_zero (meca.NP1.rake)) meca.NP1.rake = 0.00001;	/* Fixing the issue http://gmt.soest.hawaii.edu/issues/894 */
 					meca.magms = in[5+new_fmt];
 					meca.moment.exponent = 0;
+					if (Ctrl->S.linear)	/* Aki & Richards only gives us the magnitude; derive M0 for +l [#6840] */
+						meca.moment = meca_computed_moment (meca.magms);
 					meca_define_second_plane (meca.NP1, &meca.NP2);
 				}
 				else if (Ctrl->S.readmode == SEIS_READ_PLANES) {
@@ -871,6 +934,8 @@ EXTERN_MSC int GMT_psmeca (void *V_API, int mode, void *args) {
 					fault = in[5+new_fmt];
 					meca.magms = in[6+new_fmt];
 					meca.moment.exponent = 0;
+					if (Ctrl->S.linear)	/* Principal planes format only gives us the magnitude; derive M0 for +l [#6840] */
+						meca.moment = meca_computed_moment (meca.magms);
 					meca.NP2.dip = meca_computed_dip2(meca.NP1.str, meca.NP1.dip, meca.NP2.str);
 					if (meca.NP2.dip == 1000.0) {
 						not_defined = true;

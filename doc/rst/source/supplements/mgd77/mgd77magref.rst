@@ -17,7 +17,7 @@ Synopsis
 [ |-C|\ *cm4file* ]
 [ |-D|\ *Dstfile* ]
 [ |-E|\ *f107file* ]
-[ |-F|\ *flags* ]
+[ |-F|\ *flags*\ [**+l**\ *low/high*] ]
 [ |-G| ]
 [ |-S|\ **c**\|\ **l**\ *low/high* ]
 [ |SYN_OPT-V| ]
@@ -78,8 +78,8 @@ Optional Arguments
     listing_drao_noontime-flux-absolute_monthly.txt
 
     Another update in January 2025. The NASA site above no longer updated its data and now we use *F10.7* data
-    downloaded from https://celestrak.org/spacedata/SW-All.csv  (Matlab refences this site as well). But it
-    contains only daily data. Hence we computed the montly averages. However, comparing previous and computed
+    downloaded from https://celestrak.org/spacedata/SW-All.csv  (Matlab references this site as well). But it
+    contains only daily data. Hence we computed the monthly averages. However, comparing previous and computed
     averages from this site show some differences. For example the first 4 months of 2018 (replaced to in this
     update) compare like this: [609 632 608 634] (nasa) _vs_ [699 725 683 700] (celestrak).
 
@@ -116,7 +116,7 @@ Optional Arguments
 
 .. _-F:
 
-**-F**\ *flags*
+**-F**\ *flags*\ [**+l**\ *low/high*]
     Selects output items; *flags* is a string made up of one or more of
     these characters:
 
@@ -166,6 +166,20 @@ Optional Arguments
     but output the field components. The data is written out in the
     order they appear in *flags* [Default is **-Frthxyzdi**/**1**]. **Note**:
     You can further select a subset of fields via **-o**.
+
+    Append **+l**\ *low/high* to limit the IGRF contribution to the spherical
+    harmonic degrees in the *low/high* band [all degrees]. This modifier is only
+    available for the IGRF model, that is, when **-F**...\ /**0** is used.
+    **Note**: The IGRF only has degrees up to 10 before 1995 and up to 13 from
+    1995 onwards, so a *high* beyond that limit is truncated.
+
+    **Note**: The **+l** modifier requires a version later than GMT 6.7.0. Earlier versions do
+    not know it and will read its digits as CM4 field source codes instead: most
+    bands then fail with a misleading message about selecting both the CM4 core
+    and the IGRF, but a band such as **+l5/2**, whose digits happen to be valid
+    source codes other than the core, is silently ignored and the complete IGRF
+    field is returned. Check with **gmt --version** before using **+l** in a
+    script that may run against an older installation.
 
 .. _-G:
 

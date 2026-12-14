@@ -3888,7 +3888,9 @@ int PSL_plotcolorimage (struct PSL_CTRL *PSL, double x, double y, double xsize, 
 	/* Colormask or interpolate */
 	it = nx < 0 ? 1 : (nbits < 0 ? 2 : 0);
 
-	if (PSL->internal.color_mode != PSL_GRAY && (image = psl_makecolormap (PSL, buffer, nx, ny, nbits))) {
+	if (!PSL->internal.no_quantization &&
+	    PSL->internal.color_mode != PSL_GRAY &&
+	    (image = psl_makecolormap (PSL, buffer, nx, ny, nbits))) {
 		/* Creation of colormap was successful */
 		nbits = psl_bitreduce (PSL, image->buffer, nx, ny, image->colormap->ncolors);
 
@@ -4084,8 +4086,17 @@ int PSL_plotline_clipped_by_textbox(struct PSL_CTRL *PSL, double x0, double y0, 
 	PSL_defunits(PSL, "PSL_dx", offset[0]);
 	PSL_defunits(PSL, "PSL_dy", offset[1]);
 
-	/* Build even-odd clip path: huge outer rectangle + textbox rectangle (the hole) */
-	PSL_command(PSL, "N -10000000 -10000000 M 20000000 0 D 0 20000000 D -20000000 0 D P\n");
+	/* Build even-odd clip path: outer rectangle + textbox rectangle (the hole). The outer
+	 * rectangle just needs to enclose both the hole and the whole line; an astronomically
+	 * large placeholder standing for "infinity" makes some PDF converters (e.g. Ghostscript's
+	 * pdfwrite) miscompute the clip and drop the entire line (#9209). Sum absolute values
+	 * only: PSL_dim_h is negative for text sitting entirely below the baseline (all-subscript)
+	 * and PSL_dx|dy for a negative -C, so a signed sum could shrink the rectangle below the
+	 * hole it must contain. PSL_dim_h enters twice since it also bounds the justify shift. */
+	PSL_command(PSL, "/PSL_obx PSL_dim_w abs PSL_dim_h abs 2 mul add PSL_dim_d abs add "
+	                 "PSL_dim_x0 abs add PSL_dim_x1 abs add PSL_dx abs add PSL_dy abs add %d add def\n",
+	                 abs(ixl) + abs(iyl) + 100);
+	PSL_command(PSL, "N PSL_obx neg PSL_obx neg M PSL_obx 2 mul 0 D 0 PSL_obx 2 mul D PSL_obx 2 mul neg 0 D P\n");
 	PSL_command(PSL, "%s PSL_dim_x0 add PSL_dx sub %s PSL_dim_d add PSL_dy sub M ",
 	            jx[x_just], jy[y_just]);
 	PSL_command(PSL, "PSL_dim_x1 PSL_dim_x0 sub PSL_dx 2 mul add 0 D ");
@@ -4334,21 +4345,20 @@ int PSL_plotepsimage (struct PSL_CTRL *PSL, double x, double y, double xsize, do
 	return (PSL_NO_ERROR);
 }
 
-int PSL_plotlatexeps (struct PSL_CTRL *PSL, double x, double y, double xsize, double ysize, int justify, unsigned char *buffer, double *rgb, struct imageinfo *h) {
-   /* Plots an Latex EPS image
-    * x,y      : Position of image (in plot coordinates)
-    * xsize, ysize   : Size of image (in user units)
-    * justify  : Indicate which corner (x,y) refers to (see graphic)
-    * buffer   : EPS file (buffered)
-    * rgb      : Font color
-    * h        : Image buffer header
-    *
-    *   9       10      11
-    *   |----------------|
-    *   5    <image>     7
-    *   |----------------|
-    *   1       2        3
-    */
+static void psl_write_latexeps (struct PSL_CTRL *PSL, unsigned char *buffer, struct imageinfo *h) {
+   /* Write the buffered Latex EPS file to the output */
+   if (PSL->internal.memory) {
+      psl_prepare_buffer (PSL, h->length); /* Make sure we have enough memory to hold the EPS */
+      strncat (&(PSL->internal.buffer[PSL->internal.n]), (char *)buffer, h->length);
+      PSL->internal.n += h->length;
+   }
+   else
+      fwrite (buffer, 1U, (size_t)h->length, PSL->internal.fp);
+}
+
+static void psl_place_latexeps (struct PSL_CTRL *PSL, double x, double y, double xsize, double ysize, int justify, unsigned char *buffer, const char *name, double *rgb, struct imageinfo *h) {
+   /* Shared by PSL_plotlatexeps and PSL_plotlatexepsdef: place the EPS either given inline (buffer) or
+    * previously stored via PSL_deflatexeps under the given PostScript name */
    double width, height;
 
    /* If one of [xy]size is 0, keep the aspect ratio */
@@ -4368,16 +4378,54 @@ int PSL_plotlatexeps (struct PSL_CTRL *PSL, double x, double y, double xsize, do
    PSL_command (PSL, "%d %d T %.12g %.12g scale\n", psl_ix (PSL, x), psl_iy (PSL, y), xsize * PSL->internal.dpu / width, ysize * PSL->internal.dpu / height);
    PSL_command (PSL, "%.12g %.12g T\n", -h->llx, -h->lly);
    PSL_command (PSL, "N %.12g %.12g M %.12g %.12g L %.12g %.12g L %.12g %.12g L P clip N\n", h->llx, h->lly, h->trx, h->lly, h->trx, h->try, h->llx, h->try);
-   PSL_command (PSL, "%%%%BeginDocument: psimage.eps\n");
-   if (PSL->internal.memory) {
-      psl_prepare_buffer (PSL, h->length); /* Make sure we have enough memory to hold the EPS */
-      strncat (&(PSL->internal.buffer[PSL->internal.n]), (char *)buffer, h->length);
-      PSL->internal.n += h->length;
+   if (name)	/* Rewind and execute the EPS stored earlier via PSL_deflatexeps */
+      PSL_command (PSL, "%s dup 0 setfileposition cvx exec\n", name);
+   else {
+      PSL_command (PSL, "%%%%BeginDocument: psimage.eps\n");
+      psl_write_latexeps (PSL, buffer, h);
+      PSL_command (PSL, "%%%%EndDocument\n");
    }
-   else
-      fwrite (buffer, 1U, (size_t)h->length, PSL->internal.fp);
-   PSL_command (PSL, "%%%%EndDocument\n");
    PSL_command (PSL, "PSL_eps_end\n");
+}
+
+int PSL_plotlatexeps (struct PSL_CTRL *PSL, double x, double y, double xsize, double ysize, int justify, unsigned char *buffer, double *rgb, struct imageinfo *h) {
+   /* Plots an Latex EPS image
+    * x,y      : Position of image (in plot coordinates)
+    * xsize, ysize   : Size of image (in user units)
+    * justify  : Indicate which corner (x,y) refers to (see graphic)
+    * buffer   : EPS file (buffered)
+    * rgb      : Font color
+    * h        : Image buffer header
+    *
+    *   9       10      11
+    *   |----------------|
+    *   5    <image>     7
+    *   |----------------|
+    *   1       2        3
+    */
+   psl_place_latexeps (PSL, x, y, xsize, ysize, justify, buffer, NULL, rgb, h);
+   return (PSL_NO_ERROR);
+}
+
+int PSL_deflatexeps (struct PSL_CTRL *PSL, const char *name, unsigned char *buffer, struct imageinfo *h) {
+   /* Stores a Latex EPS image in a reusable PostScript file object called name, so that it can be placed
+    * later via PSL_plotlatexepsdef from inside a PostScript procedure.  The EPS cannot be part of a procedure
+    * body directly since its embedded fonts easily exceed the size limit of a procedure (limitcheck).
+    * name     : PostScript name of the file object (without leading slash)
+    * buffer   : EPS file (buffered)
+    * h        : Image buffer header
+    */
+   /* Note: ReusableStreamDecode is a LanguageLevel 3 filter (fine for Ghostscript, which we need anyway for the LaTeX EPS).
+    * The filter reads everything that follows up to the end marker, hence the def must come after it */
+   PSL_command (PSL, "/%s currentfile 0 (%%%%PSL_End_Of_LaTeX_EPS) /SubFileDecode filter /ReusableStreamDecode filter\n", name);
+   psl_write_latexeps (PSL, buffer, h);
+   PSL_command (PSL, "\n%%%%PSL_End_Of_LaTeX_EPS\ndef\n");
+   return (PSL_NO_ERROR);
+}
+
+int PSL_plotlatexepsdef (struct PSL_CTRL *PSL, double x, double y, double xsize, double ysize, int justify, const char *name, double *rgb, struct imageinfo *h) {
+   /* Same as PSL_plotlatexeps but places the EPS stored earlier via PSL_deflatexeps under the given name */
+   psl_place_latexeps (PSL, x, y, xsize, ysize, justify, NULL, name, rgb, h);
    return (PSL_NO_ERROR);
 }
 
@@ -5216,10 +5264,12 @@ int PSL_setcolor (struct PSL_CTRL *PSL, double rgb[], int mode) {
 	 * rgb[0] = -1: ignore. Do not change pen color. Leave untouched.
 	 * rgb[0] >= 0: rgb is the color with R G B in 0-1 range.
 	 */
+	int is_font = 0;
 	if (!rgb) return (PSL_NO_ERROR);	/* NULL args to be ignored */
 	if (mode == PSL_IS_FONT) {	/* Internally update font color but set stroke color */
 		PSL_rgb_copy (PSL->current.rgb[mode], rgb);
 		mode = PSL_IS_STROKE;
+		is_font = 1;	/* Remember this color paints text, which is filled, not stroked */
 	}
 	if (PSL_eq (rgb[0], -2.0) || PSL_eq (rgb[0], -1.0)) return (PSL_NO_ERROR);	/* Settings to be ignored */
 	if (PSL_same_rgb (rgb, PSL->current.rgb[mode])) return (PSL_NO_ERROR);	/* Same color as already set */
@@ -5227,9 +5277,18 @@ int PSL_setcolor (struct PSL_CTRL *PSL, double rgb[], int mode) {
 	/* Guard: When setting stroke or fill with transparency, preserve the other channel's transparency */
 	if (!PSL_eq (rgb[3], 0.0) && (mode == PSL_IS_STROKE || mode == PSL_IS_FILL)) {
 		double transp[2], rgb_copy[4];
-		/* Preserve current transparencies and update only the relevant channel */
-		transp[PSL_FILL_TRANSP] = (mode == PSL_IS_FILL) ? rgb[3] : PSL->current.rgb[PSL_IS_FILL][3];
-		transp[PSL_PEN_TRANSP]  = (mode == PSL_IS_STROKE) ? rgb[3] : PSL->current.rgb[PSL_IS_STROKE][3];
+		/* Preserve current transparencies and update only the relevant channel.
+		 * Text glyphs are painted as filled shapes even though their color is
+		 * tracked in the stroke slot, so font transparency must land on the
+		 * FILL channel, not the PEN channel, or it has no visible effect. */
+		if (is_font) {
+			transp[PSL_FILL_TRANSP] = rgb[3];
+			transp[PSL_PEN_TRANSP]  = PSL->current.rgb[PSL_IS_STROKE][3];
+		}
+		else {
+			transp[PSL_FILL_TRANSP] = (mode == PSL_IS_FILL) ? rgb[3] : PSL->current.rgb[PSL_IS_FILL][3];
+			transp[PSL_PEN_TRANSP]  = (mode == PSL_IS_STROKE) ? rgb[3] : PSL->current.rgb[PSL_IS_STROKE][3];
+		}
 		/* Set transparency explicitly for both channels */
 		PSL_command (PSL, "%.12g %.12g /%s PSL_transp\n", 1.0 - transp[PSL_FILL_TRANSP], 1.0 - transp[PSL_PEN_TRANSP], PSL->current.transparency_mode);
 		/* Make a copy with transparency zeroed out for psl_putcolor to avoid double-setting */

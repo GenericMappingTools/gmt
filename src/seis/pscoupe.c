@@ -1066,6 +1066,7 @@ EXTERN_MSC int GMT_pscoupe (void *V_API, int mode, void *args) {
 	struct SEIS_AXIS T, N, P, Tr, Nr, Pr;
 	struct GMT_PALETTE *CPT = NULL;
 	struct GMT_PEN current_pen;
+	struct GMT_FILL G_fill;
 	struct GMT_DATASET *D = NULL;	/* Pointer to GMT multisegment input tables */
 	struct GMT_DATASEGMENT *S = NULL;
 
@@ -1105,6 +1106,7 @@ EXTERN_MSC int GMT_pscoupe (void *V_API, int mode, void *args) {
 		gmt_illuminate (GMT, Ctrl->I.value, Ctrl->G.fill.rgb);
 		Ctrl->I.active = false;	/* So we don't do this again */
 	}
+	G_fill = Ctrl->G.fill;	/* The -G fill, before any per-event intensity is applied */
 
 	if (Ctrl->S.read) {	/* Read symbol size from file */
 		scol = Ctrl->S.n_cols;
@@ -1290,6 +1292,8 @@ EXTERN_MSC int GMT_pscoupe (void *V_API, int mode, void *args) {
 				}
 				/* Must examine the trailing text for optional columns: newX, newY and title */
 				/* newX and newY are not used in pscoupe, but we promised psmeca and pscoupe can use the same input file */
+				xynew[GMT_X] = xynew[GMT_Y] = 0.0;	/* No alternate location unless this record gives one */
+				if (Ctrl->D.mode == SEIS_CART_OFFSET) Ctrl->D.off[GMT_X] = Ctrl->D.off[GMT_Y] = 0.0;	/* Nor offsets read from the record (-D+o) */
 				if (has_text) {
 					unsigned int n_comma = gmt_count_char (GMT, S->text[row], ',');
 					char tmp_buffer[GMT_LEN256] = {""};	/* Local buffer in case S->text is read-only */
@@ -1343,6 +1347,7 @@ EXTERN_MSC int GMT_pscoupe (void *V_API, int mode, void *args) {
 				if (Ctrl->C.active)	/* Update color based on depth */
 					gmt_get_fill_from_z (GMT, CPT, depth, &Ctrl->G.fill);
 				if (Ctrl->I.active) {	/* Modify color based on intensity */
+					if (!Ctrl->C.active) Ctrl->G.fill = G_fill;	/* Start from the -G fill, not from the one already illuminated for the previous event */
 					if (Ctrl->I.mode == 0)
 						gmt_illuminate (GMT, Ctrl->I.value, Ctrl->G.fill.rgb);
 					else
@@ -1438,8 +1443,12 @@ EXTERN_MSC int GMT_pscoupe (void *V_API, int mode, void *args) {
 					meca.NP1.dip    = in[4];
 					meca.NP1.rake   = in[5];
 					meca.magms      = in[6];
-					moment.mant     = meca.magms;
-					moment.exponent = 0;
+					if (Ctrl->S.linear)	/* Aki & Richards only gives us the magnitude; derive M0 for +l [#6840] */
+						moment = meca_computed_moment (meca.magms);
+					else {
+						moment.mant     = meca.magms;
+						moment.exponent = 0;
+					}
 					meca_define_second_plane (meca.NP1, &meca.NP2);
 					pscoupe_rot_meca (meca, Ctrl->A.PREF, &mecar);
 				}
@@ -1449,8 +1458,12 @@ EXTERN_MSC int GMT_pscoupe (void *V_API, int mode, void *args) {
 					meca.NP2.str = in[5];
 					fault        = in[6];
 					meca.magms   = in[7];
-					moment.exponent = 0;
-					moment.mant = meca.magms;
+					if (Ctrl->S.linear)	/* Principal planes format only gives us the magnitude; derive M0 for +l [#6840] */
+						moment = meca_computed_moment (meca.magms);
+					else {
+						moment.exponent = 0;
+						moment.mant = meca.magms;
+					}
 					meca.NP2.dip = meca_computed_dip2 (meca.NP1.str, meca.NP1.dip, meca.NP2.str);
 					if (meca.NP2.dip == 1000.0) {
 						not_defined = true;

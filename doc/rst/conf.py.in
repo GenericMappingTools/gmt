@@ -11,6 +11,7 @@ needs_sphinx = '1.8'
 extensions = [
     'sphinx.ext.mathjax',
     'sphinx.ext.autosectionlabel',
+    'myst_parser',
     'sphinx_copybutton',
     'sphinx_design',
     'sphinx_jinja',
@@ -18,7 +19,7 @@ extensions = [
     'sphinxcontrib.youtube',
 ]
 source_encoding = 'utf-8-sig'
-source_suffix = '.rst'
+source_suffix = {'.rst': 'restructuredtext', '.md': 'markdown'}
 master_doc = 'index'
 templates_path = ['_templates']
 language = 'en'

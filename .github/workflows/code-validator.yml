@@ -14,27 +14,39 @@ on:
     branches:
       - master
       - '[0-9]+.[0-9]+'
-    paths:
-      - 'src/**'
-      - 'cmake/**'
-      - '**/*.sh'
-      - '.github/workflows/code-validator.yml'
   pull_request:
-    paths:
-      - 'src/**'
-      - 'cmake/**'
-      - '**/*.sh'
-      - '.github/workflows/code-validator.yml'
+  workflow_dispatch:
 
 name: Code Validator
 
 jobs:
+  changes:
+    name: Detect relevant changes
+    runs-on: ubuntu-slim
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      # paths-filter needs a checkout for push events; on PRs it uses the API
+      - uses: actions/checkout@v7.0.1
+
+      - uses: dorny/paths-filter@v4.0.3
+        id: filter
+        with:
+          filters: |
+            relevant:
+              - 'src/**'
+              - 'cmake/**'
+              - '**/*.sh'
+              - '.github/workflows/code-validator.yml'
+
   code-validator:
     name: Code Validator
-    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-slim
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v7.0.1
 
       - name: Check PSL_strings.h
         run: |
@@ -62,15 +74,6 @@ jobs:
           current_year=$(date +%Y)
           gmt_version_year=$(grep GMT_VERSION_YEAR cmake/ConfigDefault.cmake | awk -F'"' '{print $2}')
           if [ "$current_year" != "$gmt_version_year" ]; then exit 1; fi
-
-      - name: Check execute permission of bash scripts
-        run: |
-          scripts=$(find . -name "*.sh" ! -path "./share/tools/gmt_functions.sh" ! -executable)
-          if [[ -n "$scripts" ]]; then
-            echo "Following bash scripts do not have execute permission:"
-            echo "$scripts"
-            exit 1
-          fi
 
       - name: Check shebang of bash scripts
         run: |

@@ -223,19 +223,13 @@ else (LAPACK_FOUND)
 	endif (LAPACK_LIBRARY)
 endif (LAPACK_FOUND)
 
-# Need to know if macOS and kernel is >= 22.4.0 for newLapack syntax
-if (CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
-	execute_process (COMMAND bash "-c" "echo ${CMAKE_HOST_SYSTEM_VERSION} | awk -F. '{if ($1 > 22 || ($1 == 22 && $2 > 3)) {print 1} else {print 0}}'"
-		OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE ACCELERATE_NEW_LAPACK)
-else (CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
-	set (ACCELERATE_NEW_LAPACK 0)
-endif (CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
-
-if (HAVE_LAPACK AND ACCELERATE_NEW_LAPACK GREATER 0 AND LAPACK_LIBRARIES MATCHES ".*Accelerate.*")
-	# Recent macOS with Darwin kernel > 22.4 needs this compiler flag:
+# Recent macOS with Darwin kernel >= 22.4 needs this compiler flag for the new LAPACK syntax
+if (HAVE_LAPACK AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin"
+		AND CMAKE_HOST_SYSTEM_VERSION VERSION_GREATER_EQUAL 22.4
+		AND LAPACK_LIBRARIES MATCHES ".*Accelerate.*")
 	add_compile_definitions(ACCELERATE_NEW_LAPACK)
-	message("-- Must add compiler flag -DACCELERATE_NEW_LAPACK definition for macOS kernel version ${CMAKE_HOST_SYSTEM_VERSION}")
-endif (HAVE_LAPACK AND ACCELERATE_NEW_LAPACK GREATER 0 AND LAPACK_LIBRARIES MATCHES ".*Accelerate.*")
+	message(STATUS "Must add compiler flag -DACCELERATE_NEW_LAPACK definition for macOS kernel version ${CMAKE_HOST_SYSTEM_VERSION}")
+endif ()
 
 if (NOT DEFINED GMT_EXCLUDE_BLAS)
 	find_package (BLAS)
@@ -602,6 +596,22 @@ target_link_libraries (gshhg_version ${NETCDF_LIBRARIES})
 
 # script2verbatim for removing comments, replacing -ps from example scripts
 add_executable (script2verbatim script2verbatim.c)
+
+if (MSVC)
+	option(WITH_GMT_UPDATE "Build and install gmt_update executable" ON)
+	if (WITH_GMT_UPDATE)
+		# gmt_update — standalone binary updater. Deliberately does NOT link against
+		# libgmt/pslib so that those DLLs are NOT held open by this process and can be
+		# replaced on Windows. Uses only libcurl + an embedded public-domain SHA-256.
+		add_executable (gmt_update gmt_update.c sha256.c)
+		target_include_directories (gmt_update PRIVATE ${CURL_INCLUDE_DIRS})
+		target_link_libraries (gmt_update ${CURL_LIBRARIES})
+		if (WIN32)
+			target_link_libraries (gmt_update rstrtmgr)
+		endif (WIN32)
+		install (TARGETS gmt_update RUNTIME DESTINATION ${GMT_BINDIR} COMPONENT Runtime)
+	endif()
+endif()
 
 
 ##
