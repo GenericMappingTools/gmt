@@ -6190,6 +6190,7 @@ GMT_LOCAL void gmtplot_get_outside_point_extension (struct GMT_CTRL *GMT, double
 		L = 0.0;
 	else	/* Safe to get width (but still truncate to width of map) */
 		L = MIN (fabs (W / tan_angle), GMT->current.map.half_width);	/* L is positive */
+	L = MIN (L, hypot (dx, dy));	/* Cap extension to segment length (#5954) */
 	/* Compute the coordinates of the point at a distance L away from clip point in the direction of angle */
 	*x_off = x_on - L * cosd (angle);
 	*y_off = y_on - L * sind (angle);
