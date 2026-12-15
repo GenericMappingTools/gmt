@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Test that -F centers bins on nodes given via -T list (#9411)
+
+# Expected output: left bin edges and counts with -F for nodes -7000,-6000,...,1000
+cat << EOF > centered_bins_expect.txt
+-6500	66
+-5500	3798
+-4500	1849
+-3500	519
+-2500	170
+-1500	38
+-500	81
+EOF
+
+gmt pshistogram @v3206_06.txt -T-7000/1000/1000 -F -Io > centered_bins_inc.txt
+diff -q centered_bins_inc.txt centered_bins_expect.txt --strip-trailing-cr || exit 1
+
+gmt pshistogram @v3206_06.txt -T-7000,-6000,-5000,-4000,-3000,-2000,-1000,0,1000 -F -Io > centered_bins_list.txt
+diff -q centered_bins_list.txt centered_bins_expect.txt --strip-trailing-cr || exit 1
+
+# Clean up
+rm -f centered_bins_expect.txt centered_bins_inc.txt centered_bins_list.txt
+
+echo "PASS: -F centers bins for -T lists (#9411)"

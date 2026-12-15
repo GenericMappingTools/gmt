@@ -204,6 +204,28 @@ GMT_LOCAL int64_t pshistogram_get_variable_bin (struct GMT_ARRAY *T, double x, i
 
 #define BIN_FASTER_IF_THIS_LARGE	1000000	/* If you bin a million points then bin rounding details won't matter */
 
+GMT_LOCAL int pshistogram_center_bins (struct GMT_CTRL *GMT, struct GMT_ARRAY *T) {
+	/* Convert an array of bin centers (nodes from a -T list or file) into bin boundaries */
+	uint64_t k, n = T->n;
+	double *b = NULL;
+
+	if (n < 2) {
+		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -F: Need at least two bin centers to determine bin boundaries\n");
+		return (GMT_RUNTIME_ERROR);
+	}
+	b = gmt_M_memory (GMT, NULL, n + 1, double);
+	b[0] = T->array[0] - 0.5 * (T->array[1] - T->array[0]);
+	for (k = 1; k < n; k++)
+		b[k] = T->array[k-1] + 0.5 * (T->array[k] - T->array[k-1]);
+	b[n] = T->array[n-1] + 0.5 * (T->array[n-1] - T->array[n-2]);
+	gmt_M_free (GMT, T->array);
+	T->array = b;
+	T->n = n + 1;
+	T->min = b[0];
+	T->max = b[n];
+	return (GMT_NOERROR);
+}
+
 GMT_LOCAL int pshistogram_fill_boxes (struct GMT_CTRL *GMT, struct PSHISTOGRAM_INFO *F, double *data, double *weights, uint64_t n) {
 
 	double w, b0, b1, count_sum;
@@ -620,7 +642,8 @@ static int usage (struct GMTAPI_CTRL *API, int level) {
 	GMT_Usage (API, 4, "r: Place the bar just right of the bin center (shorthand for +o+<width>/2).");
 	GMT_Usage (API, 4, "<offset>: Shift the bar by <offset> in data units, or append a valid unit (%s) for a fixed offset [0].", GMT_DIM_UNITS_DISPLAY);
 	GMT_Usage (API, -2, "Note: Set <width> to half the bin width so that l|r align the bars with the bin edges (grouped bars).");
-	GMT_Usage (API, 1, "\n-F The bin boundaries given should be considered bin centers instead.");
+	GMT_Usage (API, 1, "\n-F Consider the bin boundaries given via -T as bin centers instead [Default treats them as bin edges].");
+	GMT_Usage (API, -2, "For a list or file of bin centers, the outer boundaries are extrapolated by half the adjacent node spacing.");
 	gmt_fill_syntax (API->GMT, 'G', NULL, "Select color/pattern for columns.");
 	GMT_Usage (API, 1, "\n-I[o|O]");
 	GMT_Usage (API, -2, "Inquire about min/max x and y.  No plotting is done. Optionally append a directive:");
@@ -1137,7 +1160,8 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 
 	/* Set up bin boundaries array */
 
-	if (F.center_box) {	/* Initial specification was for bin centers, adjust limits to get bin boundaries */
+	bool center_list = (F.center_box && (F.T->list || F.T->file));	/* Bin centers given as a list or file */
+	if (F.center_box && !center_list) {	/* Initial specification was for bin centers, adjust limits to get bin boundaries */
 		F.T->min -= 0.5 * F.T->inc;
 		F.T->max += 0.5 * F.T->inc;
 	}
@@ -1148,6 +1172,13 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 	}
 	else if (F.T->list && F.T->set > 1 && !GMT->common.R.active[RSET]) {	/* Update min/max */
 		F.wesn[XLO] = F.T->min; F.wesn[XHI] = F.T->max;
+	}
+	if (center_list) {	/* Convert nodes from bin centers to bin boundaries */
+		if (pshistogram_center_bins (GMT, F.T)) {
+			gmt_M_free (GMT, data);		gmt_M_free (GMT, F.boxh);
+			if (F.weights) gmt_M_free (GMT, weights);
+			Return (GMT_RUNTIME_ERROR);
+		}
 	}
 
 	if (pshistogram_fill_boxes (GMT, &F, data, weights, n)) {
