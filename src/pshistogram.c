@@ -1126,7 +1126,7 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 		GMT_Report (API, GMT_MSG_INFORMATION, format, stats[0], stats[1], stats[2], stats[3], stats[4], stats[5]);
 	}
 
-	if (F.wesn[XHI] == F.wesn[XLO]) {	/* Set automatic x range [and tickmarks] when -R -T missing */
+	if (F.wesn[XHI] == F.wesn[XLO] && !node_list) {	/* Set automatic x range [and tickmarks] when -R -T missing; lists/files get their range from the nodes below */
 		/* Adjust the min/max found for finite bin width */
 		double b_min = x_min, b_max = x_max;
 		if (Ctrl->F.active) {	/* First and last bin will stick out half a bin width from the data limits */
@@ -1182,8 +1182,11 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 		if (F.weights) gmt_M_free (GMT, weights);
 		Return (GMT_RUNTIME_ERROR);
 	}
-	else if (F.T->list && F.T->set > 1 && !GMT->common.R.active[RSET]) {	/* Update min/max */
+	else if (node_list && F.T->set > 1 && !GMT->common.R.active[RSET]) {	/* Update min/max */
 		F.wesn[XLO] = F.T->min; F.wesn[XHI] = F.T->max;
+	}
+	else if (node_list && !GMT->common.R.active[RSET]) {	/* Single node: fall back to the data range */
+		F.wesn[XLO] = x_min; F.wesn[XHI] = x_max;
 	}
 	if (center_list) {	/* Convert nodes from bin centers to bin boundaries */
 		if (pshistogram_center_bins (GMT, F.T)) {
