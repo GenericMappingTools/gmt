@@ -879,7 +879,7 @@ GMT_LOCAL void gmtplot_timey_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, d
 	if (y) gmt_M_free (GMT, y);
 }
 
-GMT_LOCAL void gmtplot_logx_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval) {
+void gmt_plot_logx_grid (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL, double w, double e, double s, double n, double dval) {
 	unsigned int nx;
 	double *x = NULL;
 
@@ -2040,7 +2040,7 @@ GMT_LOCAL void gmtplot_map_gridlines (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL
 		else if (GMT->current.proj.xyz_projection[GMT_X] == GMT_TIME)
 			gmt_plot_timex_grid (GMT, PSL, w, e, s, n, item[k]);
 		else if (GMT->current.proj.xyz_projection[GMT_X] == GMT_LOG10)
-			gmtplot_logx_grid (GMT, PSL, w, e, s, n, dx);
+			gmt_plot_logx_grid (GMT, PSL, w, e, s, n, dx);
 		else if (GMT->current.proj.xyz_projection[GMT_X] == GMT_POW)
 			gmtplot_powx_grid (GMT, PSL, w, e, s, n, dx, px);
 		else if (GMT->current.map.frame.obl_grid)	/* Draw oblique grid lines that go S to N */
