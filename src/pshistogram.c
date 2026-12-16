@@ -1015,6 +1015,19 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 	else if (Ctrl->T.T.set == 3) {	/* No -R but gave a specific -T<min>/<max>/<inc> so use that x-range for the plot region */
 		F.wesn[XLO] = Ctrl->T.T.min; F.wesn[XHI] = Ctrl->T.T.max;
 	}
+	bool node_list = (F.T->list || F.T->file);	/* Bin nodes given as a list or file */
+	bool center_list = (F.center_box && node_list);	/* Bin centers given as a list or file */
+	if (!node_list) {	/* Resolve +n/+i to a plain increment now, before -F shift and automatic range use T->inc */
+		bool range_known = (Ctrl->T.T.set == 3 || GMT->common.R.active[RSET]);
+		if (F.T->reciprocal) {	/* T->inc holds 1/inc */
+			F.T->inc = 1.0 / F.T->inc;
+			F.T->reciprocal = false;
+		}
+		else if (F.T->count && range_known && F.T->inc > 1.0) {	/* T->inc holds the number of nodes */
+			F.T->inc = (F.T->max - F.T->min) / (F.T->inc - 1.0);
+			F.T->count = false;
+		}
+	}
 	n_cols = (F.weights) ? 2 : 1;
 
 	if ((error = GMT_Set_Columns (API, GMT_IN, (unsigned int)n_cols, GMT_COL_FIX_NO_TEXT)) != GMT_NOERROR) {
@@ -1160,7 +1173,6 @@ EXTERN_MSC int GMT_pshistogram (void *V_API, int mode, void *args) {
 
 	/* Set up bin boundaries array */
 
-	bool center_list = (F.center_box && (F.T->list || F.T->file));	/* Bin centers given as a list or file */
 	if (F.center_box && !center_list) {	/* Initial specification was for bin centers, adjust limits to get bin boundaries */
 		F.T->min -= 0.5 * F.T->inc;
 		F.T->max += 0.5 * F.T->inc;
