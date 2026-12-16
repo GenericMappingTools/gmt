@@ -142,7 +142,9 @@ Optional Arguments
 
 **-F**
     Center bin on each node created via |-T| [Default uses the nodes to define the
-    left edge of each bin].
+    left edge of each bin]. For a comma-separated list or a file of nodes, the
+    outer bin boundaries are extrapolated by half the adjacent node spacing;
+    variable node spacing is supported.
 
 .. _-G:
 
