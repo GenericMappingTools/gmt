@@ -53,7 +53,7 @@ Required Arguments
 
 .. _-E:
 
-**-E**\ **c**\|\ **d**\|\ **g**\|\ **h**\|\ **s**\|\ **t**\|\ **z**\ [**+r**\ [*K*]]
+**-E**\ **c**\|\ **d**\|\ **g**\|\ **h**\|\ **s**\|\ **t**\|\ **z**
     The correction type you wish to model. Choose among the following
     functions f(**p**) , where **p** are the *m*
     parameters per track that we will fit simultaneously using a least
@@ -83,13 +83,13 @@ Required Arguments
     **z** will fit f(**p**) = *a* + *b* \* z (an offset plus a unit scale
     correction); *z* is the data value at the crossover; records must contain z1, z2, ID1, ID2.
 
-    Append **+r**\ [*K*] to **d** or **t** to ridge-regularize the solve
-    (see the Warning further below): this pulls a poorly-constrained
-    track's offset back towards a plain, well-behaved correction instead
-    of letting it blow up, while leaving well-constrained tracks nearly
-    unaffected. *K* is a trust multiplier: the prior belief is that
-    |offset| should not need to exceed roughly *K* times the
-    pre-correction crossover-error standard deviation [10].
+    Append **+r**\ [*K*] to **d** or **t** to ridge-regularize the offsets
+    (see the Warning further below). The default *K* is 10; it controls
+    the ridge strength relative to the median offset diagonal in the
+    normal matrix. Larger *K* means weaker regularization. This biases
+    offset estimates, including real systematic offsets, toward zero;
+    inspect results when choosing *K*. The modifier is only implemented
+    for **d** and **t**; it is ignored with a warning for other models.
 
 
 Optional Arguments

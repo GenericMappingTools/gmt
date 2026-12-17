@@ -84,7 +84,7 @@ struct X2SYS_SOLVE_CTRL {
 		bool active;
 		int mode;
 		bool regularize;	/* Ridge-regularize the d|t solve */
-		double K;		/* Trust multiplier: |offset| not expected to exceed K * COE st.dev. */
+		double K;		/* Ridge strength parameter; larger K means weaker regularization */
 	} E;
 	struct X2SYS_SOLVE_T {	/* -T */
 		bool active;
@@ -232,6 +232,7 @@ static int parse (struct GMT_CTRL *GMT, struct X2SYS_SOLVE_CTRL *Ctrl, struct GM
 	unsigned int n_errors = 0, n_files = 0;
 	struct GMT_OPTION *opt = NULL;
 	struct GMTAPI_CTRL *API = GMT->parent;
+	bool invalid_K = false;
 
 	for (opt = options; opt; opt = opt->next) {	/* Process all the options given */
 
@@ -283,8 +284,12 @@ static int parse (struct GMT_CTRL *GMT, struct X2SYS_SOLVE_CTRL *Ctrl, struct GM
 				{	/* Optional +r[<K>] modifier */
 					char txt[GMT_LEN64] = {""};
 					if (gmt_get_modifier (opt->arg, 'r', txt)) {
+						char *end = NULL;
 						Ctrl->E.regularize = true;
-						if (txt[0]) Ctrl->E.K = atof (txt);
+						if (txt[0]) {
+							Ctrl->E.K = strtod (txt, &end);
+							if (end == txt || *end != '\0' || !isfinite (Ctrl->E.K) || Ctrl->E.K <= 0.0) invalid_K = true;
+						}
 					}
 				}
 				break;
@@ -306,7 +311,7 @@ static int parse (struct GMT_CTRL *GMT, struct X2SYS_SOLVE_CTRL *Ctrl, struct GM
 
 	n_errors += gmt_M_check_condition (GMT, !Ctrl->T.active || !Ctrl->T.TAG, "Option -T must be used to set the TAG\n");
 	n_errors += gmt_M_check_condition (GMT, Ctrl->E.mode < 0, "Option -E: Choose among c, d, g, h, s, t and z\n");
-	n_errors += gmt_M_check_condition (GMT, Ctrl->E.regularize && Ctrl->E.K <= 0.0, "Option -E: The +r<K> trust multiplier must be positive\n");
+	n_errors += gmt_M_check_condition (GMT, invalid_K, "Option -E: The +r<K> trust multiplier must be a finite positive number\n");
 	if (Ctrl->E.regularize && Ctrl->E.mode != F_IS_DRIFT_D && Ctrl->E.mode != F_IS_DRIFT_T) {
 		GMT_Report (API, GMT_MSG_WARNING, "Option -E: +r is only implemented for the d and t models; ignored for this model\n");
 		Ctrl->E.regularize = false;
@@ -798,6 +803,19 @@ EXTERN_MSC int GMT_x2sys_solve (void *V_API, int mode, void *args) {
 
 	GMT_Report (API, GMT_MSG_INFORMATION, "Matrix equation N * a = b: (N = %" PRIu64 " x %" PRIu64 ")\n", m, m);
 
+	if (Ctrl->E.regularize && n > 0) {
+		/* Regularize only the offset coefficients. Their median diagonal makes lambda robust to
+		 * heavily crossed tracks; leave slope terms and exact Lagrange constraints untouched. */
+		double *diag = gmt_M_memory (GMT, NULL, n_tracks, double), median_diag, lambda;
+		uint64_t n_offset = 0;
+		for (p = 0; p < n_tracks; p++) diag[n_offset++] = N[col_off[p]*m+col_off[p]];
+		gmt_sort_array (GMT, diag, n_offset, GMT_DOUBLE);
+		median_diag = (n_offset % 2) ? diag[n_offset/2] : 0.5 * (diag[n_offset/2-1] + diag[n_offset/2]);
+		gmt_M_free (GMT, diag);
+		lambda = median_diag / (Ctrl->E.K * Ctrl->E.K);
+		for (p = 0; p < n_tracks; p++) N[col_off[p]*m+col_off[p]] += lambda;
+		GMT_Report (API, GMT_MSG_INFORMATION, "Ridge-regularizing offsets: median diagonal = %g, K = %g, lambda = %g\n", median_diag, Ctrl->E.K, lambda);
+	}
 	if (gmt_M_is_verbose (GMT, GMT_MSG_DEBUG)) {
 		char format1[GMT_LEN64] = {""}, format2[GMT_LEN64] = {""};
 		snprintf (format1, GMT_LEN64-1, "%s\t", GMT->current.setting.format_float_out);
@@ -806,17 +824,6 @@ EXTERN_MSC int GMT_x2sys_solve (void *V_API, int mode, void *args) {
 			for (j = 0; j < m; j++) GMT_Message (API, GMT_TIME_NONE, format1, N[i*m+j]);
 			GMT_Message (API, GMT_TIME_NONE, format2, b[i]);
 		}
-	}
-
-	if (Ctrl->E.regularize && n > 0) {
-		/* Only the real unknowns get lambda; the Lagrange rows must stay exact equality constraints.
-		 * Scaling lambda to the mean diagonal keeps it invariant to the COE and weight units in use */
-		double mean_diag = 0.0, lambda;
-		for (i = 0; i < n; i++) mean_diag += N[i*m+i];
-		mean_diag /= n;
-		lambda = mean_diag / (Ctrl->E.K * Ctrl->E.K);
-		for (i = 0; i < n; i++) N[i*m+i] += lambda;
-		GMT_Report (API, GMT_MSG_INFORMATION, "Ridge-regularizing the solve: mean diagonal = %g, K = %g, lambda = %g\n", mean_diag, Ctrl->E.K, lambda);
 	}
 
 	/* Get LS solution */
@@ -885,11 +892,11 @@ EXTERN_MSC int GMT_x2sys_solve (void *V_API, int mode, void *args) {
 		strcat (line, Ctrl->C.col);
 		gmt_M_memset (var, N_BASIS, double);	/* Reset all parameters to zero */
 		for (r = 0; r < R[p]; r++) var[r] = a[col_off[p]+r];	/* Just get the first R(p) items; the rest are set to 0 */
-		if (Ctrl->E.mode != F_IS_SCALE && old_stdev > 0.0 && fabs (var[0]) > X2SYS_SOLVE_UNSTABLE_RATIO * old_stdev) {
+		if (Ctrl->E.mode != F_IS_CONSTANT && Ctrl->E.mode != F_IS_SCALE && old_stdev > 0.0 && fabs (var[0]) > X2SYS_SOLVE_UNSTABLE_RATIO * old_stdev) {
 			(GMT->common.b.active[GMT_IN]) ? sprintf (trk[0], "%" PRIu64, p) : sprintf (trk[0], "%s", trk_list[p]);
 			GMT_Report (API, GMT_MSG_WARNING,
-				"Track %s: solved offset %.4g is %.0fx the pre-correction COE st.dev. (%.4g), backed by only %" PRIu64 " crossing(s) -- "
-				"likely unstable/unreliable, not a real systematic offset. %s\n",
+				"Track %s: solved offset %.4g is %.0fx the pre-correction COE st.dev. (%.4g), based on %" PRIu64 " crossing(s); "
+				"check their along-track distribution; the estimate may be unstable. %s\n",
 				trk[0], var[0], fabs (var[0]) / old_stdev, old_stdev, n_cross[p],
 				Ctrl->E.regularize ?
 					"Still unstable even with +r; try a smaller K, or fall back to -Ec." :
