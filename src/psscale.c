@@ -25,6 +25,7 @@
  */
 
 #include "gmt_dev.h"
+#include "gmt_internals.h"
 #include "longopt/psscale_inc.h"
 
 #define THIS_MODULE_CLASSIC_NAME	"psscale"
@@ -34,8 +35,6 @@
 #define THIS_MODULE_KEYS	"CC{,>X},ZD("
 #define THIS_MODULE_NEEDS	"jr"
 #define THIS_MODULE_OPTIONS "->BJKOPRUVXYptxyf" GMT_OPT("c")
-
-EXTERN_MSC double gmtlib_get_map_interval (struct GMT_CTRL *GMT, unsigned int type, struct GMT_PLOT_AXIS_ITEM *T);
 
 #define H_BORDER 16	/* 16p horizontal border space for -T [not used] */
 #define V_BORDER 8	/* 8p vertical border space for -T [not used] */
@@ -261,6 +260,16 @@ static int usage(struct GMTAPI_CTRL *API, int level) {
 	GMT_Option (API, "t,.");
 
 	return (GMT_MODULE_USAGE);
+}
+
+GMT_LOCAL bool psscale_sets_x_interval (struct GMT_CTRL *GMT, char *arg) {
+	/* Check for an explicit interval before -B is parsed.  A label alone is valid with -L. */
+	size_t n;
+	if (!arg[0] || gmtlib_B_is_frame (GMT, arg)) return false;
+	if (arg[0] == 'p' || arg[0] == 's') arg++;
+	n = strspn (arg, "xyz");
+	if (n && !memchr (arg, 'x', n)) return false;	/* Only y or z settings */
+	return (arg[n] && arg[n] != '+');
 }
 
 static int parse (struct GMT_CTRL *GMT, struct PSSCALE_CTRL *Ctrl, struct GMT_OPTION *options) {
@@ -640,7 +649,6 @@ static int parse (struct GMT_CTRL *GMT, struct PSSCALE_CTRL *Ctrl, struct GMT_OP
 		}
 	}
 	n_errors += gmt_M_check_condition (GMT, n_files > 0, "No input files are allowed\n");
-	n_errors += gmt_M_check_condition (GMT, Ctrl->L.active && GMT->current.map.frame.set[GMT_X], "Option -L: Cannot be used if -B option sets increments.\n");
 	n_errors += gmt_M_check_condition (GMT, Ctrl->N.active && Ctrl->N.dpi <= 0.0, "Option -N: The dpi must be > 0.\n");
 	n_errors += gmt_M_check_condition (GMT, Ctrl->Z.active && !Ctrl->Z.file, "Option -Z: No file given\n");
 	n_errors += gmt_M_check_condition (GMT, Ctrl->Z.active && Ctrl->Z.file && gmt_access (GMT, Ctrl->Z.file, R_OK), "Option -Z: Cannot access file %s\n", Ctrl->Z.file);
@@ -1425,7 +1433,9 @@ GMT_LOCAL void psscale_draw_colorbar (struct GMT_CTRL *GMT, struct PSSCALE_CTRL 
 			if (A->item[GMT_GRID_UPPER].active) {
 				dx = gmtlib_get_map_interval(GMT, A->type, &A->item[GMT_GRID_UPPER]);
 				gmt_setpen (GMT, &GMT->current.setting.map_grid_pen[GMT_PRIMARY]);
-				if (A->type == GMT_TIME)
+				if (GMT->current.proj.xyz_projection[GMT_X] == GMT_LOG10)
+					gmt_plot_logx_grid (GMT, PSL, start_val, stop_val, 0.0, width, dx);
+				else if (A->type == GMT_TIME)
 					gmt_plot_timex_grid(GMT, PSL, P->data[0].z_low, P->data[P->n_colors-1].z_high, 0.0, width, GMT_GRID_UPPER);
 				else
 					gmt_linearx_grid(GMT, PSL, P->data[0].z_low, P->data[P->n_colors-1].z_high, 0.0, width, dx, A->item[GMT_GRID_UPPER].phase);
@@ -1809,7 +1819,9 @@ GMT_LOCAL void psscale_draw_colorbar (struct GMT_CTRL *GMT, struct PSSCALE_CTRL 
 			if (A->item[GMT_GRID_UPPER].active) {	/* Gridlines work fine without kludging since no annotations involved */
 				dx = gmtlib_get_map_interval (GMT, A->type, &A->item[GMT_GRID_UPPER]);
 				gmt_setpen (GMT, &GMT->current.setting.map_grid_pen[GMT_PRIMARY]);
-				if (A->type == GMT_TIME)
+				if (GMT->current.proj.xyz_projection[GMT_X] == GMT_LOG10)
+					gmt_plot_logx_grid (GMT, PSL, start_val, stop_val, 0.0, width, dx);
+				else if (A->type == GMT_TIME)
 					gmt_plot_timex_grid (GMT, PSL, P->data[0].z_low, P->data[P->n_colors-1].z_high, 0.0, width, GMT_GRID_UPPER);
 				else
 					gmt_linearx_grid (GMT, PSL, P->data[0].z_low, P->data[P->n_colors-1].z_high, 0.0, width, dx, A->item[GMT_GRID_UPPER].phase);
@@ -2019,15 +2031,15 @@ EXTERN_MSC int GMT_psscale (void *V_API, int mode, void *args) {
 	strcpy (GMT->current.setting.map_frame_axes, "WESN");
 	GMT->current.map.frame.draw = false;	/* No -B parsed explicitly yet */
 
-	/* psscale builds its own private linear (or time, if the CPT itself is a time CPT) x-axis for the
-	 * bar further below, once the CPT has been read and the actual bar dimensions are known [see the
-	 * "Must redo the -B parsing" logic further down]. However, if the user also passed a real -R (e.g.,
-	 * to overlay the bar on an existing time-axis map for positioning purposes), gmt_parse_R_option will,
-	 * as a side effect, flag the x-column as GMT_TIME even though that has nothing to do with the color
-	 * values annotated on the bar. If we let -B be parsed here as part of GMT_Parse_Common, it would then
-	 * incorrectly be validated as a time axis (e.g. rejecting a plain annotation stride of 500 with
-	 * "Time steps in seconds must be <= 60"). To avoid this we pull all -B option(s) out of the option
-	 * list now and parse them later, after the bar's own axis type has been established. */
+	/* Check -L before stashing -B.  Parsing -B itself must wait for the bar's axis, since
+	 * the map used to position the bar may have a time axis even for a numeric CPT (#8953). */
+	if (GMT_Find_Option (API, 'L', options)) {
+		for (opt = options; opt; opt = opt->next) {
+			if (opt->option != 'B' || !psscale_sets_x_interval (GMT, opt->arg)) continue;
+			GMT_Report (API, GMT_MSG_ERROR, "Option -L: Cannot be used if -B option sets increments.\n");
+			Return (GMT_PARSE_ERROR);
+		}
+	}
 	for (opt = options; opt; opt = opt->next) {
 		if (opt->option == 'B' && n_B < PSSCALE_MAX_B_OPT)
 			B_arg[n_B++] = strdup (opt->arg);
@@ -2115,7 +2127,7 @@ EXTERN_MSC int GMT_psscale (void *V_API, int mode, void *args) {
 	/* Because psscale uses -D to position the scale we need to make some
 	 * changes so that BoundingBox and others are set ~correctly */
 
-	if (Ctrl->Q.active && GMT->current.map.frame.draw) {
+	if (Ctrl->Q.active && n_B && !(P->mode & GMT_CPT_TIME)) {
 		sprintf (text, "X%gil/%gi", Ctrl->D.R.dim[GMT_X], Ctrl->D.R.dim[GMT_Y]);
 		start_val = pow (10.0, P->data[0].z_low);
 		stop_val  = pow (10.0, P->data[P->n_colors-1].z_high);
@@ -2153,7 +2165,7 @@ EXTERN_MSC int GMT_psscale (void *V_API, int mode, void *args) {
 			if (Ctrl->D.R.dim[GMT_Y] == 0.0)
 				Ctrl->D.R.dim[GMT_Y] = Ctrl->D.R.scl[GMT_Y] * Ctrl->D.R.dim[GMT_X];
 			if (Ctrl->D.reverse) Ctrl->D.R.dim[GMT_X] = -Ctrl->D.R.dim[GMT_X];
-			if (Ctrl->Q.active && GMT->current.map.frame.draw)
+			if (Ctrl->Q.active && n_B && !(P->mode & GMT_CPT_TIME))
 				sprintf(text, "X%gil/%gi", Ctrl->D.R.dim[GMT_X], Ctrl->D.R.dim[GMT_Y]);
 			else if (P->mode & GMT_CPT_TIME)	/* Need time axis */
 				sprintf(text, "X%giT/%gi", Ctrl->D.R.dim[GMT_X], Ctrl->D.R.dim[GMT_Y]);
