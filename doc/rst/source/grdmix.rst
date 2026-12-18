@@ -163,10 +163,12 @@ Examples
 
 .. include:: explain_example.rst_
 
-To blend the night and day views of the Earth using a weight image computed for
-a particular day/night terminus, try::
+To blend the night and day views of the Earth using weights computed with
+:doc:`grdmath` for the day/night terminator at noon UTC on June 21, 2026 (with a
+2-degree transition), try::
 
-    gmt grdmix @earth_day_06m @earth_night_06m -W@weight.png -Gnewmap.png
+    gmt grdmath -Rd -I6m -r $(gmt solar -C -o0:1 -I+d2026-06-21T12:00) 2 DAYNIGHT = weight.grd
+    gmt grdmix @earth_day_06m @earth_night_06m -Wweight.grd -Gnewmap.png
 
 Suppose map1.png and map2.png are overlapping maps of different quantities, but we wish
 to use the image visible.png to blend them into a single image: Where visible.png has
