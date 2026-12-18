@@ -25,6 +25,7 @@
  */
 
 #include "gmt_dev.h"
+#include "gmt_internals.h"
 #include "longopt/psscale_inc.h"
 
 #define THIS_MODULE_CLASSIC_NAME	"psscale"
@@ -34,8 +35,6 @@
 #define THIS_MODULE_KEYS	"CC{,>X},ZD("
 #define THIS_MODULE_NEEDS	"jr"
 #define THIS_MODULE_OPTIONS "->BJKOPRUVXYptxyf" GMT_OPT("c")
-
-EXTERN_MSC double gmtlib_get_map_interval (struct GMT_CTRL *GMT, unsigned int type, struct GMT_PLOT_AXIS_ITEM *T);
 
 #define H_BORDER 16	/* 16p horizontal border space for -T [not used] */
 #define V_BORDER 8	/* 8p vertical border space for -T [not used] */
@@ -262,8 +261,6 @@ static int usage(struct GMTAPI_CTRL *API, int level) {
 
 	return (GMT_MODULE_USAGE);
 }
-
-EXTERN_MSC bool gmtlib_B_is_frame (struct GMT_CTRL *GMT, char *in);
 
 GMT_LOCAL bool psscale_sets_x_interval (struct GMT_CTRL *GMT, char *arg) {
 	/* Check for an explicit interval before -B is parsed.  A label alone is valid with -L. */
