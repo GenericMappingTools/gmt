@@ -68,6 +68,8 @@ jobs:
             os: macos-26
           - name: Windows
             os: windows-latest
+          - name: Windows (ARM64)
+            os: windows-11-arm
           - name: Linux (without optional dependencies)
             os: ubuntu-latest
             EXCLUDE_OPTIONAL : true
@@ -78,9 +80,19 @@ jobs:
 
       - name: Setup vcpkg (Windows)
         run: gh run download -n vcpkg-cache -D C:/vcpkg/installed/
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && runner.arch == 'X64'
         env:
           GH_TOKEN: ${{ github.token }}
+
+      # No prebuilt arm64-windows libraries yet, so cache vcpkg's binary packages
+      - name: Restore vcpkg binary cache (Windows ARM64)
+        id: vcpkg-arm64-cache
+        uses: actions/cache/restore@v6.1.0
+        if: runner.os == 'Windows' && runner.arch == 'ARM64'
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: vcpkg-arm64-windows-${{ hashFiles('ci/install-dependencies-windows.sh') }}
+          restore-keys: vcpkg-arm64-windows-
 
       - name: Setup micromamba
         uses: mamba-org/setup-micromamba@v3.2.1
@@ -94,6 +106,13 @@ jobs:
           bash ci/install-dependencies-${os}.sh
         env:
           EXCLUDE_OPTIONAL: ${{ matrix.EXCLUDE_OPTIONAL }}
+
+      - name: Save vcpkg binary cache (Windows ARM64)
+        uses: actions/cache/save@v6.1.0
+        if: runner.os == 'Windows' && runner.arch == 'ARM64' && steps.vcpkg-arm64-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: vcpkg-arm64-windows-${{ hashFiles('ci/install-dependencies-windows.sh') }}
 
       - name: Download GSHHG and DCW data
         run: gh run download -n coastline-cache -D coastline
@@ -115,7 +134,7 @@ jobs:
         if: runner.os == 'Windows'
         uses: TheMrMilchmann/setup-msvc-dev@v4.1.1
         with:
-          arch: x64
+          arch: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
 
       - name: Compile GMT (Windows)
         if: runner.os == 'Windows'
@@ -162,6 +181,7 @@ jobs:
           - name: Linux
           - name: macOS
           - name: Windows
+          - name: Windows (ARM64)
           - name: Linux (without optional dependencies)
     steps:
       - name: No-op (no relevant changes)
