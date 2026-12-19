@@ -242,9 +242,9 @@ and output arguments.
   **BITXOR**      2 1     A ^ B (bitwise XOR operator)                                                                  Logic              
   **BPDF**        3 1     Binomial probability density function for p = A, n = B, and x = C                             Probability        
   **CEIL**        1 1     ceil (A) (smallest integer >= A)                                                              Logic              
-  **CHICDF**      2 1     Chi-squared cumulative distribution function for chi2 = A and nu = B                          Probability        
-  **CHICRIT**     2 1     Chi-squared distribution critical value for alpha = A and nu = B                              Probability        
-  **CHIPDF**      2 1     Chi-squared probability density function for chi2 = A and nu = B                              Probability        
+  **CHI2CDF**     2 1     Chi-squared cumulative distribution function for chi2 = A and nu = B                          Probability        
+  **CHI2CRIT**    2 1     Chi-squared distribution critical value for alpha = A and nu = B                              Probability        
+  **CHI2PDF**     2 1     Chi-squared probability density function for chi2 = A and nu = B                              Probability        
   **COL**         1 1     Places column A on the stack                                                                  Special Operators  
   **COMB**        2 1     Combinations n_C_r, with n = A and r = B                                                      Probability        
   **CORRCOEFF**   2 1     Correlation coefficient r(A, B)                                                               Probability        
