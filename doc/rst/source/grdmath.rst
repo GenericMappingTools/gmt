@@ -211,9 +211,9 @@ Operator        Args   Returns                                                  
 **CDIST**       2 1    Cartesian distance between grid nodes and stack *x, y* (i.e., A, B)                             Special Operators
 **CDIST2**      2 1    As CDIST but only to nodes that are != 0                                                        Special Operators
 **CEIL**        1 1    ceil (A) (smallest integer >= A)                                                                Logic
-**CHICRIT**     2 1    Chi-squared distribution critical value for alpha = A and nu = B                                Probability
-**CHICDF**      2 1    Chi-squared cumulative distribution function for chi2 = A and nu = B                            Probability
-**CHIPDF**      2 1    Chi-squared probability density function for chi2 = A and nu = B                                Probability
+**CHI2CRIT**    2 1    Chi-squared distribution critical value for alpha = A and nu = B                                Probability
+**CHI2CDF**     2 1    Chi-squared cumulative distribution function for chi2 = A and nu = B                            Probability
+**CHI2PDF**     2 1    Chi-squared probability density function for chi2 = A and nu = B                                Probability
 **COMB**        2 1    Combinations n_C_r, with n = A and r = B                                                        Probability
 **CORRCOEFF**   2 1    Correlation coefficient r(A, B)                                                                 Probability
 **COS**         1 1    Cosine of A (A in radians)                                                                      Calculus
