@@ -41,6 +41,8 @@ static struct GMT_KEYWORD_DICTIONARY module_kw[] = { /* Local options for this m
 		  GMT_TP_STANDARD },
 	{ 0, 'M', "vertscale",         "", "", "", "",
 		  GMT_TP_STANDARD },
+	{ 0, 'N', "noclip",            "", "", "", "",
+		  GMT_TP_STANDARD },
 	{ 0, 'Q', "vertical",          "", "", "", "",
 		  GMT_TP_STANDARD },
 	{ 0, 'S', "timescale",

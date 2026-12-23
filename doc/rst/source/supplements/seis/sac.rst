@@ -21,6 +21,7 @@ Synopsis
 [ |-F|\ [**i**][**q**][**r**] ]
 [ |-G|\ [**p**\|\ **n**][**+g**\ *fill*][**+z**\ *zero*][**+t**\ *t0/t1*] ]
 [ |-M|\ *size*\ [*u*][/*alpha*] ]
+[ |-N| ]
 [ |-Q| ]
 [ |-S|\ [**i**]\ *scale* ]
 [ |-T|\ [**+r**\ *reduce_vel*][**+s**\ *shift*]\ [**+t**\ *n*] ]
@@ -155,6 +156,11 @@ Optional Arguments
             *alpha* = 0, multiply all traces by *size*. No unit is allowed.
 
             *alpha* > 0, multiply all traces by ``size*r^alpha``, r is the distance range in km.
+
+.. _-N:
+
+**-N**
+    Do not clip traces and their fills at the map border [Default clips them].
 
 .. _-Q:
 
