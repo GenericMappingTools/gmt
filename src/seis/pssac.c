@@ -82,6 +82,9 @@ struct PSSAC_CTRL {
 		double alpha;
 		bool dist_scaling; /* true if alpha>=0 */
 	} M;
+	struct PSSAC_N {    /* -N */
+		bool active;
+	} N;
 	struct PSSAC_Q {	/* -Q */
 		bool active;
 	} Q;
@@ -139,7 +142,7 @@ static int usage (struct GMTAPI_CTRL *API, int level) {
 	const char *name = gmt_show_name_and_purpose (API, THIS_MODULE_LIB, THIS_MODULE_CLASSIC_NAME, THIS_MODULE_PURPOSE);
 	if (level == GMT_MODULE_PURPOSE) return (GMT_NOERROR);
 	GMT_Usage (API, 0, "usage: %s [<saclist>|<SACfiles>] %s %s [%s] [-C[<t0>/<t1>]] [-D<dx>[/<dy>]] "
-		"[-Ea|b|k|d|n[<n>]|u[<n>]] [-F[i][q][r]] [-G[p|n][+g<fill>][+t<t0>/<t1>][+z<zero>]] %s[-M<size>/<alpha>] "
+		"[-Ea|b|k|d|n[<n>]|u[<n>]] [-F[i][q][r]] [-G[p|n][+g<fill>][+t<t0>/<t1>][+z<zero>]] %s[-M<size>/<alpha>] [-N] "
 		"%s%s[-Q] [-S[i]<scale>] [-T[+t<tmark>][+r<reduce_vel>][+s<shift>]] [%s] [%s] [-W<pen>] "
 		"[%s] [%s] %s[%s] [%s] [%s] [%s]\n", name, GMT_J_OPT, GMT_Rgeoz_OPT, GMT_B_OPT, API->K_OPT, API->O_OPT,
 		API->P_OPT, GMT_U_OPT, GMT_V_OPT, GMT_X_OPT, GMT_Y_OPT, API->c_OPT, GMT_h_OPT, GMT_p_OPT, GMT_t_OPT, GMT_PAR_OPT);
@@ -195,6 +198,7 @@ static int usage (struct GMTAPI_CTRL *API, int level) {
 	GMT_Usage (API, 3, "%s <alpha> < 0, use the same scaling factor for all traces. The scaling factor will scale the first trace to <size>[<u>].", GMT_LINE_BULLET);
 	GMT_Usage (API, 3, "%s <alpha> = 0, multiply all traces by <size>. No unit is allowed. ", GMT_LINE_BULLET);
 	GMT_Usage (API, 3, "%s <alpha> > 0, multiply all traces by size*r^alpha, r is the distance range in km.", GMT_LINE_BULLET);
+	GMT_Usage (API, 1, "\n-N Do not clip traces at the map border [Default clips traces].");
 	GMT_Option (API, "O,P");
 	GMT_Usage (API, 1, "\n-Q Plot traces vertically.");
 	GMT_Usage (API, 1, "\n-S[i]<scale>");
@@ -343,6 +347,10 @@ static int parse (struct GMT_CTRL *GMT, struct PSSAC_CTRL *Ctrl, struct GMT_OPTI
 
 				if (gmt_M_is_linear(GMT) && (Ctrl->M.norm || Ctrl->M.scaleALL))
 					Ctrl->M.size *= fabs((GMT->common.R.wesn[YHI]-GMT->common.R.wesn[YLO])/GMT->current.proj.pars[1]);
+				break;
+			case 'N':
+				n_errors += gmt_M_repeated_module_option (API, Ctrl->N.active);
+				n_errors += gmt_get_no_argument (GMT, opt->arg, opt->option, 0);
 				break;
 			case 'Q':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->Q.active);
@@ -674,6 +682,8 @@ EXTERN_MSC int GMT_pssac (void *V_API, int mode, void *args) {	/* High-level fun
 	}
 	GMT_Report (API, GMT_MSG_INFORMATION, "Collecting %ld SAC files to plot.\n", n_files);
 
+	if (!Ctrl->N.active) gmt_map_clip_on (GMT, GMT->session.no_rgb, 3);
+
 	for (n = 0; n < (int)n_files; n++) {  /* Loop over all SAC files */
  		GMT_Report (API, GMT_MSG_INFORMATION, "Plotting SAC file %d: %s\n", n, L[n].file);
 
@@ -730,6 +740,7 @@ EXTERN_MSC int GMT_pssac (void *V_API, int mode, void *args) {	/* High-level fun
 		else if (Ctrl->S.active) dt = hd.delta * Ctrl->S.factor;
 		else {
 			GMT_Report (API, GMT_MSG_ERROR, "-S option is needed in geographic plots.\n");
+			if (!Ctrl->N.active) gmt_map_clip_off (GMT);
 			gmt_M_free(GMT, x);		gmt_M_free(GMT, y);		gmt_M_free (GMT, L);
 			gmt_M_free(GMT, data);
 			Return(EXIT_FAILURE);
@@ -936,6 +947,8 @@ EXTERN_MSC int GMT_pssac (void *V_API, int mode, void *args) {	/* High-level fun
 	gmt_M_free(GMT, x);		gmt_M_free(GMT, y);		/* They might not have been released above due to 'continues' */
 	gmt_M_free (GMT, L);
 	gmt_M_free (GMT, Ctrl->In.file);
+
+	if (!Ctrl->N.active) gmt_map_clip_off (GMT);
 
 	if (Ctrl->D.active) PSL_setorigin (PSL, -Ctrl->D.dx, -Ctrl->D.dy, 0.0, PSL_FWD);	/* Reset shift */
 
