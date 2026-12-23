@@ -15,7 +15,7 @@ gmt pssac $SACFILEs -J -R -BWSen -B$Bx -B$By -M0.5i -S1000i -G+gblue -W -K -O >>
 gmt psxy station.list -J -R -St0.4c -Gblack -i1,2 -K -O >> $ps
 
 # lower right
-gmt pssac station.list -J -R -BWSen -B$Bx -B$By -M0.5i -S400c -Q -G+gblue -W -K -O -X13c >> $ps
+gmt pssac station.list -J -R -BWSen -B$Bx -B$By -M0.5i -S400c -Q -G+gblue -W -K -O -X13c -N >> $ps
 gmt psxy station.list -J -R -St0.4c -Gblack -i1,2 -K -O >> $ps
 
 # upper left
