@@ -5196,6 +5196,23 @@ GMT_LOCAL unsigned int gmtapi_switch_method (struct GMTAPI_CTRL *API, struct GMT
 }
 
 /*! . */
+GMT_LOCAL struct GMT_GRID *gmtapi_create_grid_from_matrix (struct GMTAPI_CTRL *API, struct GMT_MATRIX *M_obj, int pad) {
+	/* Create a grid container whose header is derived from the user's matrix header.  The matrix range
+	 * and increments describe the grid directly, so suspend any pending -I modifier codes (e.g., +n for
+	 * number of nodes) that only apply to the increments parsed from a module's -I option. */
+	struct GMT_CTRL *GMT = API->GMT;
+	uint64_t dim[3] = {M_obj->n_columns, M_obj->n_rows, 1};
+	unsigned int inc_code[2] = {GMT->current.io.inc_code[GMT_X], GMT->current.io.inc_code[GMT_Y]};
+	struct GMT_GRID *G = NULL;
+
+	GMT->current.io.inc_code[GMT_X] = GMT->current.io.inc_code[GMT_Y] = 0;
+	G = GMT_Create_Data (API, GMT_IS_GRID, GMT_IS_SURFACE, GMT_CONTAINER_ONLY, dim, M_obj->range, M_obj->inc, M_obj->registration, pad, NULL);
+	GMT->current.io.inc_code[GMT_X] = inc_code[GMT_X];
+	GMT->current.io.inc_code[GMT_Y] = inc_code[GMT_Y];
+	return (G);
+}
+
+/*! . */
 GMT_LOCAL struct GMT_GRID *gmtapi_import_grid (struct GMTAPI_CTRL *API, int object_ID, unsigned int mode, struct GMT_GRID *grid) {
 	/* Handles the reading of a 2-D grid given in one of several ways.
 	 * Get the entire grid:
@@ -5460,8 +5477,7 @@ start_over_import_grid:		/* We may get here if we cannot honor a GMT_IS_REFERENC
 			/* Must create a grid container from matrix info S_obj->resource and hence a new object is required */
 			if ((M_obj = S_obj->resource) == NULL) return_null (API, GMT_PTR_IS_NULL);
 			if (grid == NULL) {	/* Only allocate when not already allocated, and only allocate container */
-				uint64_t dim[3] = {M_obj->n_columns, M_obj->n_rows, 1};
-				if ((G_obj = GMT_Create_Data (API, GMT_IS_GRID, GMT_IS_SURFACE, GMT_CONTAINER_ONLY, dim, M_obj->range, M_obj->inc, M_obj->registration, GMT_NOTSET, NULL)) == NULL)
+				if ((G_obj = gmtapi_create_grid_from_matrix (API, M_obj, GMT_NOTSET)) == NULL)
 					return_null (API, GMT_MEMORY_ERROR);
 			}
 			else
@@ -5593,8 +5609,7 @@ start_over_import_grid:		/* We may get here if we cannot honor a GMT_IS_REFERENC
 			}
 
 			if (grid == NULL) {	/* Only allocate when not already allocated, and only get container.  Note: Cannot have pad since input matrix won't have one */
-				uint64_t dim[3] = {M_obj->n_rows, M_obj->n_columns, 1};
-				if ((G_obj = GMT_Create_Data (API, GMT_IS_GRID, GMT_IS_SURFACE, GMT_CONTAINER_ONLY, dim, M_obj->range, M_obj->inc, M_obj->registration, 0, NULL)) == NULL)
+				if ((G_obj = gmtapi_create_grid_from_matrix (API, M_obj, 0)) == NULL)
 					return_null (API, GMT_MEMORY_ERROR);
 			}
 			else
