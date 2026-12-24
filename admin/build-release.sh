@@ -22,10 +22,6 @@ CLANG_V=15	# Current Clang version to use [Oct-2023]
 #	4. Since the latest macports is fucked related to GDAL we must get GDAL and executables
 #	   from homebrew installation instead.
 
-# Temporary ftp site for pre-release files:
-GMT_FTP_URL=ftp.soest.hawaii.edu
-GMT_FTP_DIR=/export/ftp1/ftp/pub/gmtrelease
-
 reset_config() {
 	rm -f ${TOPDIR}/cmake/ConfigUser.cmake
 	if [ -f ${TOPDIR}/cmake/ConfigUser.cmake.orig ]; then # Restore what we had
@@ -44,18 +40,11 @@ abort_build() {	# Called when we abort this script via Crtl-C
 }
 
 TOPDIR=$(pwd)
-do_ftp=0
 release=1
 signing=0
 help=0
 for v in $*; do
-	if [ "X${v}" = "X-p" ]; then
-		do_ftp=1
-		echo "	--> Copy installer files to the SOEST ftp directory"
-	elif [ "X${v}" = "X-m" ]; then
-		echo "	--> Only copy macOS installer bundle to the SOEST ftp directory"
-		do_ftp=2
-	elif [ "X${v}" = "X-s" ]; then
+	if [ "X${v}" = "X-s" ]; then
 		echo "	--> Authorized user will try to sign the bundle"
 		signing=1
 	elif [ "X${v}" = "X-t" ]; then
@@ -69,7 +58,7 @@ done
 if [ $help -eq 1 ]; then
 	cat << EOF >&2
 	
-Usage: build-release.sh [-help|p|m|s|t]
+Usage: build-release.sh [-help|s|t]
 	
 	build-release.sh must be run from top-level gmt directory.
 	Will create the release compressed tarballs and (under macOS) the bundle.
@@ -77,11 +66,8 @@ Usage: build-release.sh [-help|p|m|s|t]
 	Requires GMT_GSHHG_SOURCE and GMT_DCW_SOURCE to be set in the environment.
 
 		Passing -help gives this summary, then exits.
-		Passing -p means we copy the files to the SOEST ftp directory.
-		Passing -m means only copy the macOS bundle to the SOEST ftp directory.
 		Passing -s means an authorized user will try to sign the macOS bundle [no signing].
 		Passing -t means test the build-release script without requiring GMT_PUBLIC_RELEASE
-	[Default places no files in the SOEST ftp directory].
 
 EOF
 	exit 1
@@ -218,23 +204,3 @@ echo "build-release.sh: Report sha256sum per file" >&2
 shasum -a 256 gmt-${Version}-*
 # 9. Replace temporary ConfigReleaseBuild.cmake file with the original file
 reset_config
-
-# 10. Paul or Meghan may place the candidate products on the pwessel/release ftp site
-if [ ${do_ftp} -eq 1 ]; then	# Place file in pwessel SOEST ftp release directory and set permissions
-	type=$(uname -m)
-	echo "build-release.sh: Placing gmt-${Version}-src.tar.* on the ftp site" >&2
-	scp gmt-${Version}-src.tar.* ${GMT_FTP_URL}:${GMT_FTP_DIR}
-	if [ -f gmt-${Version}-darwin-${type}.dmg ]; then
-		echo "build-release.sh: Placing gmt-${Version}-darwin-${type}.dmg on the ftp site" >&2
-		scp gmt-${Version}-darwin-${type}.dmg ${GMT_FTP_URL}:${GMT_FTP_DIR}
-	fi
-	ssh ${USER}@${GMT_FTP_URL} "chmod o+r,g+rw ${GMT_FTP_DIR}/gmt-*"
-fi
-if [ ${do_ftp} -eq 2 ]; then	# Place M1 bundle file on ftp
-	type=$(uname -m)
-	if [ -f gmt-${Version}-darwin-${type}.dmg ]; then
-		echo "build-release.sh: Placing gmt-${Version}-darwin-${type}.dmg on the ftp site" >&2
-		scp gmt-${Version}-darwin-${type}.dmg ${GMT_FTP_URL}:${GMT_FTP_DIR}
-	fi
-	ssh ${USER}@${GMT_FTP_URL} "chmod o+r,g+rw ${GMT_FTP_DIR}/gmt-*"
-fi

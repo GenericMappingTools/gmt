@@ -40,8 +40,7 @@ assignees: ''
 - [ ] create macOS bundle (@PaulWessel, @maxrjones)
 - [ ] create Windows installers (win64) (@joa-quim)
 - [ ] check if the source tarballs, macOS bundle and Windows installers work well
-- [ ] upload source tarballs, macOS bundle, Windows installers to the GMT FTP (@PaulWessel, @maxrjones)
-- [ ] make a tag and push it to github (**Must be done after uploading packages to the GMT FTP**)
+- [ ] make a tag and push it to github
     ```bash
     # checkout master (for minor releases) or 6.x branch (for patch releases)
     git checkout XXXX

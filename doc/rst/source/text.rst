@@ -55,50 +55,11 @@ For a list of all fonts recognized by GMT see :doc:`reference/postscript-fonts`.
 Greek characters, subscript, superscript, and small
 caps are supported as follows:
 
-.. list-table::
-   :widths: 20 80
-   :header-rows: 1
-
-   * - Symbol
-     - Behavior
-   * - @~
-     - Toggles between the selected font and Greek (Symbol)
-   * - @%\ *font*\ %
-     - Switches to *font* where *font* can either be a font *number* or *name* (see |-L|) (@%% resets it)
-   * - @-
-     - Toggles subscripts on/off
-   * - @+
-     - Toggles superscript on/off
-   * - @#
-     - Toggles small caps on/off
-   * - @;\ *color*\ ;
-     - Changes the font color (@;; resets it)
-   * - @:\ *size*\ :
-     - Changes the font size (@:: resets it)
-   * - @\_
-     - Toggles underline on/off
-   * - @@
-     - Prints the @ sign
-   * - @.
-     - Prints the degree symbol
-
-@a, @c, @e, @i, @n, @o, @s, @u, @A, @C, @E, @N, @O, and @U give various accented European
-characters, as indicated in Table :ref:`escape <tbl-shorthand>`. Composite characters
-(overstrike) may be indicated with the @!<char1><char2> sequence, which will print the
-two characters on top of each other.
-
-To learn the octal codes for symbols not available on the
-keyboard and some accented European characters, see Section :ref:`Char-esc-seq` and
-Appendix :ref:`Chart-Octal-Codes-for-Chars` in the GMT Technical Reference. Note that
-:term:`PS_CHAR_ENCODING` must be set to an extended character set in your
-:doc:`gmt.conf` file in order to use the accented characters.
+.. include:: character_escape_sequences_info.rst_
 
 Using the |-G| or |-W| options, a rectangle underlying the text may be plotted
 (does not work for strings with sub/super scripts, symbols, or composite
 characters, except in paragraph mode (|-M|)).
-
-Finally, you may typeset LaTeX expressions provided they are enclosed in @[ ... @[ or <math> ... </math>;
-see Chapter :doc:`/reference/gmt-latex` for more details.
 
 Required Arguments
 ------------------
@@ -177,7 +138,14 @@ Optional Arguments
       columns, one offset pair per text record, in the same order as the input
       data. Values are in the current length unit [:term:`PROJ_LENGTH_UNIT`].
     - **+v** - Draw a line from the original point to the shifted point;
-      append a *pen* to change the attributes for this line.  **Note**:
+      append a *pen* to change the attributes for this line.  To place an arrow
+      head at the original point, add the pen modifier **+vb**\ *vspecs* (e.g.,
+      **-D**\ 1c+v1p,red+vb0.3c+gred); a head at the text end is not supported.
+      Add the pen modifier **+o**\ *offset*, given *before* **+vb**\ (e.g., **-D**\ 1c+v1p,red+o0.1c+vb0.3c+gred),
+      to stop the line, and its head, that distance short of the point, e.g., to clear a symbol drawn there;
+      the offset is as for :ref:`line attributes <reference/features:Specifying line attributes>`
+      in :doc:`plot`. Only the data-point end is affected.
+      See :ref:`Technical reference - Drawing of Vectors<reference/features:The Drawing of Vectors>`.  **Note**:
       The **-Dj**\|\ **J** selection cannot be used with paragraph mode (|-M|).
 
 .. _-F:

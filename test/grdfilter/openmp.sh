@@ -8,7 +8,7 @@ if [ "X$(gmt-config --has-openmp)" = "Xyes" ]; then
   # and since no PS is produced without OpenMP, we simply duplicate
   # the original so they both exist and are identical.
   echo "OpenMP not available - just duplicating PS to pass test"
-  cp $baseline/${psref:-$ps} .
+  cp $src/${psref:-$ps} .
   exit 0
 fi
 FILT=g	# Gaussian filter

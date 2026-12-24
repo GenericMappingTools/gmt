@@ -25,82 +25,60 @@
 #
 include ("${CMAKE_SOURCE_DIR}/cmake/ConfigDefault.cmake")
 
-# A "ConfigUser.cmake" in the source tree overrides the advanced defaults.
-if (EXISTS "${CMAKE_SOURCE_DIR}/cmake/ConfigUser.cmake")
-	include ("${CMAKE_SOURCE_DIR}/cmake/ConfigUser.cmake")
-endif (EXISTS "${CMAKE_SOURCE_DIR}/cmake/ConfigUser.cmake")
+# A "ConfigUser.cmake" in the source tree overrides the basic defaults, and one in the
+# build tree overrides that.
+include ("${CMAKE_SOURCE_DIR}/cmake/ConfigUser.cmake" OPTIONAL)
+include ("${CMAKE_BINARY_DIR}/cmake/ConfigUser.cmake" OPTIONAL)
 
-# If you've got a 'ConfigUser.cmake' in the build tree then that overrides the
-# one in the source tree.
-if (EXISTS "${CMAKE_BINARY_DIR}/cmake/ConfigUser.cmake")
-	include ("${CMAKE_BINARY_DIR}/cmake/ConfigUser.cmake")
-endif (EXISTS "${CMAKE_BINARY_DIR}/cmake/ConfigUser.cmake")
-
-# A "ConfigUserAdvanced.cmake" in the source tree overrides the advanced defaults.
-if (EXISTS "${CMAKE_SOURCE_DIR}/cmake/ConfigUserAdvanced.cmake")
-	include ("${CMAKE_SOURCE_DIR}/cmake/ConfigUserAdvanced.cmake")
-endif (EXISTS "${CMAKE_SOURCE_DIR}/cmake/ConfigUserAdvanced.cmake")
-
-# If you've got a 'ConfigUserAdvanced.cmake' in the build tree then that overrides the
-# one in the source tree.
-if (EXISTS "${CMAKE_BINARY_DIR}/cmake/ConfigUserAdvanced.cmake")
-	include ("${CMAKE_BINARY_DIR}/cmake/ConfigUserAdvanced.cmake")
-endif (EXISTS "${CMAKE_BINARY_DIR}/cmake/ConfigUserAdvanced.cmake")
+# A "ConfigUserAdvanced.cmake" in the source tree overrides the advanced defaults, and
+# one in the build tree overrides that.
+include ("${CMAKE_SOURCE_DIR}/cmake/ConfigUserAdvanced.cmake" OPTIONAL)
+include ("${CMAKE_BINARY_DIR}/cmake/ConfigUserAdvanced.cmake" OPTIONAL)
 
 ###########################################################
 # Do any needed processing of the configuration variables #
 ###########################################################
+
+# Normalize the installation prefix on Windows (avoid mixing slashes and backslashes).
+if (WIN32)
+	file (TO_CMAKE_PATH "${CMAKE_INSTALL_PREFIX}" CMAKE_INSTALL_PREFIX)
+endif (WIN32)
 
 # Set default build type to 'Release'
 if (NOT CMAKE_BUILD_TYPE)
 	set (CMAKE_BUILD_TYPE Release)
 endif (NOT CMAKE_BUILD_TYPE)
 
-# Here we change it to add the git commit hash for non-public releases
-set (GMT_PACKAGE_VERSION_WITH_GIT_REVISION ${GMT_PACKAGE_VERSION})
-
 # Check if it's a git repository or not
 if (EXISTS ${GMT_SOURCE_DIR}/.git)
 	set (HAVE_GIT_VERSION TRUE)
 endif (EXISTS ${GMT_SOURCE_DIR}/.git)
 
-# Add the last git commit hash and date to the package version if this is a non-public release.
-# A non-public release has a FALSE 'GMT_PUBLIC_RELEASE' variable in 'ConfigDefault.cmake'.
-if (GIT_FOUND AND HAVE_GIT_VERSION AND NOT GMT_PUBLIC_RELEASE)
-	# Get the last git commit hash
+# Build date: the date of the last commit in a git checkout, otherwise today.
+# Non-public releases also get the commit hash and date appended to the version.
+string (TIMESTAMP GMT_BUILD_DATE "%Y.%m.%d" UTC)
+set (GMT_PACKAGE_VERSION_WITH_GIT_REVISION ${GMT_PACKAGE_VERSION})
+if (GIT_FOUND AND HAVE_GIT_VERSION)
+	# Hash and date of the last commit, e.g. "cbf700e_2026.11.30"
 	execute_process (
-		COMMAND ${GIT_EXECUTABLE} describe --abbrev=7 --always --dirty
+		COMMAND ${GIT_EXECUTABLE} log -1 --pretty=format:%h_%cd --date=format:%Y.%m.%d --abbrev=7
 		WORKING_DIRECTORY ${GMT_SOURCE_DIR}
-		RESULT_VARIABLE GIT_RETURN_CODE
-		OUTPUT_VARIABLE GIT_COMMIT_HASH
-		OUTPUT_STRIP_TRAILING_WHITESPACE)
-
-	if (GIT_RETURN_CODE)
+		RESULT_VARIABLE _git_result
+		OUTPUT_VARIABLE _git_revision
+		OUTPUT_STRIP_TRAILING_WHITESPACE
+		ERROR_QUIET)
+	if (_git_result EQUAL 0)
+		string (REPLACE "_" ";" _git_revision "${_git_revision}")
+		list (GET _git_revision 0 _git_hash)
+		list (GET _git_revision 1 _git_date)
+		set (GMT_BUILD_DATE "${_git_date}")
+		if (NOT GMT_PUBLIC_RELEASE)
+			set (GMT_PACKAGE_VERSION_WITH_GIT_REVISION "${GMT_PACKAGE_VERSION}_${_git_hash}_${_git_date}")
+		endif ()
+	elseif (NOT GMT_PUBLIC_RELEASE)
 		message (STATUS "Unable to determine git commit hash for non-public release - ignoring.")
-	else (GIT_RETURN_CODE)
-		if (GIT_COMMIT_HASH)
-			# For non-public release, add the last git commit hash and date
-			execute_process (
-				COMMAND ${GIT_EXECUTABLE} log -1 --date=short --pretty=format:%cd
-				WORKING_DIRECTORY ${GMT_SOURCE_DIR}
-				RESULT_VARIABLE GIT_DATE_RETURN_CODE
-				OUTPUT_VARIABLE GIT_COMMIT_DATE
-				OUTPUT_STRIP_TRAILING_WHITESPACE)
-			string(REPLACE "-" "." GIT_COMMIT_DATE "${GIT_COMMIT_DATE}")
-			set (GMT_PACKAGE_VERSION_WITH_GIT_REVISION "${GMT_PACKAGE_VERSION}_${GIT_COMMIT_HASH}_${GIT_COMMIT_DATE}")
-		endif (GIT_COMMIT_HASH)
-	endif (GIT_RETURN_CODE)
-endif (GIT_FOUND AND HAVE_GIT_VERSION AND NOT GMT_PUBLIC_RELEASE)
-
-# Set the GMT building date
-string(TIMESTAMP GMT_BUILD_DATE "%Y.%m.%d" UTC)  # Default to current year.
-if (HAVE_GIT_VERSION)
-	execute_process (COMMAND ${GIT_EXECUTABLE} log -1 --date=short --pretty=format:%cd
-		WORKING_DIRECTORY ${GMT_SOURCE_DIR}
-		OUTPUT_VARIABLE GMT_BUILD_DATE
-		OUTPUT_STRIP_TRAILING_WHITESPACE)
-	string(REPLACE "-" "." GMT_BUILD_DATE "${GMT_BUILD_DATE}")
-endif (HAVE_GIT_VERSION)
+	endif ()
+endif ()
 
 # apply license restrictions
 if (LICENSE_RESTRICTED) # on
