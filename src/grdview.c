@@ -217,6 +217,34 @@ GMT_LOCAL double grdview_get_intensity (struct GMT_GRID *I, uint64_t k) {
 	return (0.25 * (I->data[k] + I->data[k+1] + I->data[k-I->header->mx] + I->data[k-I->header->mx+1]));
 }
 
+GMT_LOCAL struct GMT_GRID *grdview_resample_drape(struct GMT_CTRL *GMT, struct GMT_GRID *Topo, struct GMT_GRID *Drape) {
+	/* Return a new grid with the drape values at the nodes of the relief grid. All plot modes but -Qc|i loop over
+	 * one of the two grids and look up nodes in the other, hence they need the two to have the same dimensions.
+	 * Both grids must be gridline-registered. If one of them was pixel-registered then its nodes start half a cell
+	 * inside the region, so relief nodes up to half a drape cell outside the drape nodes take the value at the edge. */
+	openmp_int row, col;
+	uint64_t ij;
+	double x, y, *wesn = Drape->header->wesn, half_x = 0.5 * Drape->header->inc[GMT_X], half_y = 0.5 * Drape->header->inc[GMT_Y];
+	struct GMT_GRID *G = NULL;
+
+	if ((G = GMT_Duplicate_Data(GMT->parent, GMT_IS_GRID, GMT_DUPLICATE_ALLOC, Topo)) == NULL) return (NULL);
+
+	G->header->z_min = DBL_MAX;	G->header->z_max = -DBL_MAX;
+	gmt_M_grd_loop(GMT, G, row, col, ij) {
+		x = Topo->x[col];	y = Topo->y[row];
+		if (x < wesn[XLO] && x > wesn[XLO] - half_x - GMT_CONV4_LIMIT) x = wesn[XLO];
+		else if (x > wesn[XHI] && x < wesn[XHI] + half_x + GMT_CONV4_LIMIT) x = wesn[XHI];
+		if (y < wesn[YLO] && y > wesn[YLO] - half_y - GMT_CONV4_LIMIT) y = wesn[YLO];
+		else if (y > wesn[YHI] && y < wesn[YHI] + half_y + GMT_CONV4_LIMIT) y = wesn[YHI];
+		G->data[ij] = (gmt_grdfloat)gmt_bcr_get_z(GMT, Drape, x, y);
+		if (gmt_M_is_fnan(G->data[ij])) continue;
+		if (G->data[ij] < G->header->z_min) G->header->z_min = G->data[ij];
+		if (G->data[ij] > G->header->z_max) G->header->z_max = G->data[ij];
+	}
+	if (G->header->z_min > G->header->z_max) G->header->z_min = G->header->z_max = GMT->session.d_NaN;	/* All NaNs */
+	return G;
+}
+
 GMT_LOCAL unsigned int grdview_pixel_inside (struct GMT_CTRL *GMT, int ip, int jp, int *ix, int *iy, int64_t bin, int bin_inc[]) {
 	/* Returns true of the ip,jp point is inside the polygon defined by the tile */
 	unsigned int i, what;
@@ -1247,6 +1275,19 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 			/* If Drape and Topo rids are not identical in dimension then we need to resample the draping */
 			if (Drape[k]->header->n_columns != Topo->header->n_columns || Drape[k]->header->n_rows != Topo->header->n_rows) drape_resample = true;
 			d_reg[k] = gmt_change_grdreg (GMT, Drape[k]->header, GMT_GRID_NODE_REG);	/* Ensure gridline registration */
+		}
+		if (drape_resample && Ctrl->Q.mode != GRDVIEW_IMAGE && !Ctrl->T.active) {	/* -Qc|i resamples the relief instead, and -T does not use the drape */
+			GMT_Report(API, GMT_MSG_INFORMATION, "Resampling drape grid to relief grid resolution\n");
+			for (k = 0; k < Ctrl->G.n; k++) {
+				struct GMT_GRID *G = NULL;
+				if ((G = grdview_resample_drape(GMT, Topo, Drape[k])) == NULL)
+					Return(API->error);
+				if (GMT_Destroy_Data(API, &Drape[k]) != GMT_NOERROR)
+					Return(API->error);
+				Drape[k] = G;
+				d_reg[k] = GMT_GRID_NODE_REG;	/* The new grid is gridline-registered to begin with */
+			}
+			drape_resample = false;	/* The grids now have the same dimensions */
 		}
 		Z = Drape[0];
 		n_max = MAX (MAX (Z->header->n_columns, Z->header->n_rows), n_max);	/* Watch for possibly longer dimension */
