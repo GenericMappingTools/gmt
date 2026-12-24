@@ -104,7 +104,7 @@ moves, the conversion is wrong.
 | 0 | **Inventory.** Poison the pad, sweep the tests, record what actually reads the halo. | **done** — `GHOST_INVENTORY.md` |
 | 1 | **Infrastructure.** `GMT_GRID_GHOST`, alloc/free/duplicate, accessors, layout switch. | **done** |
 | 3 | **`gmt_bcr.c`.** Stencil walks `(row,col)` through the accessors. | **done** — grdtrack, grdsample, grdproject verified bit-identical with no pad |
-| 2 | **Boundary conditions fill the halo directly**, instead of filling a pad that is then moved. | **partial** — a private padded copy makes it correct; the in-place fill was written and reverted, see §8 |
+| 2 | **Boundary conditions fill the halo directly**, instead of filling a pad that is then moved. | **done** — filled in place, no grid copy, see §8 |
 | 4 | **Remaining sites**, one at a time, from the inventory. | **done** — 186 of 189 test scripts identical; the 3 exceptions are remote-data or non-reproducible, see §6 |
 | 5 | **Flip the defaults.** Pad-free grids in and out of the API. | not yet — needs images, cubes and complex grids (§8) |
 
@@ -118,9 +118,9 @@ the pad held and any difference in output isolates the consumer. So
 moment new grids are created without a pad (level 2 below), `gmt_grd_BC_set`
 has nothing to compute into — it bails out on a pad smaller than 2 — so the
 boundary conditions must be able to fill the halo directly. Until that is
-written, a pad is borrowed for the duration of the call. That is correct and no
-worse than what a pad-less external grid costs GMT today, but it is a stepping
-stone, not the destination.
+written, a pad was borrowed for the duration of the call. That was correct and no
+worse than what a pad-less external grid costs GMT today, but it was a stepping
+stone, and it is gone now (§8).
 
 **The switch has three levels rather than two**, because the two halves fail
 differently and needed to be measured apart:
@@ -262,15 +262,17 @@ comments where they sit:
 
 ## 8. Open items
 
-* **Phase 2 proper — the memory win is not yet banked.** `gmt_grd_BC_set` still computes the
-  conditions on a private padded copy of a pad-free grid and keeps only the halo. That is
-  correct, and it never touches the caller's matrix, but it costs one temporary grid copy per
-  pad-free boundary-condition set. Converting `gmtsupport_grd_BC_set` (some 420 lines of flat
-  `j + i` arithmetic) to the `(row,col)` accessors removes that copy. **This was attempted and
-  reverted**: the conversion builds and passes the targeted tests, but moves 21 scripts at
-  level 2 for reasons not established — the pole phase shift and a dropped incoming-halo guard
-  were both ruled out by experiment. The work is preserved on branch
-  `ghost-cells-bc-inplace` and needs its cause found before it can return.
+* **Phase 2 is done: no grid copy is made to set boundary conditions.** `gmtsupport_grd_BC_set`
+  addresses nodes by `(row,col)` and writes straight into the halo, so a pad-free grid costs only
+  its perimeter. An earlier version of this was reverted because 21 scripts moved at level 2. At
+  that time level 2 still zeroed the session pad and halos were still built for modules that want
+  none; both were fixed after the revert and are the likely cause, though the 21 scripts were not
+  recorded and so could not be rerun by name. A halo whose shape no longer matches its grid is now
+  rebuilt rather than written through. Checked node by node against the old flat-index code
+  (natural, periodic, geographic and polar cases; first fill, refresh and resized grid), and with 28
+  test scripts at levels 1 and 2. A sweep like that of §6 (181 scripts, all
+  three layouts, level 0 run twice) then found no layout difference: 171 identical, 3 that vary run to
+  run in any layout (random input, a timestamp), and 7 in `test/api` that could not be tested here.
 * **`grdview -Qg` with an intensity grid** is the one path in grdview still assuming the halo is
   inside the matrix. Routing `grdview_paint_gouraud_tile` through the accessors crashed
   `grdview -Qg` outright (truncated PostScript, non-zero exit, no message); the hunk was backed
@@ -298,7 +300,7 @@ comments where they sit:
 - [x] Phase 0 — inventory
 - [x] Phase 1 — infrastructure
 - [x] Phase 3 — `gmt_bcr.c`
-- [~] Phase 2 — boundary conditions (private copy works; the in-place fill is reverted, see §8)
+- [x] Phase 2 — boundary conditions, filled in place with no grid copy (see §8)
 - [x] Phase 4 — remaining sites: 186 of 189 scripts identical, the 3 exceptions being remote-data
       or non-reproducible rather than layout differences
 - [~] Phase 5 — flipping the default still needs images, cubes and complex grids
