@@ -57,6 +57,7 @@
  * PSL_plotaxis		   : Plots an axis with tickmarks and annotation/label
  * PSL_plotbitimage	   : Plots a 1-bit image or imagemask
  * PSL_plotcolorimage	   : Plots a 24-bit 2-D image using the colorimage operator
+ * PSL_plotcolorimage_band : Same, for a 24-bit image stored band-interleaved
  * PSL_plotepsimage	   : Inserts EPS image
  * PSL_plotline		   : Plots a line
  * PSL_plotparagraph	   : Plots a text paragraph
@@ -3930,6 +3931,168 @@ int PSL_plotcolorimage (struct PSL_CTRL *PSL, double x, double y, double xsize, 
 		PSL_command (PSL, "U\n");
 		PSL_comment (PSL, "End of %s image\n", colorspace[id]);
 	}
+	return (PSL_NO_ERROR);
+}
+
+static bool psl_band_can_index(unsigned char *buffer, int64_t col_inc, int64_t row_inc, int64_t band_inc, int nx, int ny) {
+	/* Return true if the band-interleaved r/g/b image has no more than PSL_MAX_COLORS different colors.
+	 * We flag each color in a 2^24 bits table and give up at the first color in excess, so photos exit at once. */
+	int row, col;
+	unsigned int n_colors = 0, rgb;
+	unsigned char *r = NULL, *seen = calloc(1U << 21, 1U);
+
+	if (seen == NULL) return (false);
+	for (row = 0; n_colors <= PSL_MAX_COLORS && row < ny; row++) {
+		r = buffer + row * row_inc;
+		for (col = 0; n_colors <= PSL_MAX_COLORS && col < nx; col++, r += col_inc) {
+			rgb = ((unsigned int)r[0] << 16) | ((unsigned int)r[band_inc] << 8) | (unsigned int)r[2*band_inc];
+			if (seen[rgb >> 3] & (1U << (rgb & 7))) continue;
+			seen[rgb >> 3] |= (unsigned char)(1U << (rgb & 7));
+			n_colors++;
+		}
+	}
+	free(seen);
+	return (n_colors <= PSL_MAX_COLORS);
+}
+
+static void psl_band_get_row(unsigned char *r, int64_t col_inc, int64_t band_inc, int nx, unsigned char *rgb) {
+	/* Gather one row of a band-interleaved image as r/g/b triplets. r points to the red value of the first pixel */
+	int col;
+	unsigned char *g = r + band_inc, *b = g + band_inc;
+	for (col = 0; col < nx; col++, r += col_inc, g += col_inc, b += col_inc) {
+		*rgb++ = *r;	*rgb++ = *g;	*rgb++ = *b;
+	}
+}
+
+static unsigned char *psl_band_deflate(struct PSL_CTRL *PSL, size_t *nbytes, unsigned char *buffer, int64_t col_inc, int64_t row_inc, int64_t band_inc, int nx, int ny) {
+	/* DEFLATE a band-interleaved r/g/b image as a pixel-interleaved RGB, CMYK or Gray stream. The pixels are
+	 * interleaved (and converted) one row at a time so no full copy of the image is ever made. The result is the
+	 * same as that of psl_deflate_encode on the entire pixel-interleaved image. Returns NULL if not successful. */
+#ifdef HAVE_ZLIB
+	int row, col, zstatus = Z_OK, flush, n_comp = (PSL->internal.color_mode == PSL_CMYK) ? 4 : ((PSL->internal.color_mode == PSL_GRAY) ? 1 : 3);
+	int level = PSL->internal.deflate_level == 0 ? Z_DEFAULT_COMPRESSION : PSL->internal.deflate_level;	/* Compression level */
+	const size_t ilen = (size_t)n_comp * (size_t)nx * (size_t)ny, olen = ilen - 1;	/* Output buffer is 1 smaller than input */
+	size_t left;
+	unsigned char *output = NULL, *rgb = NULL, *line = NULL;
+	z_stream strm;
+
+	strm.zalloc = Z_NULL;
+	strm.zfree = Z_NULL;
+	strm.opaque = Z_NULL;
+	if (deflateInit(&strm, level) != Z_OK) {
+		PSL_message(PSL, PSL_MSG_ERROR, "Error: Cannot initialize ZLIB stream: %s", strm.msg);
+		return (NULL);
+	}
+
+	output = PSL_memory(PSL, NULL, olen, unsigned char);
+	rgb = PSL_memory(PSL, NULL, 3 * (size_t)nx, unsigned char);
+	line = (n_comp == 3) ? rgb : PSL_memory(PSL, NULL, (size_t)n_comp * (size_t)nx, unsigned char);
+	strm.next_out = output;
+	strm.avail_out = 0;	/* Set below, in pieces since avail_out is only 32-bit */
+
+	for (row = 0; row < ny && zstatus == Z_OK; row++) {
+		psl_band_get_row(buffer + row * row_inc, col_inc, band_inc, nx, rgb);
+		if (n_comp == 4)
+			for (col = 0; col < nx; col++) psl_rgb_to_cmyk_char(&rgb[3*col], &line[4*col]);
+		else if (n_comp == 1)
+			for (col = 0; col < nx; col++) line[col] = (unsigned char)lrint(PSL_YIQ((&rgb[3*col])));
+		strm.next_in = line;
+		strm.avail_in = (uInt)(n_comp * nx);
+		flush = (row == ny - 1) ? Z_FINISH : Z_NO_FLUSH;
+		do {
+			if (strm.avail_out == 0) {
+				if ((left = olen - (size_t)(strm.next_out - output)) == 0) {	/* No gain in compressing this image */
+					zstatus = Z_BUF_ERROR;
+					break;
+				}
+				strm.avail_out = (uInt)MIN(left, (size_t)1 << 30);
+			}
+			zstatus = deflate(&strm, flush);
+		} while (zstatus == Z_OK && (strm.avail_in || flush == Z_FINISH));
+	}
+	deflateEnd(&strm);
+	if (line != rgb) PSL_free(line);
+	PSL_free(rgb);
+
+	if (zstatus != Z_STREAM_END) {	/* "compressed" size is larger or other failure */
+		PSL_message(PSL, PSL_MSG_INFORMATION, "Warning: no deflate compression done.\n");
+		PSL_free(output);
+		return (NULL);
+	}
+
+	*nbytes = (size_t)(strm.next_out - output);
+	PSL_message(PSL, PSL_MSG_INFORMATION, "DEFLATE compressed %" PRIuS " to %" PRIuS " bytes (%.1f%% savings at compression level %d)\n",
+		ilen, *nbytes, 100.0f*(1.0f-(float)*nbytes/ilen), level == Z_DEFAULT_COMPRESSION ? 6 : level);
+	return (output);
+#else	/* ZLIB not available */
+	PSL_M_unused(PSL);	PSL_M_unused(nbytes);	PSL_M_unused(buffer);
+	PSL_M_unused(col_inc);	PSL_M_unused(row_inc);	PSL_M_unused(band_inc);
+	PSL_M_unused(nx);	PSL_M_unused(ny);
+	return (NULL);
+#endif
+}
+
+int PSL_plotcolorimage_band(struct PSL_CTRL *PSL, double x, double y, double xsize, double ysize, int justify, unsigned char *buffer, int64_t col_inc, int64_t row_inc, int64_t band_inc, int nx, int ny, int nbits) {
+	/* Plots a 24-bit band-interleaved (all red, then all green, then all blue) color image in Grayscale, RGB or
+	 * CMYK mode. The PostScript produced is the same as PSL_plotcolorimage gives for the pixel-interleaved image,
+	 * but here the pixels are interleaved row by row while compressing so no copy of the image is needed.
+	 * A temporary pixel-interleaved copy is only made if the image can be indexed (i.e., it has no more than
+	 * PSL_MAX_COLORS colors) or if the compression is not DEFLATE.
+	 *
+	 * buffer	: points to the red value of the upper left pixel. The image is not modified.
+	 * col_inc	: distance in bytes from one pixel to the next along a row [normally 1]
+	 * row_inc	: distance in bytes from one row to the one below [normally nx, or more if rows are padded]
+	 * band_inc	: distance in bytes from a red value to the green, and from the green to the blue [normally nx * ny]
+	 *		  Use negative col_inc or row_inc to plot images stored right-to-left or bottom-to-top.
+	 * nbits	: 24, or -24 to request "hardware" interpolation
+	 *
+	 * All other arguments are as in PSL_plotcolorimage, but color masking (nx < 0) is not supported.
+	 */
+	int id, row;
+	bool index;
+	size_t nbytes = 0;
+	unsigned char *stream = NULL;
+	const char *colorspace[3] = {"Gray", "RGB", "CMYK"};			/* What kind of image we are writing */
+	const char *decode[3] = {"0 1", "0 1 0 1 0 1", "0 1 0 1 0 1 0 1"};	/* What kind of color decoding */
+
+	if (abs(nbits) != 24 || nx <= 0 || ny <= 0) {
+		PSL_message(PSL, PSL_MSG_ERROR, "Error: PSL_plotcolorimage_band only handles 24-bit images without color masking\n");
+		return (PSL_BAD_VALUE);
+	}
+
+	index = (!PSL->internal.no_quantization && PSL->internal.color_mode != PSL_GRAY && psl_band_can_index(buffer, col_inc, row_inc, band_inc, nx, ny));
+	if (!index && PSL->internal.compress == PSL_DEFLATE)
+		stream = psl_band_deflate(PSL, &nbytes, buffer, col_inc, row_inc, band_inc, nx, ny);
+
+	if (stream == NULL) {	/* Must do it via a temporary pixel-interleaved image */
+		unsigned char *rgb = PSL_memory(PSL, NULL, 3 * (size_t)nx * (size_t)ny, unsigned char);
+		for (row = 0; row < ny; row++)
+			psl_band_get_row(buffer + row * row_inc, col_inc, band_inc, nx, &rgb[3 * (size_t)row * (size_t)nx]);
+		id = PSL_plotcolorimage(PSL, x, y, xsize, ysize, justify, rgb, nx, ny, nbits);
+		PSL_free(rgb);
+		return (id);
+	}
+
+	/* If one of [xy]size is 0, keep the aspect ratio */
+	if (PSL_eq(xsize, 0.0)) xsize = (ysize * nx) / ny;
+	if (PSL_eq(ysize, 0.0)) ysize = (xsize * ny) / nx;
+
+	/* Correct origin (x,y) in case of justification */
+	if (justify > 1) {	/* Move the new origin so (0,0) is lower left of box */
+		x -= 0.5 * ((justify + 3) % 4) * xsize;
+		y -= 0.5 * (int)(justify / 4) * ysize;
+	}
+
+	id = (PSL->internal.color_mode == PSL_GRAY) ? 0 : (PSL->internal.color_mode == PSL_CMYK ? 2 : 1);
+	PSL_comment(PSL, "Start of %s image [%d bit]\n", colorspace[id], 24);
+	PSL_command(PSL, "V N %d %d T %d %d scale /Device%s setcolorspace", psl_ix(PSL, x), psl_iy(PSL, y), psl_iz(PSL, xsize), psl_iz(PSL, ysize), colorspace[id]);
+	PSL_command(PSL, "\n<< /ImageType %s /Decode [%s] ", (nbits < 0) ? "1 /Interpolate true" : "1", decode[id]);
+	PSL_command(PSL, "/Width %d /Height %d /BitsPerComponent 8\n", nx, ny);
+	PSL_command(PSL, "   /ImageMatrix [%d 0 0 %d 0 %d] /DataSource currentfile /ASCII85Decode filter /FlateDecode filter\n>> image\n", nx, -ny, ny);
+	psl_a85_encode(PSL, stream, nbytes);
+	PSL_command(PSL, "U\n");
+	PSL_comment(PSL, "End of %s image\n", colorspace[id]);
+	PSL_free(stream);
 	return (PSL_NO_ERROR);
 }
 

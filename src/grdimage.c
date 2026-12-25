@@ -1451,6 +1451,32 @@ void grdimage_reset_grd_minmax (struct GMT_CTRL *GMT, struct GMT_GRID *G, double
 	G->header->z_min = old_z_min;	G->header->z_max = old_z_max;	/* Restore original min/max */
 }
 
+struct GRDIMAGE_BAND {	/* Holds on to the arrays of a read-only band-interleaved image while we use a pixel-interleaved version */
+	unsigned char *data, *alpha;
+	char mem_layout[4];
+};
+
+GMT_LOCAL bool grdimage_is_band_interleaved(struct GMT_CTRL *GMT, struct GMT_IMAGE *I) {
+	/* True if this is a TRB color image. The image's own mem_layout is not enough to tell because TRB is also the label
+	 * that new images get by default, whatever their contents, so API_IMAGE_LAYOUT must have been set to TRB as well.
+	 * Padded images are excluded since external interfaces may have padded them as pixel-interleaved. */
+	unsigned int *pad = I->header->pad;
+	if (I->header->n_bands < 3 || I->n_indexed_colors || I->type > GMT_UCHAR) return (false);
+	if (pad[XLO] || pad[XHI] || pad[YLO] || pad[YHI]) return (false);
+	return (!strncmp(GMT->current.gdal_read_in.O.mem_layout, "TRB", 3U) && !strncmp(I->header->mem_layout, "TRB", 3U));
+}
+
+GMT_LOCAL int grdimage_band_to_pixel(struct GMT_CTRL *GMT, struct GMT_IMAGE *I, struct GRDIMAGE_BAND *B) {
+	/* Convert the image from band- to pixel-interleaved. The arrays of read-only images are kept in B so they can be restored */
+	struct GMT_IMAGE_HIDDEN *IH = gmt_get_I_hidden(I);
+	GMT_Report(GMT->parent, GMT_MSG_INFORMATION, "Convert image from band- to pixel-interleaved\n");
+	if (IH->alloc_mode == GMT_ALLOC_EXTERNALLY) {
+		B->data = I->data;	B->alpha = I->alpha;
+		gmt_M_memcpy(B->mem_layout, I->header->mem_layout, 4, char);
+	}
+	return (GMT_Change_Layout(GMT->parent, GMT_IS_IMAGE, "TRP", 0, I, NULL, NULL));
+}
+
 EXTERN_MSC int gmtlib_ind2rgb (struct GMT_CTRL *GMT, struct GMT_IMAGE **I_in);
 
 #define bailout(code) {gmt_M_free_options (mode); return (code);}
@@ -1467,6 +1493,7 @@ EXTERN_MSC int GMT_grdimage(void *V_API, int mode, void *args) {
 	bool done, need_to_project, normal_x, normal_y, resampled = false, gray_only = false, byte_image_no_cmap;
 	bool nothing_inside = false, use_intensity_grid = false, got_data_tiles = false, rgb_cube_scan;
 	bool has_content, mem_G = false, mem_I = false, mem_D = false, got_z_grid = true, plot_squares = false;
+	bool plot_bands = false;	/* True if a band-interleaved image can be sent straight to PostScript */
 	bool extend_image_A = false;	/* Issue #3106: when -A is used and -R extends beyond grid, embed grid in larger image */
 	int64_t img_col_off = 0, img_row_off = 0;	/* Pixel offsets of grid block inside extended -A image */
 	unsigned int grid_registration = GMT_GRID_NODE_REG, try, row, col, mixed = 0, pad_mode = 0;
@@ -1500,6 +1527,7 @@ EXTERN_MSC int GMT_grdimage(void *V_API, int mode, void *args) {
 	struct GMT_GRID *G2 = NULL;
 	struct GRDIMAGE_CONF *Conf = NULL;
 	struct GRDIMAGE_TRANSP Transp;
+	struct GRDIMAGE_BAND Band = {NULL, NULL, {0, 0, 0, 0}};
 
 	/*----------------------- Standard module initialization and parsing ----------------------*/
 
@@ -1643,6 +1671,9 @@ EXTERN_MSC int GMT_grdimage(void *V_API, int mode, void *args) {
 		if ((I = GMT_Read_Data (API, GMT_IS_IMAGE, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_AND_DATA | GMT_IMAGE_NO_INDEX | pad_mode, I_wesn, Ctrl->In.file, NULL)) == NULL) {
 			Return (API->error);
 		}
+
+		if (I->header->n_bands == 4 && grdimage_is_band_interleaved(GMT, I) && grdimage_band_to_pixel(GMT, I, &Band))
+			Return (API->error);
 
 		if (grdimage_transparencies (GMT, I, Ctrl->Q.invert, &Transp)) {	/* What if any transparency situation do we have in the image? */
 			double percent = 100.0 * (double)Transp.n_dominant / (double) I->header->nm;
@@ -1986,6 +2017,12 @@ EXTERN_MSC int GMT_grdimage(void *V_API, int mode, void *args) {
 		goto basemap_and_free;	/* Skip all the image projection and just overlay basemap and free memory */
 	}
 
+	if (Ctrl->D.active && I && grdimage_is_band_interleaved(GMT, I)) {	/* Use r,g,b bands directly if pixels are plotted unchanged, else must interleave them */
+		plot_bands = (I->header->n_bands == 3 && Conf->Transp == NULL && !need_to_project && !Ctrl->A.active && !Ctrl->I.active &&
+		              !Ctrl->M.active && !Ctrl->Q.active && !Ctrl->Q.mask_color && !Ctrl->Q.transp_color);
+		if (!plot_bands && grdimage_band_to_pixel(GMT, I, &Band)) Return (API->error);
+	}
+
 	if (Transp.mode == 2) {	/* Must do variable transparency. Eventually via squares and projection */
 		goto tr_image;
 	}
@@ -2254,7 +2291,7 @@ tr_image:		GMT_Report(API, GMT_MSG_INFORMATION, "Project the input image\n");
 				bitimage_24 = Out->data;
 		}
 	}
-	else if (!plot_squares) {	/* Produce a PostScript image layer */
+	else if (!plot_squares && !plot_bands) {	/* Produce a PostScript image layer */
 		if (Ctrl->M.active || gray_only)	/* Only need a byte-array to hold this image */
 			bitimage_8 = gmt_M_memory (GMT, NULL, header_work->nm, unsigned char);
 		else {	/* Need 3-byte array for a 24-bit image, plus possibly 3 bytes for the NaN mask color */
@@ -2285,7 +2322,7 @@ tr_image:		GMT_Report(API, GMT_MSG_INFORMATION, "Project the input image\n");
 	for (col = 0; col < (unsigned int)Conf->n_columns; col++)
 		Conf->actual_col[col] = (normal_x) ? col : Conf->n_columns - col - 1;
 
-	if (plot_squares) goto ready;
+	if (plot_squares || plot_bands) goto ready;	/* No bitimage to fill */
 
 	rgb_cube_scan = (P && Ctrl->Q.active && !Ctrl->A.active);	/* Need to look for unique rgb for PostScript masking */
 
@@ -2440,6 +2477,14 @@ ready:
 		goto basemap_and_free;	/* Jump to basemap since not building an image */
 	}
 
+	if (plot_bands) {	/* Pass the r,g,b bands of the input image straight to PostScript, dealing with any axis reversal via the increments */
+		struct GMT_GRID_HEADER *h = Conf->Image->header;
+		GMT_Report(API, GMT_MSG_INFORMATION, "Plotting 24-bit band-interleaved color image\n");
+		PSL_plotcolorimage_band(PSL, x0, y0, x_side, y_side, PSL_BL, &Conf->Image->data[gmt_M_ijp(h, Conf->actual_row[0], Conf->actual_col[0])],
+			(normal_x) ? 1 : -1, (normal_y) ? (int64_t)h->mx : -(int64_t)h->mx, (int64_t)h->size, Conf->n_columns, Conf->n_rows, (Ctrl->E.device_dpi ? -24 : 24));
+		goto basemap_and_free;
+	}
+
 	if (P && gray_only && !Ctrl->A.active) /* Determine if the gray image in fact is just black & white since the PostScript can then simplify */
 		for (kk = 0, P->is_bw = true; P->is_bw && kk < header_work->nm; kk++)
 			if (!(bitimage_8[kk] == 0 || bitimage_8[kk] == 255)) P->is_bw = false;
@@ -2546,6 +2591,13 @@ basemap_and_free:
 	if (mem_D && I && header_D) {	/* If memory image was passed in we must restore the header */
 		gmt_copy_gridheader (GMT, I->header, header_D);
 		gmt_free_header (API->GMT, &header_D);
+	}
+
+	if (Band.data && I) {	/* Restore the read-only band-interleaved arrays */
+		gmt_M_free_aligned(GMT, I->data);
+		if (Band.alpha) gmt_M_free_aligned(GMT, I->alpha);
+		I->data = Band.data;	I->alpha = Band.alpha;
+		gmt_M_memcpy(I->header->mem_layout, Band.mem_layout, 4, char);
 	}
 
 	if (Ctrl->D.active) {	/* Free the projected image */
