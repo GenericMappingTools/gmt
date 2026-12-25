@@ -1,4 +1,6 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../../">
 <head>
@@ -7,10 +9,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>x2sys_solve &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../../_static/style.css?v=32d919f4" />
 
   
@@ -18,24 +20,19 @@
     <script src="../../_static/jquery.js"></script>
     <script src="../../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
@@ -60,9 +57,6 @@
           <a href="../../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -159,7 +153,7 @@
 <p>Determine least-squares systematic correction from crossovers</p>
 <section id="synopsis">
 <h2>Synopsis<a class="headerlink" href="#synopsis" title="Link to this heading"></a></h2>
-<p><strong>gmt x2sys_solve</strong> <a class="reference internal" href="#c"><span><strong>-C</strong></span></a></strong><em>column</em> <a class="reference internal" href="#t"><span><strong>-T</strong></span></a></strong><em>TAG</em> <a class="reference internal" href="#e"><span><strong>-E</strong></span></a></strong><strong>c</strong>|<strong>d</strong>|<strong>g</strong>|<strong>h</strong>|<strong>s</strong>|<strong>y</strong>|<strong>z</strong>
+<p><strong>gmt x2sys_solve</strong> <a class="reference internal" href="#c"><span><strong>-C</strong></span></a></strong><em>column</em> <a class="reference internal" href="#t"><span><strong>-T</strong></span></a></strong><em>TAG</em> <a class="reference internal" href="#e"><span><strong>-E</strong></span></a></strong><strong>c</strong>|<strong>d</strong>|<strong>g</strong>|<strong>h</strong>|<strong>s</strong>|<strong>t</strong>|<strong>z</strong>[<strong>+r</strong>[<em>K</em>]]
 [ <em>COE_list.txt</em> ]
 [ <a class="reference internal" href="#v"><span><strong>-V</strong></span></a></strong>[<em>level</em>] ]
 [ <a class="reference internal" href="#w"><span><strong>-W</strong></span></a></strong>[<strong>+u</strong>] ]
@@ -198,7 +192,7 @@ option used in <a class="reference internal" href="x2sys_list.html"><span class=
 </dd>
 </dl>
 <dl id="e">
-<dt><strong>-E</strong><strong>c</strong>|<strong>d</strong>|<strong>g</strong>|<strong>h</strong>|<strong>s</strong>|<strong>y</strong>|<strong>z</strong></dt><dd><p>The correction type you wish to model. Choose among the following
+<dt><strong>-E</strong><strong>c</strong>|<strong>d</strong>|<strong>g</strong>|<strong>h</strong>|<strong>s</strong>|<strong>t</strong>|<strong>z</strong></dt><dd><p>The correction type you wish to model. Choose among the following
 functions f(<strong>p</strong>) , where <strong>p</strong> are the <em>m</em>
 parameters per track that we will fit simultaneously using a least
 squares approach.  Each type implies a certain input data record
@@ -219,6 +213,13 @@ correction); <em>z</em> is the data value at the crossover; records must contain
 contain t1-t0, t2-t0, COE, D1, ID2.</p>
 <p><strong>z</strong> will fit f(<strong>p</strong>) = <em>a</em> + <em>b</em> * z (an offset plus a unit scale
 correction); <em>z</em> is the data value at the crossover; records must contain z1, z2, ID1, ID2.</p>
+<p>Append <strong>+r</strong>[<em>K</em>] to <strong>d</strong> or <strong>t</strong> to ridge-regularize the offsets
+(see the Warning further below). The default <em>K</em> is 10; it controls
+the ridge strength relative to the median offset diagonal in the
+normal matrix. Larger <em>K</em> means weaker regularization. This biases
+offset estimates, including real systematic offsets, toward zero;
+inspect results when choosing <em>K</em>. The modifier is only implemented
+for <strong>d</strong> and <strong>t</strong>; it is ignored with a warning for other models.</p>
 </dd>
 </dl>
 </section>
@@ -275,6 +276,25 @@ determine the number of clusters and automatically add the required
 constraint equations.  If you need a particular reference track to have
 a particular offset (e.g., 0) then you can subtract the offset you
 found from every track correction and add in the desired offset.</p>
+<p><strong>Warning</strong>: Models that solve for more than one parameter per track
+(<strong>d</strong>, <strong>t</strong>, <strong>h</strong>, <strong>g</strong>, <strong>z</strong>) need each track to have not just
+at least as many crossings as parameters, but <em>enough of them, well
+distributed along the track</em>, to separate the parameters reliably. A
+track whose crossings are few and/or clustered together leaves its
+part of the normal-equation system poorly conditioned. Because that
+system is not exactly singular no error is raised, and the
+least-squares solution can come back with an offset many times larger
+than the crossover errors it was supposed to remove -- silently
+corrupting that track instead of correcting it, even though the fit
+still looks fine (crossover residuals stay small). <strong>x2sys_solve</strong>
+flags such tracks with a warning naming the track, the ratio of its
+solved offset to the pre-correction crossover-error scale, and how
+many crossings back it. If you see this warning, inspect the flagged
+track’s connectivity (<a class="reference internal" href="x2sys_report.html"><span class="doc">x2sys_report</span></a> reports crossings per
+track); try appending <strong>+r</strong> to <strong>-Ed</strong> or <strong>-Et</strong> to regularize the
+solve (see <a class="reference internal" href="#e"><span><strong>-E</strong></span></a></strong> above), or fall back to <strong>-Ec</strong> if your survey does
+not have enough well-spread crossings per track to support a reliable
+drift (or other multi-parameter) estimate.</p>
 </section>
 <section id="input-format">
 <h2>Input Format<a class="headerlink" href="#input-format" title="Link to this heading"></a></h2>
@@ -340,7 +360,7 @@ package. <em>Computers and Geosciences</em>, <strong>36</strong>, 348-354, <a cl
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Dec 25, 2026.
       </span></p>
   </div>
 
