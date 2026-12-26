@@ -268,7 +268,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDSELECT_CTRL *Ctrl, struct GMT_
 					case 'i': Ctrl->A.mode = GRDSELECT_INTERSECTION; k = 1; break;
 					default: k = 0;	break;	/* No directive, default to intersection */
 				}
-				if (gmt_get_modifier (opt->arg, 'i', string)) {	/* Want to control rounding */
+				if (gmt_get_modifier_n(GMT, opt->arg, 'i', string, sizeof(string))) {	/* Want to control rounding */
 					Ctrl->A.round = true;
 					switch (string[0]) {
 						case 'l': Ctrl->A.i_mode = GRDSELECT_MIN_INC; break;

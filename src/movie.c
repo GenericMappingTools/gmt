@@ -510,7 +510,7 @@ GMT_LOCAL unsigned int movie_get_item_default (struct GMT_CTRL *GMT, struct MOVI
 	movie_set_default_width (GMT, Ctrl, I);	/* Initialize progress indicator width if not set */
 	if (I->fill[0] == '-') /* Give default color for foreground wedge */
 		strcpy (I->fill, "lightred");
-	if (gmt_get_modifier (arg, 'G', I->fill2) && I->fill2[0]) {	/* Found +G<fill> */
+	if (gmt_get_modifier_n(GMT, arg, 'G', I->fill2, sizeof(I->fill2)) && I->fill2[0]) {	/* Found +G<fill> */
 		struct GMT_FILL fill;	/* Only used to make sure fill is given with correct syntax */
 		if (gmt_getfill (GMT, I->fill2, &fill)) n_errors++;
 	}
@@ -537,7 +537,7 @@ GMT_LOCAL unsigned int movie_get_item_two_pens (struct GMT_CTRL *GMT, struct MOV
 			case 'e': sprintf (I->pen, "%gp,red", 0.1 * MIN (rint (I->width * 0.25 * 72.0), 80)); break;	/* Give a variable pen thickness >= 8p in red */
 		}
 	}
-	if (gmt_get_modifier (arg, 'P', I->pen2) && I->pen2[0]) {	/* Found +P<pen> */
+	if (gmt_get_modifier_n(GMT, arg, 'P', I->pen2, sizeof(I->pen2)) && I->pen2[0]) {	/* Found +P<pen> */
 		if (gmt_getpen (GMT, I->pen2, &pen)) n_errors++;
 	}
 	if (I->pen2[0] == '-') {	/* Set pen for background (static) feature */
@@ -590,9 +590,9 @@ GMT_LOCAL unsigned int movie_parse_common_item_attributes (struct GMT_CTRL *GMT,
 	 *  3) the extra +a<labelinfo>+w<width> for progress bars
 	 */
 	if (gmt_validate_modifiers (GMT, arg, option, allowed_mods, GMT_MSG_ERROR)) n_errors++;
-	if (gmt_get_modifier (arg, 'c', string) && string[0])	/* Clearance for a text box */
+	if (gmt_get_modifier_n(GMT, arg, 'c', string, sizeof(string)) && string[0])	/* Clearance for a text box */
 		if (gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, I->clearance) < 0) n_errors++;
-	if (gmt_get_modifier (arg, 'f', string)) {	/* Gave a separate font for labeling */
+	if (gmt_get_modifier_n(GMT, arg, 'f', string, sizeof(string))) {	/* Gave a separate font for labeling */
 		if (!string[0]) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c: +f not given any font\n", option);
 			n_errors++;
@@ -600,12 +600,12 @@ GMT_LOCAL unsigned int movie_parse_common_item_attributes (struct GMT_CTRL *GMT,
 		else
 			n_errors += gmt_getfont (GMT, string, &(I->font));
 	}
-	if (gmt_get_modifier (arg, 'g', I->fill) && I->fill[0]) {	/* Primary fill color */
+	if (gmt_get_modifier_n(GMT, arg, 'g', I->fill, sizeof(I->fill)) && I->fill[0]) {	/* Primary fill color */
 		if (gmt_getfill (GMT, I->fill, &fill)) n_errors++;
 	}
-	if (gmt_get_modifier (arg, 'r', string))	/* Rounded text box */
+	if (gmt_get_modifier_n(GMT, arg, 'r', string, sizeof(string)))	/* Rounded text box */
 		I->box = 4;
-	if (gmt_get_modifier (arg, 'h', string)) {	/* Shaded text box fill color +h[<dx>/<dy>/][<shade>] */
+	if (gmt_get_modifier_n(GMT, arg, 'h', string, sizeof(string))) {	/* Shaded text box fill color +h[<dx>/<dy>/][<shade>] */
 		strcpy (I->sfill, "gray50");	/* Default shade color */
 		I->soff[GMT_X] = GMT->session.u2u[GMT_PT][GMT_INCH] * GMT_FRAME_CLEARANCE;	/* Default is 4p */
 		I->soff[GMT_Y] = -I->soff[GMT_X];	/* Set the shadow offsets [default is (4p, -4p)] */
@@ -631,7 +631,7 @@ GMT_LOCAL unsigned int movie_parse_common_item_attributes (struct GMT_CTRL *GMT,
 		}
 		if (gmt_getfill (GMT, I->sfill, &fill)) n_errors++;
 	}
-	if (gmt_get_modifier (arg, 'j', placement)) {	/* Placement on canvas for this item */
+	if (gmt_get_modifier_n(GMT, arg, 'j', placement, sizeof(placement))) {	/* Placement on canvas for this item */
 		if (I->kind == 'L')	/* Default label placement is top left of canvas */
 			gmt_just_validate (GMT, placement, "TL");
 		else if (strchr ("abc", I->kind))	/* Default circular progress indicator placement is top right of canvas */
@@ -640,12 +640,12 @@ GMT_LOCAL unsigned int movie_parse_common_item_attributes (struct GMT_CTRL *GMT,
 			gmt_just_validate (GMT, placement, "BC");
 		I->justify = gmt_just_decode (GMT, placement, PSL_NO_DEF);
 	}
-	if (gmt_get_modifier (arg, 'o', string))	/* Offset of refpoint */
+	if (gmt_get_modifier_n(GMT, arg, 'o', string, sizeof(string)))	/* Offset of refpoint */
 		if (gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, I->off) < 0) n_errors++;
-	if (gmt_get_modifier (arg, 'p', I->pen) && I->pen[0]) {	/* Primary pen */
+	if (gmt_get_modifier_n(GMT, arg, 'p', I->pen, sizeof(I->pen)) && I->pen[0]) {	/* Primary pen */
 		if (gmt_getpen (GMT, I->pen, &pen)) n_errors++;
 	}
-	if (gmt_get_modifier (arg, 't', I->format) && !I->format[0]) {
+	if (gmt_get_modifier_n(GMT, arg, 't', I->format, sizeof(I->format)) && !I->format[0]) {
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c: +t not given any format\n", option);
 		n_errors++;
 	}
@@ -673,7 +673,7 @@ GMT_LOCAL unsigned int movie_parse_common_item_attributes (struct GMT_CTRL *GMT,
 		}
 		I->kind = toupper ((int)I->kind);	/* Use upper case B-F to indicate that labeling is requested */
 		I->n_labels = (strchr ("EF", I->kind)) ? 2 : 1;
-		if (I->mode == MOVIE_LABEL_IS_ELAPSED && (gmt_get_modifier (arg, 's', string) || gmt_get_modifier (arg, 'z', string))) {
+		if (I->mode == MOVIE_LABEL_IS_ELAPSED && (gmt_get_modifier_n(GMT, arg, 's', string, sizeof(string)) || gmt_get_modifier_n(GMT, arg, 'z', string, sizeof(string)))) {
 			/* Changed from +z to +s but we do backwards compatibility here */
 			/* Gave frame time length-scale */
 			I->scale = atof (string);
@@ -737,7 +737,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 						GMT_Report (API, GMT_MSG_COMPAT, "Option -A[+l<loop>][+s<stride>] is deprecated - use -F instead\n");
 						Ctrl->F.active[MOVIE_GIF] = Ctrl->F.active[MOVIE_PNG] = Ctrl->animate = true;	/* Old -A implies -Fpng */
 						pos = 0;	/* Reset to start of new word */
-						while (gmt_getmodopt (GMT, 'A', c, "ls", &pos, p, &n_errors) && n_errors == 0) {
+						while (gmt_getmodopt_n(GMT, 'A', c, "ls", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 							switch (p[0]) {
 								case 'l':	/* Specify loops */
 									Ctrl->F.loop = true;
@@ -862,7 +862,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->E.active);
 				if ((c = gmt_first_modifier (GMT, opt->arg, "dfg"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'E', c, "dfg", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'E', c, "dfg", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'd':	/* Duration of entire title/fade sequence */
 								Ctrl->E.duration = movie_get_n_frames (GMT, &p[1], Ctrl->D.framerate, "4s");
@@ -899,7 +899,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 					do_view = false;
 					pos = 0;	/* Reset to start of new word */
 					o = NULL;
-					while (gmt_getmodopt (GMT, 'F', c, "liostv", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'F', c, "liostv", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'l':	/* Specify loops for GIF */
 								Ctrl->F.loop = true;
@@ -1019,7 +1019,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 				frames = 0;
 				if ((c = gmt_first_modifier (GMT, opt->arg, "fgp"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'K', c, "fgp", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'K', c, "fgp", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'f':	/* In/out fades */
 								k = (p[1] && strchr ("io", p[1])) ? 2 : 1;	/* Did we get a common fade or different for in/out? */
@@ -1073,7 +1073,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->M.active);
 				if ((c = gmt_first_modifier (GMT, opt->arg, "rv"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'M', c, "rv", &pos, p, &n_errors) && n_errors == 0) {	
+					while (gmt_getmodopt_n(GMT, 'M', c, "rv", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {	
 						switch (p[0]) {
 							case 'r':	/* Gave specific resolution for master frame */
 								Ctrl->M.dpu = atof (&p[2]);
@@ -1137,13 +1137,13 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 				I = &Ctrl->item[MOVIE_ITEM_IS_PROG_INDICATOR][T];	/* Shorthand for the current progress indicator item */
 				I->kind = (opt->arg[0] && strchr ("abcdef", opt->arg[0])) ? opt->arg[0] : 'a';	/* This is a progress indicator item [Default to a] */
 				n_errors += movie_parse_common_item_attributes (GMT, 'P', opt->arg, I);
-				if (gmt_get_modifier (opt->arg, 'G', I->fill2) && I->fill2[0]) {	/* Secondary fill */
+				if (gmt_get_modifier_n(GMT, opt->arg, 'G', I->fill2, sizeof(I->fill2)) && I->fill2[0]) {	/* Secondary fill */
 					if (gmt_getfill (GMT, I->fill2, &fill)) n_errors++;
 				}
-				if (gmt_get_modifier (opt->arg, 'P', I->pen2) && I->pen2[0]) {	/* Secondary pen */
+				if (gmt_get_modifier_n(GMT, opt->arg, 'P', I->pen2, sizeof(I->pen2)) && I->pen2[0]) {	/* Secondary pen */
 					if (gmt_getpen (GMT, I->pen2, &pen)) n_errors++;
 				}
-				if (gmt_get_modifier (opt->arg, 'w', string))	/* Progress indicator dimension (length or width) */
+				if (gmt_get_modifier_n(GMT, opt->arg, 'w', string, sizeof(string)))	/* Progress indicator dimension (length or width) */
 					I->width = gmt_M_to_inch (GMT, string);
 				switch (I->kind) {	/* Deal with any missing required attributes for each progress indicator type */
 					case 'b':	case 'B':	 n_errors += movie_get_item_two_pens (GMT, Ctrl, opt->arg, I); break;	/* Progress ring */
@@ -1189,7 +1189,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->T.active);
 				if ((c = gmt_first_modifier (GMT, opt->arg, "pswW"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'T', c, "pswW", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'T', c, "pswW", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'p':	/* Set a fixed precision in frame naming ###### */
 								Ctrl->T.precision = atoi (&p[1]);

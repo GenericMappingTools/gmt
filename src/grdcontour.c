@@ -287,7 +287,7 @@ GMT_LOCAL unsigned int grdcontour_parse_Z_opt (struct GMT_CTRL *GMT, char *txt, 
 	if (gmt_found_modifier (GMT, txt, "ops")) {
 		char p[GMT_LEN64] = {""};
 		unsigned int pos = 0;
-		while (gmt_getmodopt (GMT, 'Z', txt, "sop", &pos, p, &uerr) && uerr == 0) {
+		while (gmt_getmodopt_n(GMT, 'Z', txt, "sop", &pos, p, sizeof(p), &uerr) && uerr == 0) {
 			switch (p[0]) {
 				case 's':	Ctrl->Z.scale = atof (&p[1]);	break;
 				case 'o':	Ctrl->Z.offset = atof (&p[1]);	break;

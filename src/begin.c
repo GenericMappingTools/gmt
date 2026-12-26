@@ -96,7 +96,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMT_OPTION *options) {
 	if (opt == NULL) return GMT_NOERROR;	/* Done, still no formats found */
 	if (opt) {	/* Also gave replacement primary format(s) */
 		int k;
-		while (gmt_strtok (opt->arg, ",", &pos, p)) {	/* Check each format to make sure each is OK */
+		while (gmt_strtok_n(GMT, opt->arg, ",", &pos, p, sizeof(p))) {	/* Check each format to make sure each is OK */
 			if ((k = gmt_get_graphics_id (GMT, p)) == GMT_NOTSET) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Unrecognized graphics format %s\n", p);
 				n_errors++;

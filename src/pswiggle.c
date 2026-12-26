@@ -338,7 +338,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSWIGGLE_CTRL *Ctrl, struct GMT_O
 				j = 0;	neg = pos = false;
 				if ((c = strstr (opt->arg, "+n+p")) || (c = strstr (opt->arg, "+p+n")) || (c = strstr (opt->arg, "+n")) || (c = strstr (opt->arg, "+p"))) {	/* Gave +n and/or +p */
 					pp = 0;	txt_a[0] = 0;
-					while (gmt_getmodopt (GMT, 'G', c, "np", &pp, txt_a, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'G', c, "np", &pp, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 						switch (txt_a[0]) {
 							case 'n': neg = true;	break;	/* Negative fill */
 							case 'p': pos = true;	break;	/* Positive fill */

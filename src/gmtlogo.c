@@ -265,16 +265,16 @@ static int parse (struct GMT_CTRL *GMT, struct GMTLOGO_CTRL *Ctrl, struct GMT_OP
 					n_errors++;	/* Failed basic parsing */
 				else {	/* args are [+h<height>|w<width>][+j<justify>][+o<dx>[/<dy>]] */
 					if (gmt_validate_modifiers (GMT, Ctrl->D.refpoint->args, 'D', "hjow", GMT_MSG_ERROR)) n_errors++;
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'j', string))
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'j', string, sizeof(string)))
 						Ctrl->D.justify = gmt_just_decode (GMT, string, PSL_NO_DEF);
 					else	/* With -Dj or -DJ, set default to reference justify point, else BL */
 						Ctrl->D.justify = gmt_M_just_default (GMT, Ctrl->D.refpoint, PSL_BL);
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'o', string)) {
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'o', string, sizeof(string))) {
 						if ((n = gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, Ctrl->D.off)) < 0) n_errors++;
 					}
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'h', string))	/* Get logo height */
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'h', string, sizeof(string)))	/* Get logo height */
 						Ctrl->D.height = gmt_M_to_inch (GMT, string);
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'w', string))	/* Get logo width */
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'w', string, sizeof(string)))	/* Get logo width */
 						Ctrl->D.width = gmt_M_to_inch (GMT, string);
 				}
 				break;
@@ -307,7 +307,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTLOGO_CTRL *Ctrl, struct GMT_OP
 	if (!Ctrl->D.active) {	/* Default to -Dx0/0+w2i if no -D given */
 		if ((Ctrl->D.refpoint = gmt_get_refpoint (GMT, "x0/0+w2i", 'D')) == NULL)	/* Cannot happen but Coverity thinks so */
 			n_errors++;
-		else if (gmt_get_modifier (Ctrl->D.refpoint->args, 'w', string))	/* Get logo width */
+		else if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'w', string, sizeof(string)))	/* Get logo width */
 			Ctrl->D.width = gmt_M_to_inch (GMT, string);
 		Ctrl->D.active = true;
 	}

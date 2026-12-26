@@ -206,17 +206,17 @@ static int parse (struct GMT_CTRL *GMT, struct PSLEGEND_CTRL *Ctrl, struct GMT_O
 					}
 					/* Args are +w<width>[/<height>][+j<justify>][+l<spacing>][+o<dx>[/<dy>]] */
 					if (gmt_validate_modifiers (GMT, Ctrl->D.refpoint->args, 'D', "jlow", GMT_MSG_ERROR)) n_errors++;
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'j', string))
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'j', string, sizeof(string)))
 						Ctrl->D.justify = gmt_just_decode (GMT, string, PSL_NO_DEF);
 					else	/* With -Dj or -DJ, set default to reference justify point, else BL */
 						Ctrl->D.justify = gmt_M_just_default (GMT, Ctrl->D.refpoint, PSL_BL);
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'l', string)) {
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'l', string, sizeof(string))) {
 						Ctrl->D.spacing = atof (string);
 					}
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'o', string)) {
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'o', string, sizeof(string))) {
 						if ((n = gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, Ctrl->D.off)) < 0) n_errors++;
 					}
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'w', string)) {
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'w', string, sizeof(string))) {
 						if (gmt_rectangle_dimension (GMT, &Ctrl->D.R, 0.0, 0.0, string))
 							n_errors++;
 					}
@@ -922,11 +922,11 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							just = 't';
 							gave_label = true;
 							d_off = FONT_HEIGHT_LABEL * GMT->current.setting.font_label.size / PSL_POINTS_PER_INCH + fabs(GMT->current.setting.map_label_offset[GMT_Y]);
-							if ((txt_d[0] == 'f' || txt_d[0] == 'p') && gmt_get_modifier (txt_c, 'j', string))	/* Specified alternate justification old-style */
+							if ((txt_d[0] == 'f' || txt_d[0] == 'p') && gmt_get_modifier_n(GMT, txt_c, 'j', string, sizeof(string)))	/* Specified alternate justification old-style */
 								just = string[0];
-							else if (gmt_get_modifier (txt_c, 'a', string))	/* Specified alternate alignment */
+							else if (gmt_get_modifier_n(GMT, txt_c, 'a', string, sizeof(string)))	/* Specified alternate alignment */
 								just = string[0];
-							if (gmt_get_modifier (txt_c, 'u', string))	/* Specified alternate alignment */
+							if (gmt_get_modifier_n(GMT, txt_c, 'u', string, sizeof(string)))	/* Specified alternate alignment */
 								gave_label = false;	/* Not sure why I do this, will find out */
 							if (gave_label && (just == 't' || just == 'b')) height += d_off;
 							height += GMT->current.setting.map_scale_height + FONT_HEIGHT_PRIMARY * GMT->current.setting.font_annot[GMT_PRIMARY].size / PSL_POINTS_PER_INCH + GMT->current.setting.map_annot_offset[GMT_PRIMARY];
@@ -936,7 +936,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 
 						case 'N':	/* n_columns or column width record */
 							pos = n_columns = 0;
-							while ((gmt_strtok (&line[2], " \t", &pos, p))) {
+							while ((gmt_strtok_n(GMT, &line[2], " \t", &pos, p, sizeof(p)))) {
 								n_columns++;
 								if (n_columns == PSLEGEND_MAX_COLS) {
 									GMT_Report (API, GMT_MSG_ERROR, "Exceeding maximum columns (%d) in N operator\n", PSLEGEND_MAX_COLS);
@@ -1371,7 +1371,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							/* First free all previous entries in fill array */
 							for (col = 0; col < PSLEGEND_MAX_COLS; col++) gmt_M_str_free (fill[col]);
 							pos = n_col = 0;
-							while ((gmt_strtok (&line[2], " \t", &pos, p))) {
+							while ((gmt_strtok_n(GMT, &line[2], " \t", &pos, p, sizeof(p)))) {
 								if ((API->error = gmt_get_rgbtxt_from_z (GMT, P, p)) != 0) Return (GMT_RUNTIME_ERROR);	/* If given z=value then we look up colors */
 								if (strcmp (p, "-")) fill[n_col] = strdup (p);	/* A - means no fill but still takes up a column */
 								n_col++;
@@ -1645,11 +1645,11 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							gave_label = true;
 							row_height = GMT->current.setting.map_scale_height + FONT_HEIGHT_PRIMARY * GMT->current.setting.font_annot[GMT_PRIMARY].size / PSL_POINTS_PER_INCH + GMT->current.setting.map_annot_offset[GMT_PRIMARY];
 							d_off = FONT_HEIGHT_LABEL * GMT->current.setting.font_label.size / PSL_POINTS_PER_INCH + fabs(GMT->current.setting.map_label_offset[GMT_Y]);
-							if ((txt_d[0] == 'f' || txt_d[0] == 'p') && gmt_get_modifier (txt_c, 'j', string))	/* Specified alternate justification old-style */
+							if ((txt_d[0] == 'f' || txt_d[0] == 'p') && gmt_get_modifier_n(GMT, txt_c, 'j', string, sizeof(string)))	/* Specified alternate justification old-style */
 								just = string[0];
-							else if (gmt_get_modifier (txt_c, 'a', string))	/* Specified alternate alignment */
+							else if (gmt_get_modifier_n(GMT, txt_c, 'a', string, sizeof(string)))	/* Specified alternate alignment */
 								just = string[0];
-							if (gmt_get_modifier (txt_c, 'u', string))	/* Specified alternate alignment */
+							if (gmt_get_modifier_n(GMT, txt_c, 'u', string, sizeof(string)))	/* Specified alternate alignment */
 								gave_label = false;	/* Not sure why I do this, will find out */
 							h = row_height;
 							if (gave_label && (just == 't' || just == 'b')) h += d_off;
@@ -1687,7 +1687,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 						case 'N':	/* n_columns record: N ncolumns OR rw1 rw2 ... rwn (for relative widths) */
 							n_col = n_columns;	/* Previous setting */
 							pos = n_columns = 0;
-							while ((gmt_strtok (&line[2], " \t", &pos, p))) {
+							while ((gmt_strtok_n(GMT, &line[2], " \t", &pos, p, sizeof(p)))) {
 								col_width[n_columns++] = atof (p);
 								if (n_columns == PSLEGEND_MAX_COLS) {
 									GMT_Report (API, GMT_MSG_ERROR, "Exceeding maximum columns (%d) in N operator\n", PSLEGEND_MAX_COLS);

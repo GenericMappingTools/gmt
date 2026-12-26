@@ -132,7 +132,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDGDAL_CTRL *Ctrl, struct GMT_OP
 			case 'A':	/* GDAL prog name */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->A.active);
 				Ctrl->A.prog_name = opt->arg;
-				if (gmt_get_modifier (opt->arg, 'm', txt_a)) {
+				if (gmt_get_modifier_n(GMT, opt->arg, 'm', txt_a, sizeof(txt_a))) {
 					if (strcmp(txt_a, "hillshade") && strcmp(txt_a, "color-relief") && strcmp(txt_a, "slope") &&
 					    strcmp(txt_a, "TRI") && strcmp(txt_a, "TPI") && strcmp(txt_a, "roughness")) {
 						GMT_Report (API, GMT_MSG_ERROR, "-A option. \"%s\" is not a valid method\n", txt_a);
@@ -141,7 +141,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDGDAL_CTRL *Ctrl, struct GMT_OP
 					}
 					Ctrl->A.dem_method = strdup(txt_a);
 				}
-				if (gmt_get_modifier (opt->arg, 'c', txt_b))
+				if (gmt_get_modifier_n(GMT, opt->arg, 'c', txt_b, sizeof(txt_b)))
 					Ctrl->A.dem_cpt = strdup(txt_b);
 				if ((p = strchr (Ctrl->A.prog_name, '+')) != NULL)
 					p[0] = '\0';			/* Strip the modifiers part */

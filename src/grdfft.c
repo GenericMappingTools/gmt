@@ -500,7 +500,7 @@ GMT_LOCAL bool grdfft_parse_f_string (struct GMT_CTRL *GMT, struct F_INFO *f_inf
 	fourvals[0] = fourvals[1] = fourvals[2] = fourvals[3] = GMT_NOTSET;
 
 	n_tokens = pos = 0;
-	while ((gmt_strtok (&line[i], "/", &pos, p))) {
+	while ((gmt_strtok_n(GMT, &line[i], "/", &pos, p, sizeof(p)))) {
 		if (n_tokens > 3) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Too many slashes in -F.\n");
 			return (true);
@@ -737,7 +737,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFFT_CTRL *Ctrl, struct F_INFO 
 				}
 				if ((c = gmt_first_modifier (GMT, opt->arg, "wn"))) {	/* Process new modifiers [+w[k]][+n] */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'E', c, "wn", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'E', c, "wn", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'w': Ctrl->E.give_wavelength = true; if (p[1] == 'k') Ctrl->E.km = true; break;
 							case 'n': Ctrl->E.normalize = true; break;

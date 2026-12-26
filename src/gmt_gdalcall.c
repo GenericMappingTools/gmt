@@ -140,7 +140,7 @@ GMT_LOCAL char ** breakMe(struct GMT_CTRL *GMT, char *in) {
 		else if (quoted && txt_in[k] == '\t') txt_in[k] = GMT_ASCII_GS;
 		else if (quoted && txt_in[k] == ' ')  txt_in[k] = GMT_ASCII_US;
 	}
-	while ((gmt_strtok (txt_in, " ", &pos, p))) {	/* Break up string into separate words, and strip off double quotes */
+	while ((gmt_strtok_n(GMT, txt_in, " ", &pos, p, sizeof(p)))) {	/* Break up string into separate words, and strip off double quotes */
 		int i, o;
 		for (k = 0; p[k]; k++) {
 			if (p[k] == GMT_ASCII_GS)

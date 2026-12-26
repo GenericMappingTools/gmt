@@ -388,7 +388,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSEVENTS_CTRL *Ctrl, struct GMT_O
 				if ((c = gmt_first_modifier (GMT, &opt->arg[k], PSEVENTS_MODS)) == NULL)	/* Just sticking to the event range */
 					goto maybe_set_two;
 				pos = 0;	txt_a[0] = 0;
-				while (gmt_getmodopt (GMT, 'E', c, PSEVENTS_MODS, &pos, txt_a, &n_errors) && n_errors == 0) {
+				while (gmt_getmodopt_n(GMT, 'E', c, PSEVENTS_MODS, &pos, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 					switch (txt_a[0]) {
 						case 'd':	/* Decay duration and optional ramp directive */
 							Ctrl->E.ramp[PSEVENTS_DECAY] = psevents_parse_ramp_type (GMT, txt_a, &start);
@@ -442,20 +442,20 @@ maybe_set_two:
 					struct GMT_FILL fill;	/* Only used to make sure any fill is given with correct syntax */
 					struct GMT_PEN pen;	/* Only used to make sure any pen is given with correct syntax */
 					char string[GMT_LEN128] = {""};
-					if (gmt_get_modifier (opt->arg, 'c', string) && string[0])	/* Clearance around text in textbox */
+					if (gmt_get_modifier_n(GMT, opt->arg, 'c', string, sizeof(string)) && string[0])	/* Clearance around text in textbox */
 						strncpy (Ctrl->H.clearance, string, GMT_LEN64);
-					if (gmt_get_modifier (opt->arg, 'g', Ctrl->H.fill) && Ctrl->H.fill[0]) {	/* Textbox fill color */
+					if (gmt_get_modifier_n(GMT, opt->arg, 'g', Ctrl->H.fill, sizeof(Ctrl->H.fill)) && Ctrl->H.fill[0]) {	/* Textbox fill color */
 						if (gmt_getfill (GMT, Ctrl->H.fill, &fill)) n_errors++;
 						Ctrl->H.boxfill = true;
 					}
-					if (gmt_get_modifier (opt->arg, 'p', string)) {	/* Textbox outline pen */
+					if (gmt_get_modifier_n(GMT, opt->arg, 'p', string, sizeof(string))) {	/* Textbox outline pen */
 						if (string[0]) strcpy (Ctrl->H.pen, string);	/* Gave specific pen */
 						if (gmt_getpen (GMT, Ctrl->H.pen, &pen)) n_errors++;
 						Ctrl->H.boxoutline = true;
 					}
-					if (gmt_get_modifier (opt->arg, 'r', string))	/* Rounded text box */
+					if (gmt_get_modifier_n(GMT, opt->arg, 'r', string, sizeof(string)))	/* Rounded text box */
 						Ctrl->H.box = 1;
-					if (gmt_get_modifier (opt->arg, 's', string)) {	/* Shaded text box fill color */
+					if (gmt_get_modifier_n(GMT, opt->arg, 's', string, sizeof(string))) {	/* Shaded text box fill color */
 						Ctrl->H.boxshade = true;
 						strcpy (Ctrl->H.sfill, "gray50");	/* Default shade color */
 						Ctrl->H.soff[GMT_X] = GMT->session.u2u[GMT_PT][GMT_INCH] * GMT_FRAME_CLEARANCE;	/* Default is 4p */
