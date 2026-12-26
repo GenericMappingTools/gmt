@@ -976,7 +976,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSPATIAL_CTRL *Ctrl, struct GMT
 				break;
 			case 'L':	/* Remove tile lines */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->L.active);
-				n = sscanf (opt->arg, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+				n = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 				if (n >= 1) Ctrl->L.s_cutoff = atof (txt_a);
 				if (n >= 2) Ctrl->L.path_noise = atof (txt_b);
 				if (n == 3) Ctrl->L.box_offset = atof (txt_c);
@@ -1054,7 +1054,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSPATIAL_CTRL *Ctrl, struct GMT
 					switch (p[0]) {
 						case 'c':	/* Set limits on output segments based on lengths or area */
 							Ctrl->Q.area = true;
-							n = sscanf (&p[1], "%[^/]/%s", txt_a, txt_b);
+							n = gmt_sscanf_n(&p[1], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 							Ctrl->Q.limit[0] = atof (txt_a);
 							if (n == 1)	/* Just got the minimum cutoff */
 								Ctrl->Q.limit[1] = DBL_MAX;
@@ -1994,7 +1994,7 @@ EXTERN_MSC int GMT_gmtspatial (void *V_API, int mode, void *args) {
 		int64_t kk;
 		unsigned int *count = NULL, nmode;
 		int ID = -1;
-		char seg_label[GMT_LEN64] = {""}, record[GMT_BUFSIZ] = {""}, *used = NULL;
+		char seg_label[GMT_BUFSIZ] = {""}, record[GMT_BUFSIZ] = {""}, *used = NULL;
 		double *out = NULL;
 		struct GMT_DATASET *C = NULL;
 		struct GMT_DATATABLE *T = NULL;

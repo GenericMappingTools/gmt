@@ -238,7 +238,7 @@ static int parse (struct GMTAPI_CTRL *API, struct FZBLENDER_CTRL *Ctrl, struct G
 				break;
 			case 'Q':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->Q.active);
-				j = sscanf (opt->arg, "%[^/]/%s", ta, tb); 
+				j = gmt_sscanf_n(opt->arg, "%[^/]/%s", ta, sizeof(ta), tb, sizeof(tb)); 
 				Ctrl->Q.min = atof (ta); 
 				Ctrl->Q.max = atof (tb); 
 				break;
@@ -269,7 +269,7 @@ static int parse (struct GMTAPI_CTRL *API, struct FZBLENDER_CTRL *Ctrl, struct G
 				break;
 			case 'Z':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->Z.active);
-				sscanf (opt->arg, "%[^/]/%[^/]/%[^/]/%s", ta, tb, tc, td); 
+				gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%[^/]/%s", ta, sizeof(ta), tb, sizeof(tb), tc, sizeof(tc), td, sizeof(td)); 
 				Ctrl->Z.amp_cut = atof (ta); 
 				Ctrl->Z.var_cut = atof (tb); 
 				Ctrl->Z.f_cut   = atof (tc); 

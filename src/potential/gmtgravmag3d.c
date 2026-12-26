@@ -1218,25 +1218,25 @@ GMT_LOCAL int read_stl(struct GMT_CTRL *GMT, struct GMTGRAVMAG3D_CTRL *Ctrl) {
 	Ctrl->raw_mesh = gmt_M_memory (GMT, NULL, n_alloc, struct GMTGRAVMAG3D_RAW);
 
 	while (fgets (line, GMT_LEN256, fp)) {
-		sscanf (line, "%s", text);
+		gmt_sscanf_n(line, "%s", text, sizeof(text));
 		if (strcmp (text, "outer") == 0) {
 			if (fgets (line, GMT_LEN256, fp) == NULL) /* get first vertex */
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "ERROR reading outer first vertex of \n", Ctrl->T.stl_file);
-			if (sscanf (line, "%s %lg %lg %lg", ver_txt, &in[0], &in[1], &in[2]) !=4)
+			if (gmt_sscanf_n(line, "%s %lg %lg %lg", ver_txt, sizeof(ver_txt), &in[0], &in[1], &in[2]) !=4)
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "ERROR deciphering triangle %d of %s\n", ndata_s+1, Ctrl->T.stl_file);
 			Ctrl->raw_mesh[ndata_s].t1[0] = in[0];
 			Ctrl->raw_mesh[ndata_s].t1[1] = -in[1];
 			Ctrl->raw_mesh[ndata_s].t1[2] = in[2] * Ctrl->D.dir;
 			if (fgets (line, GMT_LEN256, fp) == NULL) /* get second vertex */
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "ERROR reading outer second vertex of \n", Ctrl->T.stl_file);
-			if (sscanf (line, "%s %lg %lg %lg", ver_txt, &in[0], &in[1], &in[2]) !=4)
+			if (gmt_sscanf_n(line, "%s %lg %lg %lg", ver_txt, sizeof(ver_txt), &in[0], &in[1], &in[2]) !=4)
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "ERROR deciphering triangle %d of %s\n", ndata_s+1, Ctrl->T.stl_file);
 			Ctrl->raw_mesh[ndata_s].t2[0] = in[0];
 			Ctrl->raw_mesh[ndata_s].t2[1] = -in[1];
 			Ctrl->raw_mesh[ndata_s].t2[2] = in[2] * Ctrl->D.dir;
 			if (fgets (line, GMT_LEN256, fp) == NULL) /* get third vertex */
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "ERROR reading outer third vertex of \n", Ctrl->T.stl_file);
-			if (sscanf (line, "%s %lg %lg %lg", ver_txt, &in[0], &in[1], &in[2]) !=4)
+			if (gmt_sscanf_n(line, "%s %lg %lg %lg", ver_txt, sizeof(ver_txt), &in[0], &in[1], &in[2]) !=4)
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "ERROR deciphering triangle %d of %s\n", ndata_s+1, Ctrl->T.stl_file);
 			Ctrl->raw_mesh[ndata_s].t3[0] = in[0];
 			Ctrl->raw_mesh[ndata_s].t3[1] = -in[1];

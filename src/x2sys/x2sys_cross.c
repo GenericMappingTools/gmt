@@ -521,7 +521,7 @@ EXTERN_MSC int GMT_x2sys_cross (void *V_API, int mode, void *args) {
 			if (line[0] == '#' || line[0] == '\n') continue;	/* Skip comments and blanks */
 			gmt_chop (line);	/* Get rid of CR, LF stuff */
 
-			if (sscanf (line, "%s %s", name1, name2) != 2) {
+			if (gmt_sscanf_n(line, "%s %s", name1, sizeof(name1), name2, sizeof(name2)) != 2) {
 				GMT_Report (API, GMT_MSG_ERROR, "Unable to decode combinations file for pair %" PRIu64 "!\n", n_pairs);
 				fclose (fp);
 				Crashout (GMT_RUNTIME_ERROR);

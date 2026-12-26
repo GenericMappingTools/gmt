@@ -426,7 +426,7 @@ static int parse (struct GMT_CTRL *GMT, struct SUBPLOT_CTRL *Ctrl, struct GMT_OP
 							Ctrl->A.roman = GMT_IS_ROMAN_UCASE;
 						if (gmt_get_modifier (opt->arg, 's', string)) {	/* Want shading behind tag rectangle */
 							char txt_a[GMT_LEN64] = {""}, txt_b[GMT_LEN64] = {""}, txt_c[GMT_LEN64] = {""};
-							int ns = sscanf (string, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+							int ns = gmt_sscanf_n(string, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 							Ctrl->A.soff[GMT_X] = GMT->session.u2u[GMT_PT][GMT_INCH] * GMT_TAG_CLEARANCE;	/* Default is (2p,-2p) */
 							Ctrl->A.soff[GMT_Y] = -Ctrl->A.soff[GMT_X];
 							strcpy (Ctrl->A.shade, "gray50");	/* Default gray shade */

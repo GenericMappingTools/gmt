@@ -242,7 +242,7 @@ static int parse (struct GMT_CTRL *GMT, struct BACKTRACKER_CTRL *Ctrl, struct GM
 			case 'A':	/* Output only an age-limited segment of the track */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->A.active);
 				if (opt->arg[0]) {	/* Gave specific limits for all input points */
-					k = sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b);
+					k = gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 					if (k == 2) {
 						Ctrl->A.t_low = atof (txt_a);
 						Ctrl->A.t_high= atof (txt_b);

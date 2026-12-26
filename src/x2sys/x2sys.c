@@ -384,7 +384,8 @@ int x2sys_initialize (struct GMT_CTRL *GMT, char *TAG, char *fname, struct GMT_I
 		}
 		gmt_chop (line);	/* Remove trailing CR or LF */
 
-		is = sscanf (line, "%s %c %c %lf %lf %lf %s %s", X->info[i].name, &X->info[i].intype, &yes_no, &X->info[i].nan_proxy, &X->info[i].scale, &X->info[i].offset, X->info[i].format, cardcol);
+		is = gmt_sscanf_n(line, "%s %c %c %lf %lf %lf %s %s", X->info[i].name, sizeof(X->info[i].name),
+			&X->info[i].intype, &yes_no, &X->info[i].nan_proxy, &X->info[i].scale, &X->info[i].offset, X->info[i].format, sizeof(X->info[i].format), cardcol, sizeof(cardcol));
 		if (X->info[i].intype == 'A') {	/* ASCII Card format */
 			sscanf (cardcol, "%d-%d", &X->info[i].start_col, &X->info[i].stop_col);
 			X->info[i].n_cols = X->info[i].stop_col - X->info[i].start_col + 1;
@@ -1028,7 +1029,7 @@ int x2sys_read_list (struct GMT_CTRL *GMT, char *file, char ***list, unsigned in
 
 	while (fgets (line, GMT_BUFSIZ, fp)) {
 		gmt_chop (line);	/* Remove trailing CR or LF */
-		sscanf (line, "%s", name);
+		gmt_sscanf_n(line, "%s", name, sizeof(name));
 		first = (strncmp (name, "./", 2U)) ? 0 : 2;	/* Skip leading ./ for local directory */
 		p[n] = strdup (&name[first]);
 		n++;
@@ -1062,7 +1063,7 @@ int x2sys_read_weights (struct GMT_CTRL *GMT, char *file, char ***list, double *
 
 	while (fgets (line, GMT_BUFSIZ, fp)) {
 		gmt_chop (line);	/* Remove trailing CR or LF */
-		if (sscanf (line, "%s %lg", name, &this_w) != 2) {
+		if (gmt_sscanf_n(line, "%s %lg", name, sizeof(name), &this_w) != 2) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "x2sys_read_weights : Failure while parsing file %s near line %d\n", file, n);
 			fclose (fp);
 			for (k = 0; k < n; k++) free (p[k]);
@@ -1379,7 +1380,7 @@ int x2sys_bix_read_tracks (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, struct X2
 	}
 	while (fgets (line, GMT_BUFSIZ, ftrack)) {
 		gmt_chop (line);	/* Remove trailing CR or LF */
-		if (sscanf (line, "%s %d %d", name, &id, &flag) != 3) {
+		if (gmt_sscanf_n(line, "%s %d %d", name, sizeof(name), &id, &flag) != 3) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Failed to read name id flag from track data file\n");
 			fclose (ftrack);
 			return GMT_RUNTIME_ERROR;
@@ -1721,7 +1722,7 @@ int64_t x2sys_read_coe_dbase (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, char *
 			continue;	/* Goto next record */
 		}
 		if (!strncmp (line, "# ", 2)) {	/* Found the possible # lon lat ... record */
-			sscanf (&line[2], "%*s %*s %s %*s %*s %*s %*s %*s %*s %*s %s", kind, txt);	/* Get first column name after lon/x etc */
+			gmt_sscanf_n(&line[2], "%*s %*s %s %*s %*s %*s %*s %*s %*s %*s %s", kind, sizeof(kind), txt, sizeof(txt));	/* Get first column name after lon/x etc */
 			if (strchr (txt, '_')) {	/* A column name with underscore; we thus assume this is the correct record */
 				char ptr[GMT_BUFSIZ] = {""};
 				unsigned int pos = 0, item = 0;
@@ -1777,7 +1778,8 @@ int64_t x2sys_read_coe_dbase (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, char *
 			x2sys_free_list (GMT, ignore, n_ignore);
 			return (-GMT_RUNTIME_ERROR);
 		}
-		n_items = sscanf (&line[2], "%s %d %s %d %s %s", trk[0], &year[0], trk[1], &year[1], info[0], info[1]);
+		n_items = gmt_sscanf_n(&line[2], "%s %d %s %d %s %s", trk[0], sizeof(trk[0]), &year[0], trk[1], sizeof(trk[1]),
+			&year[1], info[0], sizeof(info[0]), info[1], sizeof(info[1]));
 		for (k = 0; k < strlen (trk[0]); k++) if (trk[0][k] == '.') trk[0][k] = '\0';
 		for (k = 0; k < strlen (trk[1]); k++) if (trk[1][k] == '.') trk[1][k] = '\0';
 		skip = false;
@@ -1825,7 +1827,7 @@ int64_t x2sys_read_coe_dbase (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, char *
 
 		p = n_pairs;
 		for (k = 0; k < 2; k++) {	/* Copy the values we found */
-			sscanf (info[k], "%[^/]/%[^/]/%lg", start[k], stop[k], &dist[k]);
+			gmt_sscanf_n(info[k], "%[^/]/%[^/]/%lg", start[k], sizeof(start[k]), stop[k], sizeof(stop[k]), &dist[k]);
 			strcpy (P[p].trk[k], trk[k]);
 			P[p].id[k] = id[k];
 			P[p].year[k] = year[k];
@@ -1858,7 +1860,9 @@ int64_t x2sys_read_coe_dbase (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, char *
 		while ((t = fgets (line, GMT_BUFSIZ, fp)) != NULL && !(line[0] == '>' || line[0] == '#')) {	/* As long as we are reading data records */
 			rec_no++;
 			gmt_chop (line);	/* Get rid of [CR]LF */
-			sscanf (line, fmt, x_txt, y_txt, t_txt[0], t_txt[1], d_txt[0], d_txt[1], h_txt[0], h_txt[1], v_txt[0], v_txt[1], z_txt[0], z_txt[1]);
+			gmt_sscanf_n(line, fmt, x_txt, sizeof(x_txt), y_txt, sizeof(y_txt), t_txt[0], sizeof(t_txt[0]), t_txt[1], sizeof(t_txt[1]),
+				d_txt[0], sizeof(d_txt[0]), d_txt[1], sizeof(d_txt[1]), h_txt[0], sizeof(h_txt[0]), h_txt[1], sizeof(h_txt[1]),
+				v_txt[0], sizeof(v_txt[0]), v_txt[1], sizeof(v_txt[1]), z_txt[0], sizeof(z_txt[0]), z_txt[1], sizeof(z_txt[1]));
 			if (gmt_scanf (GMT, x_txt, GMT_IS_FLOAT, &d_val) == GMT_IS_NAN) d_val = GMT->session.d_NaN;
 			P[p].COE[k].data[0][COE_X] = d_val;
 			if (gmt_scanf (GMT, y_txt, GMT_IS_FLOAT, &d_val) == GMT_IS_NAN) d_val = GMT->session.d_NaN;

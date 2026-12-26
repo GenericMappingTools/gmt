@@ -45,7 +45,7 @@ int read_mags(FILE *fp, char *line, char *magtype, char* magind, float* mag, flo
 
 	while (!done && (fgets (line, ISF_LINE_LEN, fp) != NULL)) {
 		if(!read_netmag(line,magtype,magind,mag,magerr,nsta,author,origid)) {
-			sscanf (magtype, "%s",mag_t[mag_c]);
+			gmt_sscanf_n(magtype, "%s",mag_t[mag_c], (size_t)GMT_LEN16);
 			mags[mag_c] = *mag;
 			mag_c++;
 		}

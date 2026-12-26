@@ -245,7 +245,7 @@ GMT_LOCAL unsigned int pspolar_old_Q_parser (struct GMT_CTRL *GMT, char *arg, st
 		else {
 			char txt_a[GMT_LEN64] = {""}, txt_b[GMT_LEN64] = {""};
 			char txt_c[GMT_LEN64] = {""}, txt_d[GMT_LEN64] = {""};
-			sscanf (&c[1], "%[^/]/%[^/]/%[^/]/%s", txt_a, txt_b, txt_c, txt_d);
+			gmt_sscanf_n(&c[1], "%[^/]/%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c), txt_d, sizeof(txt_d));
 			Ctrl->S2.width  = gmt_M_to_inch (GMT, txt_a);
 			Ctrl->S2.length = gmt_M_to_inch (GMT, txt_b);
 			Ctrl->S2.head   = gmt_M_to_inch (GMT, txt_c);
@@ -332,7 +332,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSPOLAR_CTRL *Ctrl, struct GMT_OP
 			case 'D':	/* Location for focal sphere placement, with optional alternate location */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->D.active);
 				/* Now get map location to place the focal sphere plot */
-				if (sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b) != 2) {
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) != 2) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -D: Could not extract lon/lat coordinates from location %s\n", opt->arg);
 					n_errors++;
 				}
@@ -407,7 +407,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSPOLAR_CTRL *Ctrl, struct GMT_OP
 									n_errors += gmt_parse_vector (GMT, symbol, &p[2], &Ctrl->S2.S);
 								}
 								else {	/* Size, plus possible attributes */
-									n = sscanf (&p[2], "%[^+]%s", txt_a, txt_b);	/* txt_a should be symbols size with any +<modifiers> in txt_b */
+									n = gmt_sscanf_n(&p[2], "%[^+]%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));	/* txt_a should be symbols size with any +<modifiers> in txt_b */
 									if (n == 1) txt_b[0] = '\0';	/* No modifiers were present, set txt_b to empty */
 									Ctrl->S2.S.size_x = gmt_M_to_inch (GMT, txt_a);	/* Length of vector */
 									n_errors += gmt_parse_vector (GMT, symbol, txt_b, &Ctrl->S2.S);
@@ -425,7 +425,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSPOLAR_CTRL *Ctrl, struct GMT_OP
 				break;
 			case 'M':	/* Focal sphere size -M<scale>+m<magnitude>*/
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->M.active);
-				sscanf(opt->arg, "%[^+]%s", txt_a, txt_b);
+				gmt_sscanf_n(opt->arg, "%[^+]%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 				Ctrl->M.ech = gmt_M_to_inch (GMT, txt_a);
 				if ((p = strstr (txt_b, "+m")) != NULL && p[2]) {
 					/* if +m<mag> is used, the focal sphere size is <mag>/5.0 * <size> */
@@ -607,24 +607,26 @@ EXTERN_MSC int GMT_pspolar (void *V_API, int mode, void *args) {
 
 		if (Ctrl->H2.active) {
 			if (Ctrl->S2.active) {
-				n = sscanf (In->text, "%s %s %s %s %lf %lf %c %lf", col[0], col[1], col[2], stacode, &azimut, &ih, col[3], &azS);
+				n = gmt_sscanf_n(In->text, "%s %s %s %s %lf %lf %c %lf", col[0], sizeof(col[0]), col[1], sizeof(col[1]),
+					col[2], sizeof(col[2]), stacode, sizeof(stacode), &azimut, &ih, col[3], &azS);
 				pol = col[3][2];
 				if (n == 7)
 					azS = -1.0;
 			}
 			else { /* !Ctrl->S2.active */
-				sscanf (In->text, "%s %s %s %s %lf %lf %s", col[0], col[1], col[2], stacode, &azimut, &ih, col[3]);
+				gmt_sscanf_n(In->text, "%s %s %s %s %lf %lf %s", col[0], sizeof(col[0]), col[1], sizeof(col[1]), col[2], sizeof(col[2]),
+					stacode, sizeof(stacode), &azimut, &ih, col[3], sizeof(col[3]));
 				pol = col[3][2];
 			}
 		}
 		else { /* !Ctrl->H2.active */
 			if (Ctrl->S2.active) {
-				n = sscanf (In->text, "%s %lf %lf %c %lf", stacode, &azimut, &ih, &pol, &azS);
+				n = gmt_sscanf_n(In->text, "%s %lf %lf %c %lf", stacode, sizeof(stacode), &azimut, &ih, &pol, &azS);
 				if (n == 4)
 					azS = -1.0;
 			}
 			else /* !Ctrl->S2.active */
-				sscanf (In->text, "%s %lf %lf %c", stacode, &azimut, &ih, &pol);
+				gmt_sscanf_n(In->text, "%s %lf %lf %c", stacode, sizeof(stacode), &azimut, &ih, &pol);
 		}
 
 		if (strcmp (col[0], "000000")) {

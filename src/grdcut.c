@@ -259,7 +259,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCUT_CTRL *Ctrl, struct GMT_OPT
 					Ctrl->S.set_nan = true;
 					k = 1;
 				}
-				if (sscanf (&opt->arg[k], "%[^/]/%[^/]/%s", za, zb, zc) == 3) {
+				if (gmt_sscanf_n(&opt->arg[k], "%[^/]/%[^/]/%s", za, sizeof(za), zb, sizeof(zb), zc, sizeof(zc)) == 3) {
 					n_errors += gmt_verify_expectations (GMT, GMT_IS_LON, gmt_scanf_arg (GMT, za, GMT_IS_LON, false, &Ctrl->S.lon), za);
 					n_errors += gmt_verify_expectations (GMT, GMT_IS_LAT, gmt_scanf_arg (GMT, zb, GMT_IS_LAT, false, &Ctrl->S.lat), zb);
 					Ctrl->S.mode = gmt_get_distance (GMT, zc, &(Ctrl->S.radius), &(Ctrl->S.unit));
@@ -290,7 +290,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCUT_CTRL *Ctrl, struct GMT_OPT
 						k = 1;
 					}
 				}
-				if (sscanf (&opt->arg[k], "%[^/]/%s", za, zb) == 2) {
+				if (gmt_sscanf_n(&opt->arg[k], "%[^/]/%s", za, sizeof(za), zb, sizeof(zb)) == 2) {
 					if (!(za[0] == '-' && za[1] == '\0'))
 						n_errors += gmt_verify_expectations (GMT, gmt_M_type (GMT, GMT_IN, GMT_Z), gmt_scanf_arg (GMT, za, gmt_M_type (GMT, GMT_IN, GMT_Z), false, &Ctrl->Z.min), za);
 					if (!(zb[0] == '-' && zb[1] == '\0'))

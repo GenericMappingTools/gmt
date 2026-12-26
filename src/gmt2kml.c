@@ -534,21 +534,21 @@ static int parse (struct GMT_CTRL *GMT, struct GMT2KML_CTRL *Ctrl, struct GMT_OP
 				while ((gmt_strtok (&opt->arg[1], "+", &pos, p))) {
 					switch (p[0]) {
 						case 'a':	/* Altitude range */
-							if (sscanf (&p[1], "%[^/]/%s", T[0], T[1]) != 2) {
+							if (gmt_sscanf_n(&p[1], "%[^/]/%s", T[0], sizeof(T[0]), T[1], sizeof(T[1])) != 2) {
 								GMT_Report (API, GMT_MSG_ERROR, "-Z+a requires 2 arguments\n");
 								n_errors++;
 							}
 							Ctrl->Z.min[ALT] = atof (T[0]);	Ctrl->Z.max[ALT] = atof (T[1]);
 							break;
 						case 'l':	/* LOD */
-							if (sscanf (&p[1], "%[^/]/%s", T[0], T[1]) != 2) {
+							if (gmt_sscanf_n(&p[1], "%[^/]/%s", T[0], sizeof(T[0]), T[1], sizeof(T[1])) != 2) {
 								GMT_Report (API, GMT_MSG_ERROR, "-Z+l requires 2 arguments\n");
 								n_errors++;
 							}
 							Ctrl->Z.min[LOD] = atof (T[0]);	Ctrl->Z.max[LOD] = atof (T[1]);
 							break;
 						case 'f':	/* Fading */
-							if (sscanf (&p[1], "%[^/]/%s", T[0], T[1]) != 2) {
+							if (gmt_sscanf_n(&p[1], "%[^/]/%s", T[0], sizeof(T[0]), T[1], sizeof(T[1])) != 2) {
 								GMT_Report (API, GMT_MSG_ERROR, "-Z+f requires 2 arguments\n");
 								n_errors++;
 							}

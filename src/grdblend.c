@@ -259,7 +259,7 @@ GMT_LOCAL int grdblend_init_blend_job(struct GMT_CTRL *GMT, char **files, unsign
 			 * i.e., file is required but region [grid extent] and/or weight [1] are optional
 			 */
 
-			n_scanned = sscanf (In->text, "%s %s %lf", file, r_in, &weight);
+			n_scanned = gmt_sscanf_n(In->text, "%s %s %lf", file, sizeof(file), r_in, sizeof(r_in), &weight);
 			if (n_scanned < 1) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Read error for blending parameters near row %d\n", n);
 				gmt_M_free (GMT, L);

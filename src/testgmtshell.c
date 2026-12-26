@@ -48,7 +48,7 @@ int main (int argc, char *argv[]) {
 	if (fp == NULL) fp = stdin;
 	while (fgets (line, BUFSIZ, fp)) {
 		if (line[0] == '#' || line[0] == '\n') continue;	/* Skip comments and blank lines */
-		k = sscanf (line, "%s %s %[^\n]", first, module, args);
+		k = sscanf(line, "%127s %31s %1023[^\n]", first, module, args);
 		if (debug) {	/* Echo back the command in brackets */
 			line[strlen(line)-1] = '\0';	/* Chop off newline */
 			fprintf (stderr, "cmd = [%s]\n", line);

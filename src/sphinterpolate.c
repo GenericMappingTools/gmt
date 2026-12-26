@@ -87,7 +87,7 @@ static void Free_Ctrl (struct GMT_CTRL *GMT, struct SPHINTERPOLATE_CTRL *C) {	/*
 GMT_LOCAL int sphinterpolate_get_args (struct GMT_CTRL *GMT, char *arg, double par[], char *msg) {
 	int m;
 	char txt_a[32], txt_b[32], txt_c[32];
-	m = sscanf (arg, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+	m = gmt_sscanf_n(arg, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 	if (m < 1) {
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "%s\n", msg);
 		m = GMT_NOTSET;

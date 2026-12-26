@@ -2428,16 +2428,16 @@ GMT_LOCAL int gmtio_scanf_g_calendar (struct GMT_CTRL *GMT, char *s, int64_t *rd
 	if (GMT->current.io.date_input.mw_text) {	/* Have month name abbreviation in data format */
 		switch (GMT->current.io.date_input.item_pos[1]) {	/* Order of month in data string */
 			case 0:	/* e.g., JAN-24-1987 or JAN-1987-24 */
-				k = sscanf (s, GMT->current.io.date_input.format, month, &ival[GMT->current.io.date_input.item_order[1]],
+				k = gmt_sscanf_n(s, GMT->current.io.date_input.format, month, sizeof(month), &ival[GMT->current.io.date_input.item_order[1]],
 							&ival[GMT->current.io.date_input.item_order[2]]);
 				break;
 			case 1:	/* e.g., 24-JAN-1987 or 1987-JAN-24 */
-				k = sscanf (s, GMT->current.io.date_input.format, &ival[GMT->current.io.date_input.item_order[0]], month,
+				k = gmt_sscanf_n(s, GMT->current.io.date_input.format, &ival[GMT->current.io.date_input.item_order[0]], month, sizeof(month),
 							&ival[GMT->current.io.date_input.item_order[2]]);
 				break;
 			case 2:	/* e.g., JAN-24-1987 ? */
-				k = sscanf (s, GMT->current.io.date_input.format, &ival[GMT->current.io.date_input.item_order[0]],
-							&ival[GMT->current.io.date_input.item_order[1]], month);
+				k = gmt_sscanf_n(s, GMT->current.io.date_input.format, &ival[GMT->current.io.date_input.item_order[0]],
+							&ival[GMT->current.io.date_input.item_order[1]], month, sizeof(month));
 				break;
 			default:
 				return (GMT_NOTSET);
@@ -3489,7 +3489,7 @@ GMT_LOCAL void gmtio_check_abstime_format_is_suitable (struct GMT_CTRL *GMT, cha
 	}
 	gmt_M_memset (GMT->current.setting.format_date_in, GMT_LEN64, char);	/* Wipe the useless template */
 	gmt_strrepc (copy, delimiter[token_delim], ' ');	/* Replace delimiter we found in token with space */
-	n = sscanf (copy, "%d %s %d", &d0, s1, &d2);	/* Read the three items, but use string for the middle in case of month name */
+	n = gmt_sscanf_n(copy, "%d %s %d", &d0, s1, sizeof(s1), &d2);	/* Read the three items, but use string for the middle in case of month name */
 	d1 = atoi (s1);	/* Convert to int if not month which will give 0 */
 	if (n == 2) { /* Must be Julian Day */
 		if (d0 <= 367 && d1 > 366)	/* Must be jjj-yyyy unless year is < 366 */
@@ -4284,10 +4284,14 @@ GMT_LOCAL FILE *gmtio_nc_fopen (struct GMT_CTRL *GMT, const char *filename, cons
 
 	gmt_M_memset (varnm, 20 * GMT_LEN64, char);
 
-	nvars = sscanf (filename,
+	nvars = gmt_sscanf_n(filename,
 		"%[^?]?%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]",
-		file, varnm[0], varnm[1], varnm[2], varnm[3], varnm[4], varnm[5], varnm[6], varnm[7], varnm[8], varnm[9], varnm[10],
-		varnm[11], varnm[12], varnm[13], varnm[14], varnm[15], varnm[16], varnm[17], varnm[18], varnm[19]) - 1;
+		file, sizeof(file), varnm[0], sizeof(varnm[0]), varnm[1], sizeof(varnm[1]), varnm[2], sizeof(varnm[2]), varnm[3], sizeof(varnm[3]),
+		varnm[4], sizeof(varnm[4]), varnm[5], sizeof(varnm[5]), varnm[6], sizeof(varnm[6]), varnm[7], sizeof(varnm[7]),
+		varnm[8], sizeof(varnm[8]), varnm[9], sizeof(varnm[9]), varnm[10], sizeof(varnm[10]),
+		varnm[11], sizeof(varnm[11]), varnm[12], sizeof(varnm[12]), varnm[13], sizeof(varnm[13]), varnm[14], sizeof(varnm[14]),
+		varnm[15], sizeof(varnm[15]), varnm[16], sizeof(varnm[16]), varnm[17], sizeof(varnm[17]), varnm[18], sizeof(varnm[18]),
+		varnm[19], sizeof(varnm[19])) - 1;
 	if (gmt_getdatapath (GMT, file, path, R_OK) == NULL) return (NULL);	/* No such file */
 	if (gmt_nc_open (GMT, path, NC_NOWRITE, &GMT->current.io.ncid)) return (NULL);
 	pstr = strrchr (filename, ',');
@@ -4299,16 +4303,24 @@ GMT_LOCAL FILE *gmtio_nc_fopen (struct GMT_CTRL *GMT, const char *filename, cons
 	 * identical to file id. Not clear why both can happen, but this check captures both. */
 	i = nc_inq_grp_ncid (GMT->current.io.ncid, varnm[0], &id);
 	if (pstr > qstr || (i == NC_NOERR && GMT->current.io.ncid != id)) {
-		nvars = sscanf (filename,
+		nvars = gmt_sscanf_n(filename,
 			"%[^?]?%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,]",
-			file, varnm[0], varnm[1], varnm[2], varnm[3], varnm[4], varnm[5], varnm[6], varnm[7], varnm[8], varnm[9], varnm[10],
-			varnm[11], varnm[12], varnm[13], varnm[14], varnm[15], varnm[16], varnm[17], varnm[18], varnm[19]) - 1;
+			file, sizeof(file), varnm[0], sizeof(varnm[0]), varnm[1], sizeof(varnm[1]), varnm[2], sizeof(varnm[2]),
+			varnm[3], sizeof(varnm[3]), varnm[4], sizeof(varnm[4]), varnm[5], sizeof(varnm[5]), varnm[6], sizeof(varnm[6]),
+			varnm[7], sizeof(varnm[7]), varnm[8], sizeof(varnm[8]), varnm[9], sizeof(varnm[9]), varnm[10], sizeof(varnm[10]),
+			varnm[11], sizeof(varnm[11]), varnm[12], sizeof(varnm[12]), varnm[13], sizeof(varnm[13]), varnm[14], sizeof(varnm[14]),
+			varnm[15], sizeof(varnm[15]), varnm[16], sizeof(varnm[16]), varnm[17], sizeof(varnm[17]), varnm[18], sizeof(varnm[18]),
+			varnm[19], sizeof(varnm[19])) - 1;
 	}
 	else if (gmt_M_compat_check (GMT, 4)) {
-		if (nvars <= 0) nvars = sscanf (GMT->common.b.varnames,
+		if (nvars <= 0) nvars = gmt_sscanf_n(GMT->common.b.varnames,
 			"%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]",
-			varnm[0], varnm[1], varnm[2], varnm[3], varnm[4], varnm[5], varnm[6], varnm[7], varnm[8], varnm[9], varnm[10],
-			varnm[11], varnm[12], varnm[13], varnm[14], varnm[15], varnm[16], varnm[17], varnm[18], varnm[19]);
+			varnm[0], sizeof(varnm[0]), varnm[1], sizeof(varnm[1]), varnm[2], sizeof(varnm[2]), varnm[3], sizeof(varnm[3]),
+			varnm[4], sizeof(varnm[4]), varnm[5], sizeof(varnm[5]), varnm[6], sizeof(varnm[6]), varnm[7], sizeof(varnm[7]),
+			varnm[8], sizeof(varnm[8]), varnm[9], sizeof(varnm[9]), varnm[10], sizeof(varnm[10]),
+			varnm[11], sizeof(varnm[11]), varnm[12], sizeof(varnm[12]), varnm[13], sizeof(varnm[13]), varnm[14], sizeof(varnm[14]),
+			varnm[15], sizeof(varnm[15]), varnm[16], sizeof(varnm[16]), varnm[17], sizeof(varnm[17]), varnm[18], sizeof(varnm[18]),
+			varnm[19], sizeof(varnm[19]));
 	}
 	if (nvars <= 0)
 		nc_inq_nvars (GMT->current.io.ncid, &GMT->current.io.nvars);
@@ -7386,7 +7398,7 @@ int gmt_scanf (struct GMT_CTRL *GMT, char *s, unsigned int expectation, double *
 				}
 				else {	/* Regular <date>T<clock> */
 					*p = ' ';	/* Temporarily replace T with space */
-					sscanf (s, "%s %s", calstring, clockstring);
+					gmt_sscanf_n(s, "%s %s", calstring, sizeof(calstring), clockstring, sizeof(clockstring));
 					clocklen = strlen (clockstring);
 					callen = strlen (calstring);
 				}
@@ -7836,12 +7848,12 @@ void gmt_extract_label (struct GMT_CTRL *GMT, char *line, char *label, struct GM
 				done = true;
 			}
 			else {			/* Missing the matching quote */
-				sscanf (&line[i], "%s", label);
+				gmt_sscanf_n(&line[i], "%s", label, (size_t)GMT_BUFSIZ);
 				GMT_Report (GMT->parent, GMT_MSG_WARNING, "Label (%s) not terminated by matching quote\n", label);
 			}
 		}
 	}
-	if (!done) sscanf (&line[i], "%s", label);
+	if (!done) gmt_sscanf_n(&line[i], "%s", label, (size_t)GMT_BUFSIZ);
 }
 
 /*! . */
@@ -7861,9 +7873,9 @@ bool gmt_parse_segment_item (struct GMT_CTRL *GMT, char *in_string, char *patter
 	if (k && !(in_string[k-1] == ' ' || in_string[k-1] == '\t')) return (false);	/* Option not first or preceded by whitespace */
 	t += 2;	/* Position of the argument */
 	if (t[0] == '\"')	/* Double quoted argument, must scan from next character until terminal quote */
-		sscanf (++t, "%[^\"]", out_string);
+		gmt_sscanf_n(++t, "%[^\"]", out_string, (size_t)GMT_BUFSIZ);
 	else if (t[0] == '\'')	/* Single quoted argument, must scan from next character until terminal quote */
-		sscanf (++t, "%[^\']", out_string);
+		gmt_sscanf_n(++t, "%[^\']", out_string, (size_t)GMT_BUFSIZ);
 	else {	/* Scan until next unquoted white space; stop also when there is leading white space, indicating no argument at all! */
 		size_t i = 0;
 		bool in_quote = false;
@@ -8234,7 +8246,7 @@ struct GMT_DATATABLE *gmtlib_read_table(struct GMT_CTRL *GMT, void *source, unsi
 	uint64_t n_expected_fields, n_returned = 0;
 	uint64_t n_read = 0, row = 0, seg = 0, col, n_poly_seg = 0, k;
 	size_t n_head_alloc = GMT_TINY_CHUNK;
-	char open_mode[4] = {""}, file[PATH_MAX] = {""}, line[GMT_LEN64] = {""};
+	char open_mode[4] = {""}, file[PATH_MAX] = {""}, line[GMT_BUFSIZ] = {""};
 	double d;
 	struct GMT_RECORD *In = NULL;
 	FILE *fp = NULL;
@@ -10214,7 +10226,8 @@ unsigned int gmtlib_is_time (struct GMT_CTRL *GMT, char *text) {
 	 		if (c[1] && !isdigit (c[1])) return (GMT_IS_STRING);
 	 	}
 	 	/* Get the first 3 items */
-		n_items = sscanf (p, "%s %s %s %s %s %s", C[0], C[1], C[2], C[3], C[4], C[5]);	/* Hope to get year month day hh oo ss.xx */
+		n_items = gmt_sscanf_n(p, "%s %s %s %s %s %s", C[0], sizeof(C[0]), C[1], sizeof(C[1]), C[2], sizeof(C[2]), C[3], sizeof(C[3]),
+			C[4], sizeof(C[4]), C[5], sizeof(C[5]));	/* Hope to get year month day hh oo ss.xx */
 		/*  n_items = 6: yyyy oo dd hh mm ss.xxx
 		 *  n_items = 5: yyyy oo dd hh mm.xxx or yyyy oo hh mm ss.xxx or yyyy jj hh mm ss.xxx
 		 *  n_items = 4: yyyy oo dd hh.xxx or yyyy oo hh mm.xxx or yyyy jj hh mm.xxx
