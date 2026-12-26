@@ -305,7 +305,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDVECTOR_CTRL *Ctrl, struct GMT_
 				if ((c = gmt_first_modifier (GMT, opt->arg, "cs"))) {
 					unsigned int pos = 0;
 					txt_a[0] = 0;
-					while (gmt_getmodopt (GMT, 'S', c, "cs", &pos, txt_a, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'S', c, "cs", &pos, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 						switch (txt_a[0]) {
 							case 'c':	/* Set point for geovector legende reference size */
 								if (Ctrl->S.symbol == 'v') {

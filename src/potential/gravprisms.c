@@ -177,7 +177,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRAVPRISMS_CTRL *Ctrl, struct GMT
 				if ((c = gmt_first_modifier (GMT, opt->arg, "qwz"))) {
 					unsigned int pos = 0;
 					char txt[GMT_LEN256] = {""};
-					while (gmt_getmodopt (GMT, 'C', c, "qwz", &pos, txt, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'C', c, "qwz", &pos, txt, sizeof(txt), &n_errors) && n_errors == 0) {
 						switch (txt[0]) {
 							case 'q':	/* Quit once prism file has been written */
 								Ctrl->C.quit = true;
@@ -242,7 +242,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRAVPRISMS_CTRL *Ctrl, struct GMT
 				if ((c = gmt_first_modifier (GMT, opt->arg, "bdp"))) {
 					unsigned int pos = 0;
 					char txt[GMT_LEN256] = {""};
-					while (gmt_getmodopt (GMT, 'H', c, "bdp", &pos, txt, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'H', c, "bdp", &pos, txt, sizeof(txt), &n_errors) && n_errors == 0) {
 						switch (txt[0]) {
 							case 'd':	/* Get densify rate over reference water depth H */
 								Ctrl->H.densify = atof (&txt[1]);

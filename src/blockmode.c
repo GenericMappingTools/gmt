@@ -164,7 +164,7 @@ static int parse (struct GMT_CTRL *GMT, struct BLOCKMODE_CTRL *Ctrl, struct GMT_
 				Ctrl->D.width = atof (opt->arg);
 				pos = k = 0;
 				if ((c = strchr (opt->arg, '+')) != NULL) {	/* Found modifiers */
-					while ((gmt_strtok (c, "+", &pos, p))) {
+					while ((gmt_strtok_n(GMT, c, "+", &pos, p, sizeof(p)))) {
 						switch (p[0]) {
 							case 'c': Ctrl->D.center = true; break;	/* Center the histogram */
 							case 'a': k++;	Ctrl->D.mode = BLOCKMODE_AVE;  break;	/* Pick average mode */

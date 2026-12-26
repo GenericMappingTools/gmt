@@ -283,7 +283,7 @@ static int parse (struct GMT_CTRL *GMT, struct X2SYS_SOLVE_CTRL *Ctrl, struct GM
 				if (gmt_validate_modifiers (GMT, opt->arg, 'E', "r", GMT_MSG_ERROR)) n_errors++;
 				{	/* Optional +r[<K>] modifier */
 					char txt[GMT_LEN64] = {""};
-					if (gmt_get_modifier (opt->arg, 'r', txt)) {
+					if (gmt_get_modifier_n(GMT, opt->arg, 'r', txt, sizeof(txt))) {
 						char *end = NULL;
 						Ctrl->E.regularize = true;
 						if (txt[0]) {

@@ -177,7 +177,7 @@ static void Free_Ctrl (struct GMT_CTRL *GMT, struct GMTMATH_CTRL *C) {	/* Deallo
 	gmt_M_free (GMT, C);
 }
 
-GMT_LOCAL bool gmtmath_decode_columns (char *txt, bool *skip, uint64_t n_col, uint64_t t_col) {
+GMT_LOCAL bool gmtmath_decode_columns(struct GMT_CTRL *GMT, char *txt, bool *skip, uint64_t n_col, uint64_t t_col) {
 	uint64_t i, start, stop;
 	unsigned int pos;
 	char p[GMT_BUFSIZ];
@@ -197,7 +197,7 @@ GMT_LOCAL bool gmtmath_decode_columns (char *txt, bool *skip, uint64_t n_col, ui
 	else {	/* Set the selected columns */
 		for (i = 0; i < n_col; i++) skip[i] = true;
 		pos = 0;
-		while ((gmt_strtok (txt, ",", &pos, p))) {
+		while ((gmt_strtok_n(GMT, txt, ",", &pos, p, sizeof(p)))) {
 			if (strchr (p, '-'))
 				sscanf (p, "%" PRIu64 "-%" PRIu64, &start, &stop);
 			else if (strchr (p, 'x')) /* -Cx is the x/lon column */
@@ -845,7 +845,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTMATH_CTRL *Ctrl, struct GMT_OP
 					c[0] = '\0';	/* Temporarily chop off modifiers */
 					Ctrl->A.file = strdup (&opt->arg[k]);
 					c[0] = '+';	/* Restore the modifier */
-					while (gmt_strtok (c, "+", &pos, p)) {
+					while (gmt_strtok_n(GMT, c, "+", &pos, p, sizeof(p))) {
 						switch (p[0]) {
 							case 'e': Ctrl->A.e_mode = GMTMATH_EVALUATE; break;	/* Evaluate solution */
 							case 'r': Ctrl->A.null = true; break;	/* Only set rhs of equation */
@@ -6721,7 +6721,7 @@ EXTERN_MSC int GMT_gmtmath (void *V_API, int mode, void *args) {
 		if (strchr (SPECIFIC_OPTIONS THIS_MODULE_OPTIONS GMT_OPT("F"), opt->option)) continue;
 		if (opt->option == 'C') {	/* Change affected columns */
 			no_C = false;
-			if (gmtmath_decode_columns (opt->arg, Ctrl->C.cols, n_columns, Ctrl->N.tcol)) {
+			if (gmtmath_decode_columns(GMT, opt->arg, Ctrl->C.cols, n_columns, Ctrl->N.tcol)) {
 				touched_t_col = true;
 				if (gmt_get_column_type (GMT, GMT_IN, Ctrl->N.tcol) == GMT_IS_ABSTIME && !GMT->common.f.active[GMT_OUT])	/* If no -fo setting and still abstime we change to reltime */
 					gmt_set_column_type (GMT, GMT_OUT, Ctrl->N.tcol, GMT_IS_RELTIME);

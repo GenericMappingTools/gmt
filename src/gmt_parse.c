@@ -342,9 +342,9 @@ GMT_LOCAL int gmtparse_complete_options (struct GMT_CTRL *GMT, struct GMT_OPTION
 				opt2 = opt;                     /* Since we don't want to change the opt loop avove */
 				B_next = opt->next;             /* Pointer to option following the -B option */
 				gmt_M_str_free (opt2->arg);/* Free previous pointer to arg */
-				if (gmt_strtok (GMT->init.history[B_id], B_delim, &pos, p))	/* Get the first argument */
+				if (gmt_strtok_n(GMT, GMT->init.history[B_id], B_delim, &pos, p, sizeof(p)))	/* Get the first argument */
 					opt2->arg = strdup (p);         /* Update arg */
-				while (gmt_strtok (GMT->init.history[B_id], B_delim, &pos, p)) {	/* Parse any additional |<component> statements */
+				while (gmt_strtok_n(GMT, GMT->init.history[B_id], B_delim, &pos, p, sizeof(p))) {	/* Parse any additional |<component> statements */
 					opt2->next = GMT_Make_Option (GMT->parent, 'B', p);	/* Create new struct */
 					opt2->next->previous = opt2;
 					opt2 = opt2->next;
@@ -594,7 +594,7 @@ struct GMT_OPTION *GMT_Create_Options (void *V_API, int n_args_in, const void *i
 			else if (quoted && txt_in[k] == '\t') txt_in[k] = GMT_ASCII_GS;
 			else if (quoted && txt_in[k] == ' ')  txt_in[k] = GMT_ASCII_US;
 		}
-		while ((gmt_strtok (txt_in, " ", &pos, p))) {	/* Break up string into separate words, and strip off double quotes */
+		while ((gmt_strtok_n(G, txt_in, " ", &pos, p, sizeof(p)))) {	/* Break up string into separate words, and strip off double quotes */
 			unsigned int i, o;
 			for (k = 0; p[k]; k++)
 				if (p[k] == GMT_ASCII_GS) p[k] = '\t'; else if (p[k] == GMT_ASCII_US) p[k] = ' ';	/* Replace spaces and tabs masked above */

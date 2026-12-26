@@ -132,7 +132,7 @@ GMT_LOCAL void grdblend_decode_R (struct GMT_CTRL *GMT, char *string, double wes
 	/* Needed to decode the inner region -Rw/e/s/n string */
 
 	i = pos = 0;
-	while (!error && (gmt_strtok (string, "/", &pos, text))) {
+	while (!error && (gmt_strtok_n(GMT, string, "/", &pos, text, sizeof(text)))) {
 		error += gmt_verify_expectations (GMT, gmt_M_type (GMT, GMT_IN, i/2), gmt_scanf_arg (GMT, text, gmt_M_type (GMT, GMT_IN, i/2), true, &wesn[i]), text);
 		i++;
 	}

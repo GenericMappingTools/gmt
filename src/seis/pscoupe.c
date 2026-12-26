@@ -600,9 +600,9 @@ static int parse (struct GMT_CTRL *GMT, struct PSCOUPE_CTRL *Ctrl, struct GMT_OP
 					n_errors += pscoupe_parse_old_A (GMT, Ctrl, opt->arg);
 				else {	/* New, modifier-equipped syntax */
 					if ((p = gmt_first_modifier (GMT, opt->arg, "drwz"))) {	/* Process any modifiers */
-						if (gmt_get_modifier (p, 'd', txt_a))
+						if (gmt_get_modifier_n(GMT, p, 'd', txt_a, sizeof(txt_a)))
 							Ctrl->A.PREF.dip = atof (txt_a);
-						if (gmt_get_modifier (p, 'r', txt_a)) {	/* +r[a|e|<dx>] */
+						if (gmt_get_modifier_n(GMT, p, 'r', txt_a, sizeof(txt_a))) {	/* +r[a|e|<dx>] */
 							Ctrl->A.frame = true;
 							switch (txt_a[0]) {
 								case 'a':	/* Auto for both axes */
@@ -618,11 +618,11 @@ static int parse (struct GMT_CTRL *GMT, struct PSCOUPE_CTRL *Ctrl, struct GMT_OP
 									break;
 							}
 						}
-						if (gmt_get_modifier (p, 'c', txt_a)) /* Check if +c, +cn [Default], or +ct */
+						if (gmt_get_modifier_n(GMT, p, 'c', txt_a, sizeof(txt_a))) /* Check if +c, +cn [Default], or +ct */
 							Ctrl->A.report = (txt_a[0] == 't') ? GMT_IS_TEXT : GMT_IS_FLOAT;
-						if (gmt_get_modifier (p, 'w', txt_a))
+						if (gmt_get_modifier_n(GMT, p, 'w', txt_a, sizeof(txt_a)))
 							Ctrl->A.p_width = atof (txt_a);
-						if (gmt_get_modifier (p, 'z', txt_a)) {	/* +z[s]a|e|<dz>|<z0/z1> */
+						if (gmt_get_modifier_n(GMT, p, 'z', txt_a, sizeof(txt_a))) {	/* +z[s]a|e|<dz>|<z0/z1> */
 							unsigned k = 0;
 							if (txt_a[0] == 's') {	/* Force zmin to be at surface (0) */
 								Ctrl->A.force = true;
@@ -792,15 +792,15 @@ static int parse (struct GMT_CTRL *GMT, struct PSCOUPE_CTRL *Ctrl, struct GMT_OP
 							if (opt->arg[2]) Ctrl->S.scale = gmt_M_to_inch (GMT, &opt->arg[2]);
 							if (c) c[0] = '+';	/* Restore modifiers */
 
-							if (gmt_get_modifier (opt->arg, 'j', word) && strchr ("LCRBMT", word[0]) && strchr ("LCRBMT", word[1]))
+							if (gmt_get_modifier_n(GMT, opt->arg, 'j', word, sizeof(word)) && strchr ("LCRBMT", word[0]) && strchr ("LCRBMT", word[1]))
 								Ctrl->S.justify = gmt_just_decode (GMT, word, Ctrl->S.justify);
-							if (gmt_get_modifier (opt->arg, 'f', word)) {
+							if (gmt_get_modifier_n(GMT, opt->arg, 'f', word, sizeof(word))) {
 								if (word[0] == '-' || (word[0] == '0' && (word[1] == '\0' || word[1] == 'p')))
 									Ctrl->S.font.size = 0.0;
 								else
 									n_errors += gmt_getfont (GMT, word, &(Ctrl->S.font));
 							}
-							if (gmt_get_modifier (opt->arg, 'o', word)) {
+							if (gmt_get_modifier_n(GMT, opt->arg, 'o', word, sizeof(word))) {
 								if (gmt_get_pair (GMT, word, GMT_PAIR_DIM_DUP, Ctrl->S.offset) < 0) n_errors++;
 							} else {	/* Set default offset */
 								if (Ctrl->S.justify%4 != 2) /* Not center aligned */
@@ -939,17 +939,17 @@ static int parse (struct GMT_CTRL *GMT, struct PSCOUPE_CTRL *Ctrl, struct GMT_OP
 					Ctrl->S.scale = gmt_M_to_inch (GMT, &opt->arg[1]);
 					if (c) c[0] = '+';	/* Restore modifiers */
 
-					if (gmt_get_modifier (opt->arg, 'a', word))
+					if (gmt_get_modifier_n(GMT, opt->arg, 'a', word, sizeof(word)))
 						Ctrl->S.angle = atof(word);
-					if (gmt_get_modifier (opt->arg, 'j', word) && strchr ("LCRBMT", word[0]) && strchr ("LCRBMT", word[1]))
+					if (gmt_get_modifier_n(GMT, opt->arg, 'j', word, sizeof(word)) && strchr ("LCRBMT", word[0]) && strchr ("LCRBMT", word[1]))
 						Ctrl->S.justify = gmt_just_decode (GMT, word, Ctrl->S.justify);
-					if (gmt_get_modifier (opt->arg, 'f', word)) {
+					if (gmt_get_modifier_n(GMT, opt->arg, 'f', word, sizeof(word))) {
 						if (word[0] == '-' || (word[0] == '0' && (word[1] == '\0' || word[1] == 'p')))
 							Ctrl->S.font.size = 0.0;
 						else
 							n_errors += gmt_getfont (GMT, word, &(Ctrl->S.font));
 					}
-					if (gmt_get_modifier (opt->arg, 'o', word)) {
+					if (gmt_get_modifier_n(GMT, opt->arg, 'o', word, sizeof(word))) {
 						if (gmt_get_pair (GMT, word, GMT_PAIR_DIM_DUP, Ctrl->S.offset) < 0) n_errors++;
 					} else {	/* Set default offset */
 						if (Ctrl->S.justify%4 != 2) /* Not center aligned */
@@ -958,13 +958,13 @@ static int parse (struct GMT_CTRL *GMT, struct PSCOUPE_CTRL *Ctrl, struct GMT_OP
 							Ctrl->S.offset[1] = SEIS_DEFAULT_OFFSET * GMT->session.u2u[GMT_PT][GMT_INCH];
 					}
 					if (Ctrl->S.font.size <= 0.0) Ctrl->S.no_label = true;
-					if (gmt_get_modifier (opt->arg, 'l', word)) {
+					if (gmt_get_modifier_n(GMT, opt->arg, 'l', word, sizeof(word))) {
 						Ctrl->S.linear = true;
 						Ctrl->S.reference = SEIS_MOMENT_MANT_REFERENCE * pow (10.0, SEIS_MOMENT_EXP_REFERENCE);	/* May change if +s is given */
 					}
-					if (gmt_get_modifier (opt->arg, 'm', word))
+					if (gmt_get_modifier_n(GMT, opt->arg, 'm', word, sizeof(word)))
 						Ctrl->S.fixed = true;
-					if (gmt_get_modifier (opt->arg, 's', word))
+					if (gmt_get_modifier_n(GMT, opt->arg, 's', word, sizeof(word)))
 						Ctrl->S.reference = atof (word);
 				} else {	/* Old syntax: -S<format><scale>[/fontsize[/offset]][+u] */
 					Ctrl->S.offset[1] = SEIS_DEFAULT_OFFSET * GMT->session.u2u[GMT_PT][GMT_INCH];	/* Set default offset */

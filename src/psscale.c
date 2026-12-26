@@ -429,7 +429,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSCALE_CTRL *Ctrl, struct GMT_OP
 				if (opt->arg[0]) {	/* Modern syntax with modifiers */
 					if ((c = gmt_first_modifier (GMT, opt->arg, "acnrsxy"))) {	/* Process any modifiers */
 						unsigned int pos = 0;	/* Reset to start of new word */
-						while (gmt_getmodopt (GMT, 'S', c, "acnrsxy", &pos, txt_a, &n_errors) && n_errors == 0) {
+						while (gmt_getmodopt_n(GMT, 'S', c, "acnrsxy", &pos, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 							switch (txt_a[0]) {
 								case 'a': Ctrl->S.angle = atof (&txt_a[1]); Ctrl->S.mode |= PSSCALE_ANNOT_ANGLED;	break;
 								case 'c': Ctrl->S.mode |= PSSCALE_ANNOT_CUSTOM;	break;
@@ -453,7 +453,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSCALE_CTRL *Ctrl, struct GMT_OP
 					char extra[GMT_LEN256] = {""}, p[GMT_LEN256] = {""};
 					GMT_Report (API, GMT_MSG_COMPAT, "-T option is deprecated; use -F instead\n");
 					/* We will build a -F compatible string and parse it */
-					while (gmt_strtok (opt->arg, "+", &pos, p)) {
+					while (gmt_strtok_n(GMT, opt->arg, "+", &pos, p, sizeof(p))) {
 						switch (p[0]) {
 							case 'l': off[XLO] = gmt_M_to_inch (GMT, &p[1]); ns++; break; /* Left nudge */
 							case 'r': off[XHI] = gmt_M_to_inch (GMT, &p[1]); ns++; break; /* Right nudge */
@@ -504,7 +504,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSCALE_CTRL *Ctrl, struct GMT_OP
 		/* Args are +w<length>[/<width>][+e[b|f][<length>]][+h|v][+j<justify>][+ma|c|l|u][+n[<txt>]][+o<dx>[/<dy>]] */
 		double bar_offset[2];	/* Will be initialized in gmt_auto_offsets_for_colorbar */
 		gmt_auto_offsets_for_colorbar (GMT, bar_offset, Ctrl->D.refpoint->justify, options);
-		if (gmt_get_modifier (Ctrl->D.refpoint->args, 'j', string))
+		if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'j', string, sizeof(string)))
 			Ctrl->D.justify = gmt_just_decode (GMT, string, PSL_NO_DEF);
 		else {	/* With -Dj or -DJ, set default to reference (mirrored) justify point, else BL */
 			Ctrl->D.justify = gmt_M_just_default (GMT, Ctrl->D.refpoint, PSL_BL);
@@ -536,10 +536,10 @@ static int parse (struct GMT_CTRL *GMT, struct PSSCALE_CTRL *Ctrl, struct GMT_OP
 			}
 		}
 		if (gmt_validate_modifiers (GMT, Ctrl->D.refpoint->args, 'D', "ehjmnNorvw", GMT_MSG_ERROR)) n_errors++;
-		if (gmt_get_modifier (Ctrl->D.refpoint->args, 'r', string))
+		if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'r', string, sizeof(string)))
 			Ctrl->D.reverse = true;
 		/* Required modifier +w */
-		if (gmt_get_modifier (Ctrl->D.refpoint->args, 'w', string)) {
+		if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'w', string, sizeof(string))) {
 			if (string[(j = (int)strlen(string)-1)] == 'h') {	/* Be kind to those who forgot +h */
 				string[j] = '\0';
 				Ctrl->D.horizontal = true;
@@ -549,7 +549,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSCALE_CTRL *Ctrl, struct GMT_OP
 			if (Ctrl->D.reverse) Ctrl->D.R.dim[GMT_X] = -fabs(Ctrl->D.R.dim[GMT_X]);
 		}
 		/* Optional modifiers +e, +h, +j, +m, +n, +N, +o, +v */
-		if (gmt_get_modifier (Ctrl->D.refpoint->args, 'e', string)) {
+		if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'e', string, sizeof(string))) {
 			Ctrl->D.extend = true;
 			if (strchr (string, 'b')) Ctrl->D.emode |= PSSCALE_BACK_B;
 			if (strchr (string, 'f')) Ctrl->D.emode |= PSSCALE_BACK_F;
@@ -557,11 +557,11 @@ static int parse (struct GMT_CTRL *GMT, struct PSSCALE_CTRL *Ctrl, struct GMT_OP
 			j = 0; while (string[j] == 'b' || string[j] == 'f') j++;
 			if (string[j]) Ctrl->D.elength = gmt_M_to_inch (GMT, &string[j]);
 		}
-		if (gmt_get_modifier (Ctrl->D.refpoint->args, 'h', string))
+		if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'h', string, sizeof(string)))
 			Ctrl->D.horizontal = true;
-		else if (gmt_get_modifier (Ctrl->D.refpoint->args, 'v', string))
+		else if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'v', string, sizeof(string)))
 			Ctrl->D.horizontal = false;
-		if (gmt_get_modifier (Ctrl->D.refpoint->args, 'm', string)) {
+		if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'm', string, sizeof(string))) {
 			Ctrl->D.move = true;
 			if (auto_m && !string[0]) {	/* Means flip might have been set and no arg, so invert it */
 				switch (Ctrl->D.refpoint->justify) {	/* Autoset +h|v, +m, +o when placed centered on a side: Note: +h|v, +m, +o may overrule this later */
@@ -593,17 +593,17 @@ static int parse (struct GMT_CTRL *GMT, struct PSSCALE_CTRL *Ctrl, struct GMT_OP
 				}
 			}
 		}
-		if (gmt_get_modifier (Ctrl->D.refpoint->args, 'n', string)) {
+		if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'n', string, sizeof(string))) {
 			if (string[0] == '-') Ctrl->D.etext = NULL;
 			else Ctrl->D.etext = (string[0]) ? strdup (string) : strdup ("NaN");
 			Ctrl->D.emode |= PSSCALE_NAN_LB;
 		}
-		else if (gmt_get_modifier (Ctrl->D.refpoint->args, 'N', string)) {
+		else if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'N', string, sizeof(string))) {
 			if (string[0] == '-') Ctrl->D.etext = NULL;
 			else Ctrl->D.etext = (string[0]) ? strdup (string) : strdup ("NaN");
 			Ctrl->D.emode |= PSSCALE_NAN_RT;
 		}
-		if (gmt_get_modifier (Ctrl->D.refpoint->args, 'o', string)) {
+		if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'o', string, sizeof(string))) {
 			if ((n = gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, Ctrl->D.off)) < 0) n_errors++;
 		}
 	}

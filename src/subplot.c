@@ -400,31 +400,31 @@ static int parse (struct GMT_CTRL *GMT, struct SUBPLOT_CTRL *Ctrl, struct GMT_OP
 						c[0] = '+';	/* Restore modifiers */
 						/* Modifiers are [+c<dx/dy>][+g<fill>][+j|J<justify>][+o<dx/dy>][+p<pen>][+r|R][+s[<dx>/<dy>/][<shade>]][+v] */
 						if (gmt_validate_modifiers (GMT, opt->arg, 'A', "cgjJoprsRv", GMT_MSG_ERROR)) n_errors++;
-						if (gmt_get_modifier (opt->arg, 'j', Ctrl->A.placement)) {	/* Inside placement */
+						if (gmt_get_modifier_n(GMT, opt->arg, 'j', Ctrl->A.placement, sizeof(Ctrl->A.placement))) {	/* Inside placement */
 							gmt_just_validate (GMT, Ctrl->A.placement, "TL");
 							strncpy (Ctrl->A.justify, Ctrl->A.placement, 2);
 						}
-						else if (gmt_get_modifier (opt->arg, 'J', Ctrl->A.placement)) {	/* Outside placement */
+						else if (gmt_get_modifier_n(GMT, opt->arg, 'J', Ctrl->A.placement, sizeof(Ctrl->A.placement))) {	/* Outside placement */
 							int pos = gmt_just_decode (GMT, Ctrl->A.placement, PSL_NO_DEF);
 							pos = gmt_flip_justify (GMT, pos);
 							gmt_just_to_code (GMT, pos, Ctrl->A.justify);
 							GMT_Report (API, GMT_MSG_DEBUG, "The mirror of %s is %s\n", Ctrl->A.placement, Ctrl->A.justify);
 						}
-						if (gmt_get_modifier (opt->arg, 'c', string) && string[0])	/* Clearance for box */
+						if (gmt_get_modifier_n(GMT, opt->arg, 'c', string, sizeof(string)) && string[0])	/* Clearance for box */
 							if (gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, Ctrl->A.clearance) < 0) n_errors++;
-						if (gmt_get_modifier (opt->arg, 'g', Ctrl->A.fill) && Ctrl->A.fill[0]) {
+						if (gmt_get_modifier_n(GMT, opt->arg, 'g', Ctrl->A.fill, sizeof(Ctrl->A.fill)) && Ctrl->A.fill[0]) {
 							if (gmt_getfill (GMT, Ctrl->A.fill, &fill)) n_errors++;
 						}
-						if (gmt_get_modifier (opt->arg, 'o', string))	/* Offset refpoint */
+						if (gmt_get_modifier_n(GMT, opt->arg, 'o', string, sizeof(string)))	/* Offset refpoint */
 							if (gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, Ctrl->A.off) < 0) n_errors++;
-						if (gmt_get_modifier (opt->arg, 'p', Ctrl->A.pen) && Ctrl->A.pen[0]) {
+						if (gmt_get_modifier_n(GMT, opt->arg, 'p', Ctrl->A.pen, sizeof(Ctrl->A.pen)) && Ctrl->A.pen[0]) {
 							if (gmt_getpen (GMT, Ctrl->A.pen, &pen)) n_errors++;
 						}
-						if (gmt_get_modifier (opt->arg, 'r', string))	/* Want lower-case roman numbering */
+						if (gmt_get_modifier_n(GMT, opt->arg, 'r', string, sizeof(string)))	/* Want lower-case roman numbering */
 							Ctrl->A.roman = GMT_IS_ROMAN_LCASE;
-						else if (gmt_get_modifier (opt->arg, 'R', string))	/* Want upper-case roman numbering */
+						else if (gmt_get_modifier_n(GMT, opt->arg, 'R', string, sizeof(string)))	/* Want upper-case roman numbering */
 							Ctrl->A.roman = GMT_IS_ROMAN_UCASE;
-						if (gmt_get_modifier (opt->arg, 's', string)) {	/* Want shading behind tag rectangle */
+						if (gmt_get_modifier_n(GMT, opt->arg, 's', string, sizeof(string))) {	/* Want shading behind tag rectangle */
 							char txt_a[GMT_LEN64] = {""}, txt_b[GMT_LEN64] = {""}, txt_c[GMT_LEN64] = {""};
 							int ns = sscanf (string, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
 							Ctrl->A.soff[GMT_X] = GMT->session.u2u[GMT_PT][GMT_INCH] * GMT_TAG_CLEARANCE;	/* Default is (2p,-2p) */
@@ -442,7 +442,7 @@ static int parse (struct GMT_CTRL *GMT, struct SUBPLOT_CTRL *Ctrl, struct GMT_OP
 							} /* else we got nothing and use the defaults set initially */
 							if (gmt_getfill (GMT, Ctrl->A.shade, &fill)) n_errors++;
 						}
-						if (gmt_get_modifier (opt->arg, 'v', string))	/* Tag order is vertical down columns */
+						if (gmt_get_modifier_n(GMT, opt->arg, 'v', string, sizeof(string)))	/* Tag order is vertical down columns */
 							Ctrl->A.way = GMT_IS_COL_FORMAT;
 					}
 				}
@@ -595,19 +595,19 @@ static int parse (struct GMT_CTRL *GMT, struct SUBPLOT_CTRL *Ctrl, struct GMT_OP
 				if (c) {	/* Gave paint/pen/debug modifiers */
 					c[0] = '+';	/* Restore modifiers */
 					if (gmt_validate_modifiers (GMT, opt->arg, 'F', "acdgpfw", GMT_MSG_ERROR)) n_errors++;
-					if (gmt_get_modifier (opt->arg, 'a', string) && string[0] == 's')
+					if (gmt_get_modifier_n(GMT, opt->arg, 'a', string, sizeof(string)) && string[0] == 's')
 						Ctrl->F.panel_scale = true;
-					if (gmt_get_modifier (opt->arg, 'c', string) && string[0])	/* Clearance for rectangle */
+					if (gmt_get_modifier_n(GMT, opt->arg, 'c', string, sizeof(string)) && string[0])	/* Clearance for rectangle */
 						if (gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, Ctrl->F.clearance) < 0) n_errors++;
-					if (gmt_get_modifier (opt->arg, 'g', Ctrl->F.fill) && Ctrl->F.fill[0]) {
+					if (gmt_get_modifier_n(GMT, opt->arg, 'g', Ctrl->F.fill, sizeof(Ctrl->F.fill)) && Ctrl->F.fill[0]) {
 						if (gmt_getfill (GMT, Ctrl->F.fill, &fill)) n_errors++;
 					}
-					if (gmt_get_modifier (opt->arg, 'p', Ctrl->F.pen) && Ctrl->F.pen[0]) {
+					if (gmt_get_modifier_n(GMT, opt->arg, 'p', Ctrl->F.pen, sizeof(Ctrl->F.pen)) && Ctrl->F.pen[0]) {
 						if (gmt_getpen (GMT, Ctrl->F.pen, &pen)) n_errors++;
 					}
-					if (gmt_get_modifier (opt->arg, 'd', string))
+					if (gmt_get_modifier_n(GMT, opt->arg, 'd', string, sizeof(string)))
 						Ctrl->F.debug = true;
-					if (gmt_get_modifier (opt->arg, 'w', Ctrl->F.Lpen) && Ctrl->F.Lpen[0]) {
+					if (gmt_get_modifier_n(GMT, opt->arg, 'w', Ctrl->F.Lpen, sizeof(Ctrl->F.Lpen)) && Ctrl->F.Lpen[0]) {
 						if (gmt_getpen (GMT, Ctrl->F.Lpen, &pen)) n_errors++;
 					}
 				}
@@ -630,21 +630,21 @@ static int parse (struct GMT_CTRL *GMT, struct SUBPLOT_CTRL *Ctrl, struct GMT_OP
 				else if ((k == GMT_X && opt->arg[1] == 't') || (k == GMT_Y && opt->arg[1] == 'r')) Ctrl->S[k].annotate = Ctrl->S[k].tick = SUBPLOT_PLACE_AT_MAX;
 				else Ctrl->S[k].annotate = Ctrl->S[k].tick = SUBPLOT_PLACE_AT_BOTH;
 				if (gmt_validate_modifiers (GMT, opt->arg, 'S', "lspt", GMT_MSG_ERROR)) n_errors++;	/* Gave a bad modifier */
-				if (gmt_get_modifier (opt->arg, 'l', string)) {	/* Want space for (primary) labels */
+				if (gmt_get_modifier_n(GMT, opt->arg, 'l', string, sizeof(string))) {	/* Want space for (primary) labels */
 					Ctrl->S[k].has_label = true;
 					if (string[0]) Ctrl->S[k].label[GMT_PRIMARY] = strdup (string);
 				}
-				if (gmt_get_modifier (opt->arg, 's', string)) {	/* Want space for (secondary) labels */
+				if (gmt_get_modifier_n(GMT, opt->arg, 's', string, sizeof(string))) {	/* Want space for (secondary) labels */
 					Ctrl->S[k].has_label = true;
 					if (string[0]) Ctrl->S[k].label[GMT_SECONDARY] = strdup (string);
 				}
-				if (gmt_get_modifier (opt->arg, 't', string))	/* Want space for subplot titles, this could go with either -Sr or -Sc so accept it but save in -Sc */
+				if (gmt_get_modifier_n(GMT, opt->arg, 't', string, sizeof(string)))	/* Want space for subplot titles, this could go with either -Sr or -Sc so accept it but save in -Sc */
 					Ctrl->S[GMT_X].ptitle = (string[0] == 'c') ? SUBPLOT_PANEL_COL_TITLE : SUBPLOT_PANEL_TITLE;
 				if (k == GMT_Y) {	/* Modifiers applicable for y-axis only */
-					if (gmt_get_modifier (opt->arg, 'p', string))	/* Want axis-parallel annotations [horizontal] */
+					if (gmt_get_modifier_n(GMT, opt->arg, 'p', string, sizeof(string)))	/* Want axis-parallel annotations [horizontal] */
 						Ctrl->S[k].parallel = 1;
 				}
-				else if (gmt_get_modifier (opt->arg, 'p', string)) {	/* Invalid, only for -Sr */
+				else if (gmt_get_modifier_n(GMT, opt->arg, 'p', string, sizeof(string))) {	/* Invalid, only for -Sr */
 					GMT_Report (API, GMT_MSG_ERROR, "Modifier +p only allowed for -Sr\n");
 					n_errors++;
 				}
@@ -716,7 +716,7 @@ static int parse (struct GMT_CTRL *GMT, struct SUBPLOT_CTRL *Ctrl, struct GMT_OP
 				while ((c = gmt_first_modifier (GMT, s, "alpsu")) && c[1] == 'a') s = c + 2;
 				if (c) {	/* Gave valid axes modifiers for custom labels */
 					pos = error = 0;
-					while (gmt_getmodopt (GMT, 'B', c, "alpsu", &pos, p, &error) && error == 0) {
+					while (gmt_getmodopt_n(GMT, 'B', c, "alpsu", &pos, p, sizeof(p), &error) && error == 0) {
 						switch (p[0]) {
 							case 'l':	/* Regular x-axis label */
 								Ctrl->S[GMT_X].label[GMT_PRIMARY] = strdup (&p[1]);	break;
@@ -746,7 +746,7 @@ static int parse (struct GMT_CTRL *GMT, struct SUBPLOT_CTRL *Ctrl, struct GMT_OP
 				while ((c = gmt_first_modifier (GMT, s, "alpsu")) && c[1] == 'a') s = c + 2;
 				if (c) {	/* Gave valid axes modifiers for custom labels */
 					pos = 0;
-					while (gmt_getmodopt (GMT, 'B', c, "alpsu", &pos, p, &error) && error == 0) {
+					while (gmt_getmodopt_n(GMT, 'B', c, "alpsu", &pos, p, sizeof(p), &error) && error == 0) {
 						switch (p[0]) {
 							case 'l':	/* Regular y-axis label */
 								Ctrl->S[GMT_Y].label[GMT_PRIMARY] = strdup (&p[1]);	break;

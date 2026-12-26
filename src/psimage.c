@@ -190,7 +190,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSIMAGE_CTRL *Ctrl, struct GMT_OP
 					char string[GMT_LEN256] = {""};
 					if (gmt_validate_modifiers (GMT, Ctrl->D.refpoint->args, 'D', "jnorw", GMT_MSG_ERROR)) n_errors++;
 					/* Required modifier +w OR +r */
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'w', string)) {
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'w', string, sizeof(string))) {
 						if ((n = gmt_get_pair (GMT, string, GMT_PAIR_DIM_NODUP, Ctrl->D.dim)) < 0) n_errors++;
 						if (Ctrl->D.dim[GMT_X] < 0.0) {	/* Negative width means PS interpolation */
 							Ctrl->D.dim[GMT_X] = -Ctrl->D.dim[GMT_X];
@@ -201,20 +201,20 @@ static int parse (struct GMT_CTRL *GMT, struct PSIMAGE_CTRL *Ctrl, struct GMT_OP
 							Ctrl->D.interpolate = true;
 						}
 					}
-					else if (gmt_get_modifier (Ctrl->D.refpoint->args, 'r', string)) {
+					else if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'r', string, sizeof(string))) {
 						Ctrl->D.dpi = atof (string);
 						if (strchr (string, 'c')) Ctrl->D.dpi *= 2.54;	/* Convert dpc to dpi */
 					}
 					/* Optional modifiers +j, +n, +o */
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'j', string))
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'j', string, sizeof(string)))
 						Ctrl->D.justify = gmt_just_decode (GMT, string, PSL_NO_DEF);
 					else	/* With -Dj or -DJ, set default to reference (mirrored) justify point, else BL */
 						Ctrl->D.justify = gmt_M_just_default (GMT, Ctrl->D.refpoint, PSL_BL);
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'n', string)) {
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'n', string, sizeof(string))) {
 						n = sscanf (string, "%d/%d", &Ctrl->D.n_columns, &Ctrl->D.n_rows);
 						if (n == 1) Ctrl->D.n_rows = Ctrl->D.n_columns;
 					}
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'o', string)) {
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'o', string, sizeof(string))) {
 						if ((n = gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, Ctrl->D.off)) < 0) n_errors++;
 					}
 				}

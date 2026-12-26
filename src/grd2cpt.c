@@ -271,7 +271,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRD2CPT_CTRL *Ctrl, struct GMT_OP
 				if (opt->arg[0]) {	/* Got an argument */
 					if (gmt_validate_modifiers (GMT, opt->arg, 'E', "cf", GMT_MSG_ERROR)) n_errors++;
 					if ((c = gmt_first_modifier (GMT, opt->arg, "cf")) ) {
-						while (gmt_getmodopt (GMT, 'E', c, "cf", &pos, txt_a, &n_errors) && n_errors == 0) {
+						while (gmt_getmodopt_n(GMT, 'E', c, "cf", &pos, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 							switch (txt_a[0]) {
 								case 'c': Ctrl->E.cdf = true;	break;	/* Determine Cumulative Density Function */
 								case 'f':
@@ -297,11 +297,11 @@ static int parse (struct GMT_CTRL *GMT, struct GRD2CPT_CTRL *Ctrl, struct GMT_OP
 			case 'F':	/* Set color model for output */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->F.active);
 				if (gmt_validate_modifiers (GMT, opt->arg, 'F', "ck", GMT_MSG_ERROR)) n_errors++;
-				if (gmt_get_modifier (opt->arg, 'c', txt_a)) {
+				if (gmt_get_modifier_n(GMT, opt->arg, 'c', txt_a, sizeof(txt_a))) {
 					Ctrl->F.cat = true;
 					if (txt_a[0]) Ctrl->F.label = strdup (txt_a);
 				}
-				if (gmt_get_modifier (opt->arg, 'k', txt_a)) {
+				if (gmt_get_modifier_n(GMT, opt->arg, 'k', txt_a, sizeof(txt_a))) {
 					Ctrl->F.cat = true;
 					if (txt_a[0]) Ctrl->F.key = strdup (txt_a);
 				}

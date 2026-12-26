@@ -276,11 +276,11 @@ static int parse (struct GMT_CTRL *GMT, struct MAKECPT_CTRL *Ctrl, struct GMT_OP
 			case 'F':	/* Sets format for color reporting */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->F.active);
 				if (gmt_validate_modifiers (GMT, opt->arg, 'F', "ck", GMT_MSG_ERROR)) n_errors++;
-				if (gmt_get_modifier (opt->arg, 'c', txt_a)) {
+				if (gmt_get_modifier_n(GMT, opt->arg, 'c', txt_a, sizeof(txt_a))) {
 					Ctrl->F.cat = true;
 					if (txt_a[0]) Ctrl->F.label = strdup (txt_a);
 				}
-				if (gmt_get_modifier (opt->arg, 'k', txt_a)) {
+				if (gmt_get_modifier_n(GMT, opt->arg, 'k', txt_a, sizeof(txt_a))) {
 					Ctrl->F.cat = true;
 					if (txt_a[0]) Ctrl->F.key = strdup (txt_a);
 				}

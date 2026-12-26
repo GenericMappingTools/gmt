@@ -911,7 +911,7 @@ GMT_LOCAL int gmtapi_modern_oneliner (struct GMTAPI_CTRL *API, struct GMT_OPTION
 			/* Make sure any other formats are valid, too */
 			if (c) c[0] = ',';	/* Restore any comma we found */
 			pos = 0;
-			while (modern && gmt_strtok (format, ",", &pos, p)) {	/* Check each format to make sure each is OK */
+			while (modern && gmt_strtok_n(NULL, format, ",", &pos, p, sizeof(p))) {	/* Check each format to make sure each is OK */
 				if (gmt_get_graphics_id (API->GMT, p) == GMT_NOTSET)	/* Oh, something wrong was given, cannot be modern */
 					modern = 0;
 			}
@@ -1239,7 +1239,7 @@ GMT_LOCAL int gmtapi_init_sharedlibs (struct GMTAPI_CTRL *API) {
 		}
 		else {	/* Just a list with one or more comma-separated library paths */
 			unsigned int pos = 0, ok;
-			while (gmt_strtok (GMT->session.CUSTOM_LIBS, ",", &pos, text)) {
+			while (gmt_strtok_n(GMT, GMT->session.CUSTOM_LIBS, ",", &pos, text, sizeof(text))) {
 				for (e = ok = 0; e < n_extensions; e++) {
 					if (strstr (text, extension[e])) ok++;
 				}
@@ -8036,7 +8036,7 @@ GMT_LOCAL int gmtapi_colors2cpt (struct GMTAPI_CTRL *API, char **str, unsigned i
 
 	if ((*mode) & GMT_CPT_CONTINUOUS) {	/* Make a continuous cpt from the colors */
 		char last_color[GMT_LEN256] = {""};
-		if (!gmt_strtok (*str, ",", &pos, last_color)) {	/* Get 1st color entry */
+		if (!gmt_strtok_n(API->GMT, *str, ",", &pos, last_color, sizeof(last_color))) {	/* Get 1st color entry */
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to find 1st color entry in: %s\n", *str);
 			fclose (fp);
 			return (GMT_NOTSET);
@@ -8046,7 +8046,7 @@ GMT_LOCAL int gmtapi_colors2cpt (struct GMTAPI_CTRL *API, char **str, unsigned i
 			fclose (fp);
 			return (GMT_NOTSET);
 		}
-		while (gmt_strtok (*str, ",", &pos, color) && color[0]) {	/* Get color entries */
+		while (gmt_strtok_n(API->GMT, *str, ",", &pos, color, sizeof(color)) && color[0]) {	/* Get color entries */
 			if (gmt_getrgb (API->GMT, color, rgb)) {
 				GMT_Report (API, GMT_MSG_ERROR, "Badly formatted color entry: %s\n", color);
 				fclose (fp);
@@ -8064,7 +8064,7 @@ GMT_LOCAL int gmtapi_colors2cpt (struct GMTAPI_CTRL *API, char **str, unsigned i
 		}
 	}
 	else {
-		while (gmt_strtok (*str, ",", &pos, color) && color[0]) {	/* Get color entries */
+		while (gmt_strtok_n(API->GMT, *str, ",", &pos, color, sizeof(color)) && color[0]) {	/* Get color entries */
 			if (gmt_getrgb (API->GMT, color, rgb)) {
 				GMT_Report (API, GMT_MSG_ERROR, "Badly formatted color entry: %s\n", color);
 				fclose (fp);
@@ -12034,7 +12034,7 @@ void * GMT_FFT_Parse (void *V_API, char option, unsigned int dim, const char *ar
 	info->suggest = GMT_FFT_N_SUGGEST;			/* Not yet set */
 
 	if ((c = strchr (args, '+'))) {	/* Handle modifiers */
-		while ((gmt_strtok (c, "+", &pos, p))) {
+		while ((gmt_strtok_n(API->GMT, c, "+", &pos, p, sizeof(p)))) {
 			switch (p[0]) {
 				/* Detrending modifiers */
 				case 'a':  info->trend_mode = GMT_FFT_REMOVE_MEAN;  break;
@@ -13954,7 +13954,7 @@ int GMT_Option (void *V_API, const char *options) {
 	API = gmtapi_get_api_ptr (V_API);
 
 	/* The following does the translation between the rules for the option string and the convoluted items gmtlib_explain_options expects. */
-	while (gmt_strtok (options, ",", &pos, p) && k < (GMT_LEN64-1)) {
+	while (gmt_strtok_n(API->GMT, options, ",", &pos, p, sizeof(p)) && k < (GMT_LEN64-1)) {
 		switch (p[0]) {
 			case 'B':	/* Let B be B and B- be b */
 				arg[k++] = (p[1] == '-') ? 'b' : 'B';
@@ -14422,7 +14422,7 @@ int GMT_Get_Values (void *V_API, const char *arg, double par[], int maxpar) {
 	gmt_M_memcpy (f_is_cart, GMT->common.f.is_cart, 2, bool);
 	gmt_M_memcpy (f_string,  GMT->common.f.string,  GMT_LEN64, char);
 
-	while (gmt_strtok (arg, separators, &pos, p)) {	/* Loop over input arguments */
+	while (gmt_strtok_n(GMT, arg, separators, &pos, p, sizeof(p))) {	/* Loop over input arguments */
 		if ((len = strlen (p)) == 0) continue;
 		if (npar >= maxpar) {	/* Bail out when already maxpar values are stored */
 			gmtlib_report_error (API, GMT_DIM_TOO_LARGE);

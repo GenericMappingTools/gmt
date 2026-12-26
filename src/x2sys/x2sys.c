@@ -489,7 +489,7 @@ int x2sys_pick_fields (struct GMT_CTRL *GMT, char *string, struct X2SYS_INFO *s)
 	strncpy (line, string, GMT_BUFSIZ-1);	/* Make copy for later use */
 	gmt_M_memset (s->use_column, s->n_fields, bool);
 
-	while ((gmt_strtok (line, ",", &pos, p))) {
+	while ((gmt_strtok_n(GMT, line, ",", &pos, p, sizeof(p)))) {
 		j = 0;
 		while (j < s->n_fields && strcmp (p, s->info[j].name)) j++;
 		if (j < s->n_fields) {
@@ -582,7 +582,7 @@ GMT_LOCAL int x2sys_read_record (struct GMT_CTRL *GMT, FILE *fp, double *data, s
 				}
 				gmt_chop (line);	/* Remove trailing CR or LF */
 				pos = 0;
-				while ((gmt_strtok (line, s->separators, &pos, p)) && k < s->n_fields) {
+				while ((gmt_strtok_n(GMT, line, s->separators, &pos, p, sizeof(p))) && k < s->n_fields) {
 					if (gmt_scanf (GMT, p, G->col_type[GMT_IN][k], &data[k]) == GMT_IS_NAN) data[k] = GMT->session.d_NaN;
 					k++;
 				}
@@ -1128,7 +1128,7 @@ int x2sys_set_system (struct GMT_CTRL *GMT, char *TAG, struct X2SYS_INFO **S, st
 	while (fgets (line, GMT_BUFSIZ, fp) && line[0] == '#');	/* Skip comment records */
 	gmt_chop (line);	/* Remove trailing CR or LF */
 
-	while ((gmt_strtok (line, " \t", &pos, p))) {	/* Process the -C (now -j) -D -G -I -N -m -R -W arguments from the header */
+	while ((gmt_strtok_n(GMT, line, " \t", &pos, p, sizeof(p)))) {	/* Process the -C (now -j) -D -G -I -N -m -R -W arguments from the header */
 		if (p[0] == '-') {
 			switch (p[1]) {
 				/* Common parameters */
@@ -1727,7 +1727,7 @@ int64_t x2sys_read_coe_dbase (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, char *
 				unsigned int pos = 0, item = 0;
 				no_time = !strcmp (kind, "i_1");	/* No time in this database */
 				if (txt[strlen(txt)-1] == '1') two_values = true;	/* Option -2 was used */
-				while (our_item == -1 && (gmt_strtok (&line[2], " \t", &pos, ptr))) {    /* Process all tokens */
+				while (our_item == -1 && (gmt_strtok_n(GMT, &line[2], " \t", &pos, ptr, sizeof(ptr)))) {    /* Process all tokens */
 					item++;
 					i = (int)strlen (ptr) - 1;
 					while (i >= 0 && ptr[i] != '_') i--;	/* Start at end and find last underscore */

@@ -336,7 +336,7 @@ EXTERN_MSC int GMT_kml2gmt (void *V_API, int mode, void *args) {
 		else if (single) {	/* Process multiple points from current single record */
 			for (i = 0; i < length && line[i] != '>'; i++);		/* Find end of <coordinates> */
 			pos = i + 1;
-			while (gmt_strtok (line, " \t", &pos, word)) {	/* Look for clusters of x,y,z separated by whitespace */
+			while (gmt_strtok_n(GMT, line, " \t", &pos, word, sizeof(word))) {	/* Look for clusters of x,y,z separated by whitespace */
 				n_scan = sscanf (word, "%lg,%lg,%lg", &out[GMT_X], &out[GMT_Y], &out[GMT_Z]);
 				if (extended) out[GMT_Z] = elev;
 				if (n_scan == 2 || n_scan == 3)

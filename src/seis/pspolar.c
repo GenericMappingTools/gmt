@@ -463,17 +463,17 @@ static int parse (struct GMT_CTRL *GMT, struct PSPOLAR_CTRL *Ctrl, struct GMT_OP
 					/* New syntax: -T+a<angle>+j<justify>+o<dx>/<dy>+f<font> */
 					if (gmt_found_modifier (GMT, opt->arg, "afjo")) {
 						char word[GMT_LEN64] = {""};
-						if (gmt_get_modifier (opt->arg, 'a', word))
+						if (gmt_get_modifier_n(GMT, opt->arg, 'a', word, sizeof(word)))
 							Ctrl->T.angle = atof(word);
-						if (gmt_get_modifier (opt->arg, 'j', word) && strchr ("LCRBMT", word[0]) && strchr ("LCRBMT", word[1]))
+						if (gmt_get_modifier_n(GMT, opt->arg, 'j', word, sizeof(word)) && strchr ("LCRBMT", word[0]) && strchr ("LCRBMT", word[1]))
 							Ctrl->T.justify = gmt_just_decode (GMT, word, Ctrl->T.justify);
-						if (gmt_get_modifier (opt->arg, 'f', word)) {
+						if (gmt_get_modifier_n(GMT, opt->arg, 'f', word, sizeof(word))) {
 							if (word[0] == '-' || (word[0] == '0' && (word[1] == '\0' || word[1] == 'p')))
 								Ctrl->T.font.size = 0.0;
 							else
 								n_errors += gmt_getfont (GMT, word, &(Ctrl->T.font));
 						}
-						if (gmt_get_modifier (opt->arg, 'o', word)) {
+						if (gmt_get_modifier_n(GMT, opt->arg, 'o', word, sizeof(word))) {
 							if (gmt_get_pair (GMT, word, GMT_PAIR_DIM_DUP, Ctrl->T.offset) < 0) n_errors++;
 						} else {	/* Set default offset */
 							if (Ctrl->T.justify%4 != 2) /* Not center aligned */

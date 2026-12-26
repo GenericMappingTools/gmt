@@ -261,7 +261,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTCONVERT_CTRL *Ctrl, struct GMT
 			case 'C':	/* record-count selection mode */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
 				pos = 0;
-				while (gmt_getmodopt (GMT, 'C', opt->arg, "ilu", &pos, p, &n_errors) && n_errors == 0) {	/* Looking for +i, +l, +u */
+				while (gmt_getmodopt_n(GMT, 'C', opt->arg, "ilu", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {	/* Looking for +i, +l, +u */
 					switch (p[0]) {
 						case 'i':	/* Invert selection */
 							Ctrl->C.invert = true;	break;

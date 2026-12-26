@@ -869,7 +869,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 			case 'W':	/* Choose which warning types to go to stdout (default - all) */
 				do_regression = false;
 				for (j = 0; j<MGD77_N_WARN_TYPES; j++) warn[j] = false;
-				while (gmt_strtok (opt->arg, ",", &pos, c)) {
+				while (gmt_strtok_n(GMT, opt->arg, ",", &pos, c, sizeof(c))) {
 					if (c[0] == 'v')
 						warn[VALUE_WARN] = true;
 					else if (c[0] == 'g')

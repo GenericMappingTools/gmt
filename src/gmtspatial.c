@@ -926,7 +926,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSPATIAL_CTRL *Ctrl, struct GMT
 			case 'D':	/* Look for duplications */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->D.active);
 				pos = 0;
-				while (gmt_strtok (opt->arg, "+", &pos, p)) {
+				while (gmt_strtok_n(GMT, opt->arg, "+", &pos, p, sizeof(p))) {
 					switch (p[0]) {
 						case 'a':	/* Gave a new +a<dmax> value */
 							GMT_Report (API, GMT_MSG_ERROR, "+a not implemented yet\n");
@@ -995,7 +995,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSPATIAL_CTRL *Ctrl, struct GMT
 				}
 				q = gmt_first_modifier (GMT, opt->arg, "aiprz");
 				pos = 0;	txt_a[0] = 0;
-				while (gmt_getmodopt (GMT, 'N', q, "aiprz", &pos, txt_a, &n_errors) && n_errors == 0) {
+				while (gmt_getmodopt_n(GMT, 'N', q, "aiprz", &pos, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 					/* Note: +i can only be combined with +p */
 					switch (txt_a[0]) {
 						case 'a':	/* All points must be inside polygon */
@@ -1050,7 +1050,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSPATIAL_CTRL *Ctrl, struct GMT
 					Ctrl->Q.dmode = GMT_GREATCIRCLE;	Ctrl->Q.unit = s[0];	s++;
 				}
 				pos = 0;
-				while (gmt_strtok (s, "+", &pos, p)) {
+				while (gmt_strtok_n(GMT, s, "+", &pos, p, sizeof(p))) {
 					switch (p[0]) {
 						case 'c':	/* Set limits on output segments based on lengths or area */
 							Ctrl->Q.area = true;
