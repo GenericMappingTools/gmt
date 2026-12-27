@@ -15247,6 +15247,10 @@ unsigned int gmt_strtok_n(struct GMT_CTRL *GMT, const char *string, const char *
 	 */
 	size_t len, n_copy;
 
+	if (size == 0) {	/* No room for anything, not even the terminating \0 */
+		if (GMT) GMT_Report(GMT->parent, GMT_MSG_ERROR, "gmt_strtok_n: Size of token is zero\n");
+		return 0;
+	}
 	token[0] = '\0';	/* Initialize token in case we are at end */
 	(*pos) += (unsigned int)strspn(&string[*pos], sep);	/* Wind up *pos to first non-separating character */
 	if (string[*pos] == '\0') return 0;	/* Got empty string or no more string left to search */
@@ -15270,6 +15274,10 @@ unsigned int gmt_get_modifier_n(struct GMT_CTRL *GMT, const char *string, char m
 	char *buffer = NULL;
 	size_t len;
 
+	if (size == 0) {	/* No room for anything, not even the terminating \0 */
+		if (GMT) GMT_Report(GMT->parent, GMT_MSG_ERROR, "gmt_get_modifier_n: Size of token is zero\n");
+		return 0;
+	}
 	if (gmt_get_modifier(string, modifier, NULL) == 0) return 0;	/* Not present */
 	if ((buffer = strdup(string)) == NULL) return 0;	/* The argument can never be longer than the string */
 	gmt_get_modifier(string, modifier, buffer);
@@ -15292,6 +15300,11 @@ unsigned int gmt_getmodopt_n(struct GMT_CTRL *GMT, const char option, const char
 	size_t len;
 
 	if (string == NULL) return 0;	/* Nothing to do */
+	if (size == 0) {	/* No room for anything, not even the terminating \0 */
+		GMT_Report(GMT->parent, GMT_MSG_ERROR, "gmt_getmodopt_n: Size of token is zero\n");
+		if (err) (*err)++;
+		return 0;
+	}
 	if ((buffer = strdup(string)) == NULL) return 0;	/* The modifier can never be longer than the string */
 	found = gmt_getmodopt(GMT, option, string, sep, pos, buffer, err);
 	if ((len = strlen(buffer)) >= size) {
