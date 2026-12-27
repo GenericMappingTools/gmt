@@ -441,7 +441,7 @@ int gmt_DCW_version(struct GMTAPI_CTRL *API, char *version) {
 
 	/* Get global attributes */
 	gmt_M_memset(version, strlen(version), char);
-	gmt_M_err_trap(nc_get_att_text(cdfid, NC_GLOBAL, "version", version));
+	gmt_M_err_trap(gmtlib_nc_get_att_n(cdfid, NC_GLOBAL, "version", NC_CHAR, version, GMT_LEN8));
 	gmt_nc_close(GMT, cdfid);
 
 	return (GMT_NOERROR);
@@ -632,30 +632,30 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 	}
 
 	/* Get global attributes */
-	if ((retval = nc_get_att_text(ncid, NC_GLOBAL, "version", version))) {
+	if ((retval = gmtlib_nc_get_att_n(ncid, NC_GLOBAL, "version", NC_CHAR, version, sizeof(version)))) {
 		GMT_Report(GMT->parent, GMT_MSG_ERROR, "Cannot obtain DCW attribute version\n");
 		gmt_free_segment(GMT, &P);
 		gmt_M_free(GMT, order);
 		return NULL;
 	}
 	if (version[0] != '1') new_CN_codes = true;	/* DCW 2.0.0 or later has new Chinese province codes */
-	if ((retval = nc_get_att_text(ncid, NC_GLOBAL, "title", title))) {
+	if ((retval = gmtlib_nc_get_att_n(ncid, NC_GLOBAL, "title", NC_CHAR, title, sizeof(title)))) {
 		GMT_Report(GMT->parent, GMT_MSG_ERROR, "Cannot obtain DCW attribute title\n");
 		gmt_free_segment(GMT, &P);
 		gmt_M_free(GMT, order);
 		return NULL;
 	}
-	if ((retval = nc_get_att_text(ncid, NC_GLOBAL, "source", source))) {
+	if ((retval = gmtlib_nc_get_att_n(ncid, NC_GLOBAL, "source", NC_CHAR, source, sizeof(source)))) {
 		GMT_Report(GMT->parent, GMT_MSG_ERROR, "Cannot obtain DCW attribute source\n");
 		gmt_free_segment(GMT, &P);
 		gmt_M_free(GMT, order);
 		return NULL;
 	}
-	if ((retval = nc_get_att_text(ncid, NC_GLOBAL, "gmtversion", gmtversion)) == NC_NOERR)
+	if ((retval = gmtlib_nc_get_att_n(ncid, NC_GLOBAL, "gmtversion", NC_CHAR, gmtversion, sizeof(gmtversion))) == NC_NOERR)
 		GMT_Report(GMT->parent, GMT_MSG_DEBUG, "Found gmtversion string in DCW file: %s\n", gmtversion);
 
 	/* See if the nc file has a float data type. If "datatype" var does not exist, default to uint16 */
-	if ((retval = nc_get_att_text(ncid, NC_GLOBAL, "datatype", datatype)) == NC_NOERR && !strcmp(datatype, "float"))
+	if ((retval = gmtlib_nc_get_att_n(ncid, NC_GLOBAL, "datatype", NC_CHAR, datatype, sizeof(datatype))) == NC_NOERR && !strcmp(datatype, "float"))
 		dtype_is_float = true;
 
 	if (gmt_M_is_verbose(GMT, GMT_MSG_INFORMATION)) {
@@ -776,15 +776,15 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 		snprintf (xname, GMT_LEN16, "%s_lon", TAG);	snprintf (yname, GMT_LEN16, "%s_lat", TAG);
 
 		if ((retval = nc_inq_varid(ncid, xname, &xvarid))) continue;
-		if ((retval = nc_get_att_double(ncid, xvarid, "min", &west))) continue;
-		if ((retval = nc_get_att_double(ncid, xvarid, "max", &east))) continue;
+		if ((retval = gmtlib_nc_get_att_n(ncid, xvarid, "min", NC_DOUBLE, &west, sizeof(west)))) continue;
+		if ((retval = gmtlib_nc_get_att_n(ncid, xvarid, "max", NC_DOUBLE, &east, sizeof(east)))) continue;
 		if (!dtype_is_float)
-			if ((retval = nc_get_att_double(ncid, xvarid, "scale", &xscl))) continue;
+			if ((retval = gmtlib_nc_get_att_n(ncid, xvarid, "scale", NC_DOUBLE, &xscl, sizeof(xscl)))) continue;
 		if ((retval = nc_inq_varid(ncid, yname, &yvarid))) continue;
-		if ((retval = nc_get_att_double(ncid, yvarid, "min", &south))) continue;
-		if ((retval = nc_get_att_double(ncid, yvarid, "max", &north))) continue;
+		if ((retval = gmtlib_nc_get_att_n(ncid, yvarid, "min", NC_DOUBLE, &south, sizeof(south)))) continue;
+		if ((retval = gmtlib_nc_get_att_n(ncid, yvarid, "max", NC_DOUBLE, &north, sizeof(north)))) continue;
 		if (!dtype_is_float)
-			if ((retval = nc_get_att_double(ncid, yvarid, "scale", &yscl))) continue;
+			if ((retval = gmtlib_nc_get_att_n(ncid, yvarid, "scale", NC_DOUBLE, &yscl, sizeof(yscl)))) continue;
 		if (GMT->current.setting.format_geo_out[0] == 'D') {	/* [-180 180]*/
 			if (west > 180) west -= 360;
 			if (east > 180) east -= 360;

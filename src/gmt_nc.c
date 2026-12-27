@@ -258,13 +258,13 @@ GMT_LOCAL void gmtnc_get_units (struct GMT_CTRL *GMT, int ncid, int varid, char 
 	 * ncid, varid		: as in nc_get_att_text
 	 * nameunit		: long_name and units in form "long_name [units]"
 	 */
-	char name[GMT_GRID_UNIT_LEN80], units[GMT_GRID_UNIT_LEN80];
-	if (gmtlib_nc_get_att_text (GMT, ncid, varid, "long_name", name, GMT_GRID_UNIT_LEN80))
+	char name[NC_MAX_NAME+1] = {""}, units[GMT_GRID_UNIT_LEN80] = {""};	/* name may be given a variable name of any length */
+	if (gmtlib_nc_get_att_text (GMT, ncid, varid, "long_name", name, sizeof(name)))
 		nc_inq_varname (ncid, varid, name);
-	if (!gmtlib_nc_get_att_text (GMT, ncid, varid, "units", units, GMT_GRID_UNIT_LEN80) && units[0])
+	if (!gmtlib_nc_get_att_text (GMT, ncid, varid, "units", units, sizeof(units)) && units[0])
 		snprintf (name_units, GMT_GRID_UNIT_LEN80, "%s [%s]", name, units);
 	else
-		strncpy (name_units, name, GMT_GRID_UNIT_LEN80-1);
+		snprintf(name_units, GMT_GRID_UNIT_LEN80, "%s", name);
 }
 
 GMT_LOCAL void gmtnc_put_units (int ncid, int varid, char *name_units) {
@@ -418,7 +418,7 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 	unsigned int d_off = (cube) ? 1 : 0;
 	size_t len;
 	double dummy[2], min, max;
-	char dimname[GMT_GRID_UNIT_LEN80], coord[GMT_LEN8];
+	char dimname[NC_MAX_NAME+1], coord[GMT_LEN8];
 	nc_type z_type;
 	bool save_xy_array = !strncmp (GMT->init.module_name, "grd2xyz", 7U);
 	struct GMT_GRID_HEADER_HIDDEN *HH = gmt_get_H_hidden (header);
@@ -541,7 +541,13 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 		HH->xyz_id[GMT_Y] = ids[0];
 
 		/* Check if LatLon variable exists, then we may need to flip x and y */
-		if (nc_inq_varid (ncid, "LatLon", &i) == NC_NOERR) nc_get_var_int (ncid, i, HH->xy_dim);
+		if (nc_inq_varid (ncid, "LatLon", &i) == NC_NOERR) {
+			int xy_dim[2];
+			if (gmtlib_nc_get_var_n(ncid, i, NC_INT, xy_dim, sizeof(xy_dim)) == NC_NOERR && xy_dim[0] >= 0 && xy_dim[0] < ndims && xy_dim[1] >= 0 && xy_dim[1] < ndims)
+				HH->xy_dim[0] = xy_dim[0], HH->xy_dim[1] = xy_dim[1];
+			else
+				GMT_Report(GMT->parent, GMT_MSG_WARNING, "Variable LatLon in file %s does not have two valid dimension numbers - ignored\n", HH->name);
+		}
 		header->n_columns = (uint32_t) lens[HH->xy_dim[0]];
 		header->n_rows = (uint32_t) lens[HH->xy_dim[1]];
 
@@ -628,7 +634,7 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 			gmtlib_nc_get_att_vtext (GMT, ncid, NC_GLOBAL, "source", header, header->command, GMT_GRID_COMMAND_LEN320);
 		gmtlib_nc_get_att_vtext (GMT, ncid, NC_GLOBAL, "description", header, header->remark, GMT_GRID_REMARK_LEN160);
 		header->registration = GMT_GRID_NODE_REG;
-		if (!nc_get_att_int (ncid, NC_GLOBAL, "node_offset", &i)) {	/* GMT wrote the registration in the grid */
+		if (!gmtlib_nc_get_att_n(ncid, NC_GLOBAL, "node_offset", NC_INT, &i, sizeof(i))) {	/* GMT wrote the registration in the grid */
 			header->registration = i;
 			set_reg = false;	/* Do not update it below since we know the registration */
 		}
@@ -693,7 +699,7 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 			!(nc_get_att_double (ncid, ids[HH->xy_dim[0]], "valid_min", &dummy[0]) +
 			nc_get_att_double (ncid, ids[HH->xy_dim[0]], "valid_max", &dummy[1])));
 		*/
-		has_range = (!nc_get_att_double (ncid, ids[HH->xy_dim[0]], "actual_range", dummy));
+		has_range = (!gmtlib_nc_get_att_n(ncid, ids[HH->xy_dim[0]], "actual_range", NC_DOUBLE, dummy, sizeof(dummy)));
 
 		if (has_vector && has_range) {	/* Has both so we can do a basic sanity check */
 
@@ -795,12 +801,12 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 
 		/*
 		// Don't understand what this was meant to do. It screwes the coordinates when yy have a valid_min|max
-		has_range = (!nc_get_att_double (ncid, ids[HH->xy_dim[1]], "actual_range", dummy) ||
-			!nc_get_att_double (ncid, ids[HH->xy_dim[1]], "valid_range", dummy) ||
-			!(nc_get_att_double (ncid, ids[HH->xy_dim[1]], "valid_min", &dummy[0]) +
-			nc_get_att_double (ncid, ids[HH->xy_dim[1]], "valid_max", &dummy[1])));
+		has_range = (!gmtlib_nc_get_att_n(ncid, ids[HH->xy_dim[1]], "actual_range", NC_DOUBLE, dummy, sizeof(dummy)) ||
+			!gmtlib_nc_get_att_n(ncid, ids[HH->xy_dim[1]], "valid_range", NC_DOUBLE, dummy, sizeof(dummy)) ||
+			!(gmtlib_nc_get_att_n(ncid, ids[HH->xy_dim[1]], "valid_min", NC_DOUBLE, &dummy[0], sizeof(dummy[0])) +
+			gmtlib_nc_get_att_n(ncid, ids[HH->xy_dim[1]], "valid_max", NC_DOUBLE, &dummy[1], sizeof(dummy[1]))));
 		*/
-		has_range = (!nc_get_att_double (ncid, ids[HH->xy_dim[1]], "actual_range", dummy));
+		has_range = (!gmtlib_nc_get_att_n(ncid, ids[HH->xy_dim[1]], "actual_range", NC_DOUBLE, dummy, sizeof(dummy)));
 
 		if (has_vector && has_range) {	/* Has both so we can do a basic sanity check */
 			threshold = (0.5+GMT_CONV5_LIMIT) * dy;
@@ -933,23 +939,23 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 
 		/* Get information about z variable */
 		gmtnc_get_units (GMT, ncid, z_id, header->z_units);
-		if (nc_get_att_double (ncid, z_id, "scale_factor", &header->z_scale_factor)) header->z_scale_factor = 1.0;
-		if (nc_get_att_double (ncid, z_id, "add_offset", &header->z_add_offset)) header->z_add_offset = 0.0;
+		if (gmtlib_nc_get_att_n(ncid, z_id, "scale_factor", NC_DOUBLE, &header->z_scale_factor, sizeof(header->z_scale_factor))) header->z_scale_factor = 1.0;
+		if (gmtlib_nc_get_att_n(ncid, z_id, "add_offset", NC_DOUBLE, &header->z_add_offset, sizeof(header->z_add_offset))) header->z_add_offset = 0.0;
 #ifdef DOUBLE_PRECISION_GRID
-		if (nc_get_att_double (ncid, z_id, "_FillValue", &header->nan_value))
-		    nc_get_att_double (ncid, z_id, "missing_value", &header->nan_value);
+		if (gmtlib_nc_get_att_n(ncid, z_id, "_FillValue", NC_DOUBLE, &header->nan_value, sizeof(header->nan_value)))
+		    gmtlib_nc_get_att_n(ncid, z_id, "missing_value", NC_DOUBLE, &header->nan_value, sizeof(header->nan_value));
 #else
-		if (nc_get_att_float (ncid, z_id, "_FillValue", &header->nan_value))
-		    nc_get_att_float (ncid, z_id, "missing_value", &header->nan_value);
+		if (gmtlib_nc_get_att_n(ncid, z_id, "_FillValue", NC_FLOAT, &header->nan_value, sizeof(header->nan_value)))
+		    gmtlib_nc_get_att_n(ncid, z_id, "missing_value", NC_FLOAT, &header->nan_value, sizeof(header->nan_value));
 #endif
-		if (!nc_get_att_double (ncid, z_id, "actual_range", dummy)) {
+		if (!gmtlib_nc_get_att_n(ncid, z_id, "actual_range", NC_DOUBLE, dummy, sizeof(dummy))) {
 			/* z-limits need to be converted from actual to internal grid units. */
 			header->z_min = (dummy[0] - header->z_add_offset) / header->z_scale_factor;
 			header->z_max = (dummy[1] - header->z_add_offset) / header->z_scale_factor;
 		}
-		else if (!nc_get_att_double (ncid, z_id, "valid_range", dummy) ||
-			!(nc_get_att_double (ncid, ids[HH->xy_dim[1]], "valid_min", &dummy[0]) +
-			nc_get_att_double (ncid, ids[HH->xy_dim[1]], "valid_max", &dummy[1]))) {
+		else if (!gmtlib_nc_get_att_n(ncid, z_id, "valid_range", NC_DOUBLE, dummy, sizeof(dummy)) ||
+			!(gmtlib_nc_get_att_n(ncid, ids[HH->xy_dim[1]], "valid_min", NC_DOUBLE, &dummy[0], sizeof(dummy[0])) +
+			gmtlib_nc_get_att_n(ncid, ids[HH->xy_dim[1]], "valid_max", NC_DOUBLE, &dummy[1], sizeof(dummy[1])))) {
 			/* Valid range is already in packed units, so do not convert */
 			header->z_min = dummy[0], header->z_max = dummy[1];
 		}
@@ -1571,11 +1577,11 @@ int gmtlib_is_nc_grid (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *header) {
 	/* Returns GMT_NOERROR if NetCDF grid */
 	int ncid, z_id = GMT_NOTSET, j = 0, nvars, ndims, err, old = false;
 	nc_type z_type;
-	char varname[GMT_GRID_VARNAME_LEN80];
+	char varname[sizeof(((struct GMT_GRID_HEADER_HIDDEN *)NULL)->varname)];
 	struct GMT_GRID_HEADER_HIDDEN *HH = gmt_get_H_hidden (header);
 
 	/* Extract levels name from variable name */
-	strncpy (varname, HH->varname, GMT_GRID_VARNAME_LEN80-1);
+	strcpy(varname, HH->varname);	/* Same size */
 	if (varname[0]) {
 		j = 0;
 		while (varname[j] && varname[j] != '[' && varname[j] != '(') j++;
@@ -2019,7 +2025,7 @@ int gmt_nc_read_cube_info (struct GMT_CTRL *GMT, char *file, double *w_range, ui
 	int has_vector, ndims = 0, z_dim, status;
 	uint64_t n_layers = 0;
 	size_t lens[5];
-	char varname[GMT_GRID_VARNAME_LEN80], dimname[GMT_GRID_UNIT_LEN80], z_units[GMT_GRID_UNIT_LEN80];
+	char varname[NC_MAX_NAME+1], dimname[NC_MAX_NAME+1], z_units[GMT_GRID_UNIT_LEN80];
 	double *z = NULL, dummy[2] = {0.0, 0.0};
 
 	gmt_M_err_trap (gmt_nc_open (GMT, file, NC_NOWRITE, &ncid));
@@ -2074,10 +2080,10 @@ int gmt_nc_read_cube_info (struct GMT_CTRL *GMT, char *file, double *w_range, ui
 	}
 
 	if (w_range) gmt_M_memset (w_range, 2U, double);
-	if (w_range && (!nc_get_att_double (ncid, z_id, "actual_range", dummy) ||
-			!nc_get_att_double (ncid, z_id, "valid_range", dummy) ||
-			!(nc_get_att_double (ncid, z_id, "valid_min", &dummy[0]) +
-			nc_get_att_double (ncid, z_id, "valid_max", &dummy[1]))))
+	if (w_range && (!gmtlib_nc_get_att_n(ncid, z_id, "actual_range", NC_DOUBLE, dummy, sizeof(dummy)) ||
+			!gmtlib_nc_get_att_n(ncid, z_id, "valid_range", NC_DOUBLE, dummy, sizeof(dummy)) ||
+			!(gmtlib_nc_get_att_n(ncid, z_id, "valid_min", NC_DOUBLE, &dummy[0], sizeof(dummy[0])) +
+			gmtlib_nc_get_att_n(ncid, z_id, "valid_max", NC_DOUBLE, &dummy[1], sizeof(dummy[1])))))
 		gmt_M_memcpy (w_range, dummy, 2U, double);
 
 	*zarray = z;

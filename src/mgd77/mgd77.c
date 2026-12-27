@@ -29,6 +29,7 @@
  *-------------------------------------------------------------------------*/
 
 #include "mgd77.h"
+#include "gmt_internals.h"
 #include "mgd77_IGF_coeffs.h"
 #include "mgd77_init.h"
 #include "mgd77_recalc.h"
@@ -2315,7 +2316,7 @@ static int mgd77_read_header_record_cdf (struct GMT_CTRL *GMT, char *file, struc
 	int n_vars, n_dims, dims[2] = {0, 0};
 	int id, c, i, c_id[2] = {0, 0}, err;
 	size_t count[2] = {0, 0}, length;
-	char name[32] = {""}, text[GMT_BUFSIZ] = {""};
+	char name[NC_MAX_NAME+1] = {""}, text[GMT_BUFSIZ] = {""};
 
 	if (!F->path[0] && MGD77_Open_File (GMT, file, F, MGD77_READ_MODE)) return (GMT_NOTSET);			/* Basically sets the path */
 
@@ -2360,7 +2361,7 @@ static int mgd77_read_header_record_cdf (struct GMT_CTRL *GMT, char *file, struc
 
 	/* GET PDR WRAP AMOUNT.  IF PRESENT AND > 0 WE MUST RECALCULATE DEPTHS FROM TWT AND APPLY UNWRAPPING */
 
-	if (nc_get_att_double (F->nc_id, NC_GLOBAL, "PDR_wrap", &H->PDR_wrap) == NC_ENOTATT) H->PDR_wrap = 0.0;	/* No PDR wrapping to undo */
+	if (gmtlib_nc_get_att_n(F->nc_id, NC_GLOBAL, "PDR_wrap", NC_DOUBLE, &H->PDR_wrap, sizeof(H->PDR_wrap)) == NC_ENOTATT) H->PDR_wrap = 0.0;	/* No PDR wrapping to undo */
 
 	/* GET INFORMATION OF ALL COLUMNS AND STORE IN HEADER STRUCTURE */
 
@@ -2392,32 +2393,36 @@ static int mgd77_read_header_record_cdf (struct GMT_CTRL *GMT, char *file, struc
 		MGD77_nc_status (GMT, nc_inq_vartype    (F->nc_id, id, &H->info[c].col[c_id[c]].type));	/* Get data type */
 		/* Look for optional attributes */
 		if (nc_inq_attlen   (F->nc_id, id, "long_name", &length) != NC_ENOTATT) {		/* Get long name */
-			MGD77_nc_status (GMT, nc_get_att_text   (F->nc_id, id, "long_name", text));	text[length] = '\0';
+			MGD77_nc_status (GMT, gmtlib_nc_get_att_n(F->nc_id, id, "long_name", NC_CHAR, text, sizeof(text)));
 			H->info[c].col[c_id[c]].name = strdup (text);
 		}
 		if (nc_inq_attlen (F->nc_id, id, "units", &length) != NC_ENOTATT) {	/* Get units */
-			MGD77_nc_status (GMT, nc_get_att_text   (F->nc_id, id, "units", text));	text[length] = '\0';
+			MGD77_nc_status (GMT, gmtlib_nc_get_att_n(F->nc_id, id, "units", NC_CHAR, text, sizeof(text)));
 			H->info[c].col[c_id[c]].units = strdup (text);
 		}
 		if (nc_inq_attlen (F->nc_id, id, "comment", &length) != NC_ENOTATT) {	/* get comments */
-			MGD77_nc_status (GMT, nc_get_att_text   (F->nc_id, id, "comment", text));	text[length] = '\0';
+			MGD77_nc_status (GMT, gmtlib_nc_get_att_n(F->nc_id, id, "comment", NC_CHAR, text, sizeof(text)));
 			H->info[c].col[c_id[c]].comment = strdup (text);
 		}
-		if (nc_get_att_double (F->nc_id, id, "scale_factor", &H->info[c].col[c_id[c]].factor) == NC_ENOTATT) H->info[c].col[c_id[c]].factor = 1.0;	/* Get scale for reading */
-		if (nc_get_att_double (F->nc_id, id, "add_offset",   &H->info[c].col[c_id[c]].offset) == NC_ENOTATT) H->info[c].col[c_id[c]].offset = 0.0;	/* Get offset for reading */
+		if (gmtlib_nc_get_att_n(F->nc_id, id, "scale_factor", NC_DOUBLE, &H->info[c].col[c_id[c]].factor, sizeof(H->info[c].col[c_id[c]].factor)) == NC_ENOTATT) H->info[c].col[c_id[c]].factor = 1.0;	/* Get scale for reading */
+		if (gmtlib_nc_get_att_n(F->nc_id, id, "add_offset", NC_DOUBLE, &H->info[c].col[c_id[c]].offset, sizeof(H->info[c].col[c_id[c]].offset)) == NC_ENOTATT) H->info[c].col[c_id[c]].offset = 0.0;	/* Get offset for reading */
 
 		/* In addition to scale_factor/offset, which are used to temporarily scale data to fit in the given nc_type format,
 		 * it may have been discovered that the stored data are in the wrong unit (e.g., fathoms instead of meters, mGal instead of 0.1 mGal).
 		 * Two optional terms, corr_factor and corr_offset, if present, are used to correct such mistakes (since original data are not to be changed).
 		 */
-		if (nc_get_att_double (F->nc_id, id, "corr_factor",   &H->info[c].col[c_id[c]].corr_factor) == NC_ENOTATT) H->info[c].col[c_id[c]].corr_factor = 1.0;
-		if (nc_get_att_double (F->nc_id, id, "corr_offset",   &H->info[c].col[c_id[c]].corr_offset) == NC_ENOTATT) H->info[c].col[c_id[c]].corr_offset = 0.0;
+		if (gmtlib_nc_get_att_n(F->nc_id, id, "corr_factor", NC_DOUBLE, &H->info[c].col[c_id[c]].corr_factor, sizeof(H->info[c].col[c_id[c]].corr_factor)) == NC_ENOTATT) H->info[c].col[c_id[c]].corr_factor = 1.0;
+		if (gmtlib_nc_get_att_n(F->nc_id, id, "corr_offset", NC_DOUBLE, &H->info[c].col[c_id[c]].corr_offset, sizeof(H->info[c].col[c_id[c]].corr_offset)) == NC_ENOTATT) H->info[c].col[c_id[c]].corr_offset = 0.0;
 
 		/* Some fields may have an adjustment flag which usually means an anomaly needs to be recomputed from observations and a regional field */
-		if (nc_get_att_int (F->nc_id, id, "adjust",   &H->info[c].col[c_id[c]].adjust) == NC_ENOTATT) H->info[c].col[c_id[c]].adjust = 0;
+		if (gmtlib_nc_get_att_n(F->nc_id, id, "adjust", NC_INT, &H->info[c].col[c_id[c]].adjust, sizeof(H->info[c].col[c_id[c]].adjust)) == NC_ENOTATT) H->info[c].col[c_id[c]].adjust = 0;
 
 		H->info[c].col[c_id[c]].var_id = id;				/* Save the netCDF variable ID */
 		MGD77_nc_status (GMT, nc_inq_varndims (F->nc_id, id, &n_dims));	/* Get number of dimensions */
+		if (n_dims > 2) {	/* No such thing in a MGD77+ file, and dims only has room for two */
+			GMT_Report(GMT->parent, GMT_MSG_ERROR, "Variable %s in file %s has %d dimensions - not a MGD77+ file\n", name, file, n_dims);
+			return (MGD77_ERROR_NOT_MGD77PLUS);
+		}
 		MGD77_nc_status (GMT, nc_inq_vardimid (F->nc_id, id, dims));		/* Get dimension id(s) of this variable */
 		if (n_dims == 2) {	/* Variable is a 2-D text array */
 			MGD77_nc_status (GMT, nc_inq_dimlen (F->nc_id, dims[1], &count[1]));	/* Get length of each string */

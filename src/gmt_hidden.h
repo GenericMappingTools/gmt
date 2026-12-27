@@ -158,7 +158,7 @@ struct GMT_GRID_HEADER_HIDDEN {
 	unsigned int grdtype;                 /* 0 for Cartesian, > 0 for geographic and depends on 360 periodicity [see GMT_enum_grdtype in gmt_grd.h] */
 	unsigned int reset_pad;               /* true in cases where we need a subset from a memory grid and must compute node index separately */
 	char name[GMT_GRID_NAME_LEN256];      /* Actual name of the file after any ?<varname> and =<stuff> has been removed */
-	char varname[GMT_GRID_VARNAME_LEN80]; /* NetCDF: variable name */
+	char varname[GMT_LEN512];             /* NetCDF: variable name; must be able to hold NC_MAX_NAME characters */
 	char *title;					      /* Title string not limited to GMT_GRID_TITLE_LEN80 characters */
 	char *cpt; 						      /* Name of default CPT for a remote grid subset written via grdcut */
 	char *command;					      /* Command/history string not limited to GMT_GRID_TITLE_LEN80 characters */

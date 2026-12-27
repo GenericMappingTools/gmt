@@ -110,36 +110,36 @@ int gmt_cdf_grd_info (struct GMT_CTRL *GMT, int ncid, struct GMT_GRID_HEADER *he
 
 	if (job == 'r') {
 		int reg;
-		gmt_M_err_trap (nc_get_att_text (ncid, x_range_id, "units", header->x_units));
-		gmt_M_err_trap (nc_get_att_text (ncid, y_range_id, "units", header->y_units));
-		gmt_M_err_trap (nc_get_att_text (ncid, z_range_id, "units", header->z_units));
-		gmt_M_err_trap (nc_get_att_double (ncid, z_id, "scale_factor", &header->z_scale_factor));
-		gmt_M_err_trap (nc_get_att_double (ncid, z_id, "add_offset", &header->z_add_offset));
-		gmt_M_err_trap (nc_get_att_int (ncid, z_id, "node_offset", &reg));
+		gmt_M_err_trap (gmtlib_nc_get_att_n(ncid, x_range_id, "units", NC_CHAR, header->x_units, sizeof(header->x_units)));
+		gmt_M_err_trap (gmtlib_nc_get_att_n(ncid, y_range_id, "units", NC_CHAR, header->y_units, sizeof(header->y_units)));
+		gmt_M_err_trap (gmtlib_nc_get_att_n(ncid, z_range_id, "units", NC_CHAR, header->z_units, sizeof(header->z_units)));
+		gmt_M_err_trap (gmtlib_nc_get_att_n(ncid, z_id, "scale_factor", NC_DOUBLE, &header->z_scale_factor, sizeof(header->z_scale_factor)));
+		gmt_M_err_trap (gmtlib_nc_get_att_n(ncid, z_id, "add_offset", NC_DOUBLE, &header->z_add_offset, sizeof(header->z_add_offset)));
+		gmt_M_err_trap (gmtlib_nc_get_att_n(ncid, z_id, "node_offset", NC_INT, &reg, sizeof(reg)));
 		header->registration = reg;
 #ifdef DOUBLE_PRECISION_GRID
-		nc_get_att_double (ncid, z_id, "_FillValue", &header->nan_value);
+		gmtlib_nc_get_att_n(ncid, z_id, "_FillValue", NC_DOUBLE, &header->nan_value, sizeof(header->nan_value));
 #else
-		nc_get_att_float (ncid, z_id, "_FillValue", &header->nan_value);
+		gmtlib_nc_get_att_n(ncid, z_id, "_FillValue", NC_FLOAT, &header->nan_value, sizeof(header->nan_value));
 #endif
-		gmt_M_err_trap (nc_get_att_text (ncid, NC_GLOBAL, "title", header->title));
-		gmt_M_err_trap (nc_get_att_text (ncid, NC_GLOBAL, "source", text));
+		gmt_M_err_trap (gmtlib_nc_get_att_n(ncid, NC_GLOBAL, "title", NC_CHAR, header->title, sizeof(header->title)));
+		gmt_M_err_trap (gmtlib_nc_get_att_n(ncid, NC_GLOBAL, "source", NC_CHAR, text, sizeof(text)));
 		strncpy (header->command, text, GMT_GRID_COMMAND_LEN320-1);
 		strncpy (header->remark, &text[GMT_GRID_COMMAND_LEN320], GMT_GRID_REMARK_LEN160-1);
 
-		gmt_M_err_trap (nc_get_var_double (ncid, x_range_id, dummy));
+		gmt_M_err_trap (gmtlib_nc_get_var_n(ncid, x_range_id, NC_DOUBLE, dummy, sizeof(dummy)));
 		header->wesn[XLO] = dummy[0];
 		header->wesn[XHI] = dummy[1];
-		gmt_M_err_trap (nc_get_var_double (ncid, y_range_id, dummy));
+		gmt_M_err_trap (gmtlib_nc_get_var_n(ncid, y_range_id, NC_DOUBLE, dummy, sizeof(dummy)));
 		header->wesn[YLO] = dummy[0];
 		header->wesn[YHI] = dummy[1];
-		gmt_M_err_trap (nc_get_var_double (ncid, inc_id, dummy));
+		gmt_M_err_trap (gmtlib_nc_get_var_n(ncid, inc_id, NC_DOUBLE, dummy, sizeof(dummy)));
 		header->inc[GMT_X] = dummy[0];
 		header->inc[GMT_Y] = dummy[1];
-		gmt_M_err_trap (nc_get_var_int (ncid, nm_id, nm));
+		gmt_M_err_trap (gmtlib_nc_get_var_n(ncid, nm_id, NC_INT, nm, sizeof(nm)));
 		header->n_columns = nm[0];
 		header->n_rows = nm[1];
-		gmt_M_err_trap (nc_get_var_double (ncid, z_range_id, dummy));
+		gmt_M_err_trap (gmtlib_nc_get_var_n(ncid, z_range_id, NC_DOUBLE, dummy, sizeof(dummy)));
 		header->z_min = dummy[0];
 		header->z_max = dummy[1];
 		//HH->row_order = k_nc_start_north; /* N->S but that is just when read.  We don't want to set this for writing later */

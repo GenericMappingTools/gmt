@@ -18,6 +18,7 @@
  */
 
 #include "mgd77_functions.h"
+#include "gmt_internals.h"
 
 void MGD77_Read_Header_Params (struct GMT_CTRL *C, struct MGD77_CONTROL *F, struct MGD77_HEADER_PARAMS **P) {
 	/* Read the netCDF-encoded MGD77 header parameters as attributes of the data set.
@@ -29,78 +30,78 @@ void MGD77_Read_Header_Params (struct GMT_CTRL *C, struct MGD77_CONTROL *F, stru
 
 	L = MGD77_Header_Lookup;
 
-	L[MGD77_Param_Key(C,1,2)].revised = MGD77_Get_Param (C, F, "Survey_Identifier", P[0]->Survey_Identifier, P[1]->Survey_Identifier);
-	L[MGD77_Param_Key(C,1,3)].revised = MGD77_Get_Param (C, F, "Format_Acronym", P[0]->Format_Acronym, P[1]->Format_Acronym);
-	L[MGD77_Param_Key(C,1,4)].revised = MGD77_Get_Param (C, F, "Data_Center_File_Number", P[0]->Data_Center_File_Number, P[1]->Data_Center_File_Number);
-	L[MGD77_Param_Key(C,1,5)].revised = MGD77_Get_Param (C, F, "Parameters_Surveyed_Code", P[0]->Parameters_Surveyed_Code, P[1]->Parameters_Surveyed_Code);
-	L[MGD77_Param_Key(C,1,10)].revised = MGD77_Get_Param (C, F, "File_Creation_Year", P[0]->File_Creation_Year, P[1]->File_Creation_Year);
-	L[MGD77_Param_Key(C,1,11)].revised = MGD77_Get_Param (C, F, "File_Creation_Month", P[0]->File_Creation_Month, P[1]->File_Creation_Month);
-	L[MGD77_Param_Key(C,1,12)].revised = MGD77_Get_Param (C, F, "File_Creation_Day", P[0]->File_Creation_Day, P[1]->File_Creation_Day);
-	L[MGD77_Param_Key(C,1,13)].revised = MGD77_Get_Param (C, F, "Source_Institution", P[0]->Source_Institution, P[1]->Source_Institution);
-	L[MGD77_Param_Key(C,2,1)].revised = MGD77_Get_Param (C, F, "Country", P[0]->Country, P[1]->Country);
-	L[MGD77_Param_Key(C,2,2)].revised = MGD77_Get_Param (C, F, "Platform_Name", P[0]->Platform_Name, P[1]->Platform_Name);
-	L[MGD77_Param_Key(C,2,3)].revised = MGD77_Get_Param (C, F, "Platform_Type_Code", &P[0]->Platform_Type_Code, &P[1]->Platform_Type_Code);
-	L[MGD77_Param_Key(C,2,4)].revised = MGD77_Get_Param (C, F, "Platform_Type", P[0]->Platform_Type, P[1]->Platform_Type);
-	L[MGD77_Param_Key(C,2,5)].revised = MGD77_Get_Param (C, F, "Chief_Scientist", P[0]->Chief_Scientist, P[1]->Chief_Scientist);
-	L[MGD77_Param_Key(C,3,1)].revised = MGD77_Get_Param (C, F, "Project_Cruise_Leg", P[0]->Project_Cruise_Leg, P[1]->Project_Cruise_Leg);
-	L[MGD77_Param_Key(C,3,2)].revised = MGD77_Get_Param (C, F, "Funding", P[0]->Funding, P[1]->Funding);
-	L[MGD77_Param_Key(C,4,1)].revised = MGD77_Get_Param (C, F, "Survey_Departure_Year", P[0]->Survey_Departure_Year, P[1]->Survey_Departure_Year);
-	L[MGD77_Param_Key(C,4,2)].revised = MGD77_Get_Param (C, F, "Survey_Departure_Month", P[0]->Survey_Departure_Month, P[1]->Survey_Departure_Month);
-	L[MGD77_Param_Key(C,4,3)].revised = MGD77_Get_Param (C, F, "Survey_Departure_Day", P[0]->Survey_Departure_Day, P[1]->Survey_Departure_Day);
-	L[MGD77_Param_Key(C,4,4)].revised = MGD77_Get_Param (C, F, "Port_of_Departure", P[0]->Port_of_Departure, P[1]->Port_of_Departure);
-	L[MGD77_Param_Key(C,4,5)].revised = MGD77_Get_Param (C, F, "Survey_Arrival_Year", P[0]->Survey_Arrival_Year, P[1]->Survey_Arrival_Year);
-	L[MGD77_Param_Key(C,4,6)].revised = MGD77_Get_Param (C, F, "Survey_Arrival_Month", P[0]->Survey_Arrival_Month, P[1]->Survey_Arrival_Month);
-	L[MGD77_Param_Key(C,4,7)].revised = MGD77_Get_Param (C, F, "Survey_Arrival_Day", P[0]->Survey_Arrival_Day, P[1]->Survey_Arrival_Day);
-	L[MGD77_Param_Key(C,4,8)].revised = MGD77_Get_Param (C, F, "Port_of_Arrival", P[0]->Port_of_Arrival, P[1]->Port_of_Arrival);
-	L[MGD77_Param_Key(C,5,1)].revised = MGD77_Get_Param (C, F, "Navigation_Instrumentation", P[0]->Navigation_Instrumentation, P[1]->Navigation_Instrumentation);
-	L[MGD77_Param_Key(C,5,2)].revised = MGD77_Get_Param (C, F, "Geodetic_Datum_Position_Determination_Method", P[0]->Geodetic_Datum_Position_Determination_Method, P[1]->Geodetic_Datum_Position_Determination_Method);
-	L[MGD77_Param_Key(C,6,1)].revised = MGD77_Get_Param (C, F, "Bathymetry_Instrumentation", P[0]->Bathymetry_Instrumentation, P[1]->Bathymetry_Instrumentation);
-	L[MGD77_Param_Key(C,6,2)].revised = MGD77_Get_Param (C, F, "Bathymetry_Add_Forms_of_Data", P[0]->Bathymetry_Add_Forms_of_Data, P[1]->Bathymetry_Add_Forms_of_Data);
-	L[MGD77_Param_Key(C,7,1)].revised = MGD77_Get_Param (C, F, "Magnetics_Instrumentation", P[0]->Magnetics_Instrumentation, P[1]->Magnetics_Instrumentation);
-	L[MGD77_Param_Key(C,7,2)].revised = MGD77_Get_Param (C, F, "Magnetics_Add_Forms_of_Data", P[0]->Magnetics_Add_Forms_of_Data, P[1]->Magnetics_Add_Forms_of_Data);
-	L[MGD77_Param_Key(C,8,1)].revised = MGD77_Get_Param (C, F, "Gravity_Instrumentation", P[0]->Gravity_Instrumentation, P[1]->Gravity_Instrumentation);
-	L[MGD77_Param_Key(C,8,2)].revised = MGD77_Get_Param (C, F, "Gravity_Add_Forms_of_Data", P[0]->Gravity_Add_Forms_of_Data, P[1]->Gravity_Add_Forms_of_Data);
-	L[MGD77_Param_Key(C,9,1)].revised = MGD77_Get_Param (C, F, "Seismic_Instrumentation", P[0]->Seismic_Instrumentation, P[1]->Seismic_Instrumentation);
-	L[MGD77_Param_Key(C,9,2)].revised = MGD77_Get_Param (C, F, "Seismic_Data_Formats", P[0]->Seismic_Data_Formats, P[1]->Seismic_Data_Formats);
-	L[MGD77_Param_Key(C,10,1)].revised = MGD77_Get_Param (C, F, "Format_Type", &P[0]->Format_Type, &P[1]->Format_Type);
-	L[MGD77_Param_Key(C,10,2)].revised = MGD77_Get_Param (C, F, "Format_Description", P[0]->Format_Description, P[1]->Format_Description);
-	L[MGD77_Param_Key(C,11,1)].revised = MGD77_Get_Param (C, F, "Topmost_Latitude", P[0]->Topmost_Latitude, P[1]->Topmost_Latitude);
-	L[MGD77_Param_Key(C,11,2)].revised = MGD77_Get_Param (C, F, "Bottommost_Latitude", P[0]->Bottommost_Latitude, P[1]->Bottommost_Latitude);
-	L[MGD77_Param_Key(C,11,3)].revised = MGD77_Get_Param (C, F, "Leftmost_Longitude", P[0]->Leftmost_Longitude, P[1]->Leftmost_Longitude);
-	L[MGD77_Param_Key(C,11,4)].revised = MGD77_Get_Param (C, F, "Rightmost_Longitude", P[0]->Rightmost_Longitude, P[1]->Rightmost_Longitude);
-	L[MGD77_Param_Key(C,12,1)].revised = MGD77_Get_Param (C, F, "Bathymetry_Digitizing_Rate", P[0]->Bathymetry_Digitizing_Rate, P[1]->Bathymetry_Digitizing_Rate);
-	L[MGD77_Param_Key(C,12,2)].revised = MGD77_Get_Param (C, F, "Bathymetry_Sampling_Rate", P[0]->Bathymetry_Sampling_Rate, P[1]->Bathymetry_Sampling_Rate);
-	L[MGD77_Param_Key(C,12,3)].revised = MGD77_Get_Param (C, F, "Bathymetry_Assumed_Sound_Velocity", P[0]->Bathymetry_Assumed_Sound_Velocity, P[1]->Bathymetry_Assumed_Sound_Velocity);
-	L[MGD77_Param_Key(C,12,4)].revised = MGD77_Get_Param (C, F, "Bathymetry_Datum_Code", P[0]->Bathymetry_Datum_Code, P[1]->Bathymetry_Datum_Code);
-	L[MGD77_Param_Key(C,12,5)].revised = MGD77_Get_Param (C, F, "Bathymetry_Interpolation_Scheme", P[0]->Bathymetry_Interpolation_Scheme, P[1]->Bathymetry_Interpolation_Scheme);
-	L[MGD77_Param_Key(C,13,1)].revised = MGD77_Get_Param (C, F, "Magnetics_Digitizing_Rate", P[0]->Magnetics_Digitizing_Rate, P[1]->Magnetics_Digitizing_Rate);
-	L[MGD77_Param_Key(C,13,2)].revised = MGD77_Get_Param (C, F, "Magnetics_Sampling_Rate", P[0]->Magnetics_Sampling_Rate, P[1]->Magnetics_Sampling_Rate);
-	L[MGD77_Param_Key(C,13,3)].revised = MGD77_Get_Param (C, F, "Magnetics_Sensor_Tow_Distance", P[0]->Magnetics_Sensor_Tow_Distance, P[1]->Magnetics_Sensor_Tow_Distance);
-	L[MGD77_Param_Key(C,13,4)].revised = MGD77_Get_Param (C, F, "Magnetics_Sensor_Depth", P[0]->Magnetics_Sensor_Depth, P[1]->Magnetics_Sensor_Depth);
-	L[MGD77_Param_Key(C,13,5)].revised = MGD77_Get_Param (C, F, "Magnetics_Sensor_Separation", P[0]->Magnetics_Sensor_Separation, P[1]->Magnetics_Sensor_Separation);
-	L[MGD77_Param_Key(C,13,6)].revised = MGD77_Get_Param (C, F, "Magnetics_Ref_Field_Code", P[0]->Magnetics_Ref_Field_Code, P[1]->Magnetics_Ref_Field_Code);
-	L[MGD77_Param_Key(C,13,7)].revised = MGD77_Get_Param (C, F, "Magnetics_Ref_Field", P[0]->Magnetics_Ref_Field, P[1]->Magnetics_Ref_Field);
-	L[MGD77_Param_Key(C,13,8)].revised = MGD77_Get_Param (C, F, "Magnetics_Method_Applying_Res_Field", P[0]->Magnetics_Method_Applying_Res_Field, P[1]->Magnetics_Method_Applying_Res_Field);
-	L[MGD77_Param_Key(C,14,1)].revised = MGD77_Get_Param (C, F, "Gravity_Digitizing_Rate", P[0]->Gravity_Digitizing_Rate, P[1]->Gravity_Digitizing_Rate);
-	L[MGD77_Param_Key(C,14,2)].revised = MGD77_Get_Param (C, F, "Gravity_Sampling_Rate", P[0]->Gravity_Sampling_Rate, P[1]->Gravity_Sampling_Rate);
-	L[MGD77_Param_Key(C,14,3)].revised = MGD77_Get_Param (C, F, "Gravity_Theoretical_Formula_Code", &P[0]->Gravity_Theoretical_Formula_Code, &P[1]->Gravity_Theoretical_Formula_Code);
-	L[MGD77_Param_Key(C,14,4)].revised = MGD77_Get_Param (C, F, "Gravity_Theoretical_Formula", P[0]->Gravity_Theoretical_Formula, P[1]->Gravity_Theoretical_Formula);
-	L[MGD77_Param_Key(C,14,5)].revised = MGD77_Get_Param (C, F, "Gravity_Reference_System_Code", &P[0]->Gravity_Reference_System_Code, &P[1]->Gravity_Reference_System_Code);
-	L[MGD77_Param_Key(C,14,6)].revised = MGD77_Get_Param (C, F, "Gravity_Reference_System", P[0]->Gravity_Reference_System, P[1]->Gravity_Reference_System);
-	L[MGD77_Param_Key(C,14,7)].revised = MGD77_Get_Param (C, F, "Gravity_Corrections_Applied", P[0]->Gravity_Corrections_Applied, P[1]->Gravity_Corrections_Applied);
-	L[MGD77_Param_Key(C,15,1)].revised = MGD77_Get_Param (C, F, "Gravity_Departure_Base_Station", P[0]->Gravity_Departure_Base_Station, P[1]->Gravity_Departure_Base_Station);
-	L[MGD77_Param_Key(C,15,2)].revised = MGD77_Get_Param (C, F, "Gravity_Departure_Base_Station_Name", P[0]->Gravity_Departure_Base_Station_Name, P[1]->Gravity_Departure_Base_Station_Name);
-	L[MGD77_Param_Key(C,15,3)].revised = MGD77_Get_Param (C, F, "Gravity_Arrival_Base_Station", P[0]->Gravity_Arrival_Base_Station, P[1]->Gravity_Arrival_Base_Station);
-	L[MGD77_Param_Key(C,15,4)].revised = MGD77_Get_Param (C, F, "Gravity_Arrival_Base_Station_Name", P[0]->Gravity_Arrival_Base_Station_Name, P[1]->Gravity_Arrival_Base_Station_Name);
-	L[MGD77_Param_Key(C,16,1)].revised = MGD77_Get_Param (C, F, "Number_of_Ten_Degree_Identifiers", P[0]->Number_of_Ten_Degree_Identifiers, P[1]->Number_of_Ten_Degree_Identifiers);
-	L[MGD77_Param_Key(C,16,2)].revised = MGD77_Get_Param (C, F, "Ten_Degree_Identifier", P[0]->Ten_Degree_Identifier, P[1]->Ten_Degree_Identifier);
-	L[MGD77_Param_Key(C,18,1)].revised = MGD77_Get_Param (C, F, "Additional_Documentation_1", P[0]->Additional_Documentation_1, P[1]->Additional_Documentation_1);
-	L[MGD77_Param_Key(C,19,1)].revised = MGD77_Get_Param (C, F, "Additional_Documentation_2", P[0]->Additional_Documentation_2, P[1]->Additional_Documentation_2);
-	L[MGD77_Param_Key(C,20,1)].revised = MGD77_Get_Param (C, F, "Additional_Documentation_3", P[0]->Additional_Documentation_3, P[1]->Additional_Documentation_3);
-	L[MGD77_Param_Key(C,21,1)].revised = MGD77_Get_Param (C, F, "Additional_Documentation_4", P[0]->Additional_Documentation_4, P[1]->Additional_Documentation_4);
-	L[MGD77_Param_Key(C,22,1)].revised = MGD77_Get_Param (C, F, "Additional_Documentation_5", P[0]->Additional_Documentation_5, P[1]->Additional_Documentation_5);
-	L[MGD77_Param_Key(C,23,1)].revised = MGD77_Get_Param (C, F, "Additional_Documentation_6", P[0]->Additional_Documentation_6, P[1]->Additional_Documentation_6);
-	L[MGD77_Param_Key(C,24,1)].revised = MGD77_Get_Param (C, F, "Additional_Documentation_7", P[0]->Additional_Documentation_7, P[1]->Additional_Documentation_7);
+	L[MGD77_Param_Key(C,1,2)].revised = MGD77_Get_Param_n(C, F, "Survey_Identifier", P[0]->Survey_Identifier, sizeof(P[0]->Survey_Identifier), P[1]->Survey_Identifier, sizeof(P[1]->Survey_Identifier));
+	L[MGD77_Param_Key(C,1,3)].revised = MGD77_Get_Param_n(C, F, "Format_Acronym", P[0]->Format_Acronym, sizeof(P[0]->Format_Acronym), P[1]->Format_Acronym, sizeof(P[1]->Format_Acronym));
+	L[MGD77_Param_Key(C,1,4)].revised = MGD77_Get_Param_n(C, F, "Data_Center_File_Number", P[0]->Data_Center_File_Number, sizeof(P[0]->Data_Center_File_Number), P[1]->Data_Center_File_Number, sizeof(P[1]->Data_Center_File_Number));
+	L[MGD77_Param_Key(C,1,5)].revised = MGD77_Get_Param_n(C, F, "Parameters_Surveyed_Code", P[0]->Parameters_Surveyed_Code, sizeof(P[0]->Parameters_Surveyed_Code), P[1]->Parameters_Surveyed_Code, sizeof(P[1]->Parameters_Surveyed_Code));
+	L[MGD77_Param_Key(C,1,10)].revised = MGD77_Get_Param_n(C, F, "File_Creation_Year", P[0]->File_Creation_Year, sizeof(P[0]->File_Creation_Year), P[1]->File_Creation_Year, sizeof(P[1]->File_Creation_Year));
+	L[MGD77_Param_Key(C,1,11)].revised = MGD77_Get_Param_n(C, F, "File_Creation_Month", P[0]->File_Creation_Month, sizeof(P[0]->File_Creation_Month), P[1]->File_Creation_Month, sizeof(P[1]->File_Creation_Month));
+	L[MGD77_Param_Key(C,1,12)].revised = MGD77_Get_Param_n(C, F, "File_Creation_Day", P[0]->File_Creation_Day, sizeof(P[0]->File_Creation_Day), P[1]->File_Creation_Day, sizeof(P[1]->File_Creation_Day));
+	L[MGD77_Param_Key(C,1,13)].revised = MGD77_Get_Param_n(C, F, "Source_Institution", P[0]->Source_Institution, sizeof(P[0]->Source_Institution), P[1]->Source_Institution, sizeof(P[1]->Source_Institution));
+	L[MGD77_Param_Key(C,2,1)].revised = MGD77_Get_Param_n(C, F, "Country", P[0]->Country, sizeof(P[0]->Country), P[1]->Country, sizeof(P[1]->Country));
+	L[MGD77_Param_Key(C,2,2)].revised = MGD77_Get_Param_n(C, F, "Platform_Name", P[0]->Platform_Name, sizeof(P[0]->Platform_Name), P[1]->Platform_Name, sizeof(P[1]->Platform_Name));
+	L[MGD77_Param_Key(C,2,3)].revised = MGD77_Get_Param_n(C, F, "Platform_Type_Code", &P[0]->Platform_Type_Code, sizeof(P[0]->Platform_Type_Code), &P[1]->Platform_Type_Code, sizeof(P[1]->Platform_Type_Code));
+	L[MGD77_Param_Key(C,2,4)].revised = MGD77_Get_Param_n(C, F, "Platform_Type", P[0]->Platform_Type, sizeof(P[0]->Platform_Type), P[1]->Platform_Type, sizeof(P[1]->Platform_Type));
+	L[MGD77_Param_Key(C,2,5)].revised = MGD77_Get_Param_n(C, F, "Chief_Scientist", P[0]->Chief_Scientist, sizeof(P[0]->Chief_Scientist), P[1]->Chief_Scientist, sizeof(P[1]->Chief_Scientist));
+	L[MGD77_Param_Key(C,3,1)].revised = MGD77_Get_Param_n(C, F, "Project_Cruise_Leg", P[0]->Project_Cruise_Leg, sizeof(P[0]->Project_Cruise_Leg), P[1]->Project_Cruise_Leg, sizeof(P[1]->Project_Cruise_Leg));
+	L[MGD77_Param_Key(C,3,2)].revised = MGD77_Get_Param_n(C, F, "Funding", P[0]->Funding, sizeof(P[0]->Funding), P[1]->Funding, sizeof(P[1]->Funding));
+	L[MGD77_Param_Key(C,4,1)].revised = MGD77_Get_Param_n(C, F, "Survey_Departure_Year", P[0]->Survey_Departure_Year, sizeof(P[0]->Survey_Departure_Year), P[1]->Survey_Departure_Year, sizeof(P[1]->Survey_Departure_Year));
+	L[MGD77_Param_Key(C,4,2)].revised = MGD77_Get_Param_n(C, F, "Survey_Departure_Month", P[0]->Survey_Departure_Month, sizeof(P[0]->Survey_Departure_Month), P[1]->Survey_Departure_Month, sizeof(P[1]->Survey_Departure_Month));
+	L[MGD77_Param_Key(C,4,3)].revised = MGD77_Get_Param_n(C, F, "Survey_Departure_Day", P[0]->Survey_Departure_Day, sizeof(P[0]->Survey_Departure_Day), P[1]->Survey_Departure_Day, sizeof(P[1]->Survey_Departure_Day));
+	L[MGD77_Param_Key(C,4,4)].revised = MGD77_Get_Param_n(C, F, "Port_of_Departure", P[0]->Port_of_Departure, sizeof(P[0]->Port_of_Departure), P[1]->Port_of_Departure, sizeof(P[1]->Port_of_Departure));
+	L[MGD77_Param_Key(C,4,5)].revised = MGD77_Get_Param_n(C, F, "Survey_Arrival_Year", P[0]->Survey_Arrival_Year, sizeof(P[0]->Survey_Arrival_Year), P[1]->Survey_Arrival_Year, sizeof(P[1]->Survey_Arrival_Year));
+	L[MGD77_Param_Key(C,4,6)].revised = MGD77_Get_Param_n(C, F, "Survey_Arrival_Month", P[0]->Survey_Arrival_Month, sizeof(P[0]->Survey_Arrival_Month), P[1]->Survey_Arrival_Month, sizeof(P[1]->Survey_Arrival_Month));
+	L[MGD77_Param_Key(C,4,7)].revised = MGD77_Get_Param_n(C, F, "Survey_Arrival_Day", P[0]->Survey_Arrival_Day, sizeof(P[0]->Survey_Arrival_Day), P[1]->Survey_Arrival_Day, sizeof(P[1]->Survey_Arrival_Day));
+	L[MGD77_Param_Key(C,4,8)].revised = MGD77_Get_Param_n(C, F, "Port_of_Arrival", P[0]->Port_of_Arrival, sizeof(P[0]->Port_of_Arrival), P[1]->Port_of_Arrival, sizeof(P[1]->Port_of_Arrival));
+	L[MGD77_Param_Key(C,5,1)].revised = MGD77_Get_Param_n(C, F, "Navigation_Instrumentation", P[0]->Navigation_Instrumentation, sizeof(P[0]->Navigation_Instrumentation), P[1]->Navigation_Instrumentation, sizeof(P[1]->Navigation_Instrumentation));
+	L[MGD77_Param_Key(C,5,2)].revised = MGD77_Get_Param_n(C, F, "Geodetic_Datum_Position_Determination_Method", P[0]->Geodetic_Datum_Position_Determination_Method, sizeof(P[0]->Geodetic_Datum_Position_Determination_Method), P[1]->Geodetic_Datum_Position_Determination_Method, sizeof(P[1]->Geodetic_Datum_Position_Determination_Method));
+	L[MGD77_Param_Key(C,6,1)].revised = MGD77_Get_Param_n(C, F, "Bathymetry_Instrumentation", P[0]->Bathymetry_Instrumentation, sizeof(P[0]->Bathymetry_Instrumentation), P[1]->Bathymetry_Instrumentation, sizeof(P[1]->Bathymetry_Instrumentation));
+	L[MGD77_Param_Key(C,6,2)].revised = MGD77_Get_Param_n(C, F, "Bathymetry_Add_Forms_of_Data", P[0]->Bathymetry_Add_Forms_of_Data, sizeof(P[0]->Bathymetry_Add_Forms_of_Data), P[1]->Bathymetry_Add_Forms_of_Data, sizeof(P[1]->Bathymetry_Add_Forms_of_Data));
+	L[MGD77_Param_Key(C,7,1)].revised = MGD77_Get_Param_n(C, F, "Magnetics_Instrumentation", P[0]->Magnetics_Instrumentation, sizeof(P[0]->Magnetics_Instrumentation), P[1]->Magnetics_Instrumentation, sizeof(P[1]->Magnetics_Instrumentation));
+	L[MGD77_Param_Key(C,7,2)].revised = MGD77_Get_Param_n(C, F, "Magnetics_Add_Forms_of_Data", P[0]->Magnetics_Add_Forms_of_Data, sizeof(P[0]->Magnetics_Add_Forms_of_Data), P[1]->Magnetics_Add_Forms_of_Data, sizeof(P[1]->Magnetics_Add_Forms_of_Data));
+	L[MGD77_Param_Key(C,8,1)].revised = MGD77_Get_Param_n(C, F, "Gravity_Instrumentation", P[0]->Gravity_Instrumentation, sizeof(P[0]->Gravity_Instrumentation), P[1]->Gravity_Instrumentation, sizeof(P[1]->Gravity_Instrumentation));
+	L[MGD77_Param_Key(C,8,2)].revised = MGD77_Get_Param_n(C, F, "Gravity_Add_Forms_of_Data", P[0]->Gravity_Add_Forms_of_Data, sizeof(P[0]->Gravity_Add_Forms_of_Data), P[1]->Gravity_Add_Forms_of_Data, sizeof(P[1]->Gravity_Add_Forms_of_Data));
+	L[MGD77_Param_Key(C,9,1)].revised = MGD77_Get_Param_n(C, F, "Seismic_Instrumentation", P[0]->Seismic_Instrumentation, sizeof(P[0]->Seismic_Instrumentation), P[1]->Seismic_Instrumentation, sizeof(P[1]->Seismic_Instrumentation));
+	L[MGD77_Param_Key(C,9,2)].revised = MGD77_Get_Param_n(C, F, "Seismic_Data_Formats", P[0]->Seismic_Data_Formats, sizeof(P[0]->Seismic_Data_Formats), P[1]->Seismic_Data_Formats, sizeof(P[1]->Seismic_Data_Formats));
+	L[MGD77_Param_Key(C,10,1)].revised = MGD77_Get_Param_n(C, F, "Format_Type", &P[0]->Format_Type, sizeof(P[0]->Format_Type), &P[1]->Format_Type, sizeof(P[1]->Format_Type));
+	L[MGD77_Param_Key(C,10,2)].revised = MGD77_Get_Param_n(C, F, "Format_Description", P[0]->Format_Description, sizeof(P[0]->Format_Description), P[1]->Format_Description, sizeof(P[1]->Format_Description));
+	L[MGD77_Param_Key(C,11,1)].revised = MGD77_Get_Param_n(C, F, "Topmost_Latitude", P[0]->Topmost_Latitude, sizeof(P[0]->Topmost_Latitude), P[1]->Topmost_Latitude, sizeof(P[1]->Topmost_Latitude));
+	L[MGD77_Param_Key(C,11,2)].revised = MGD77_Get_Param_n(C, F, "Bottommost_Latitude", P[0]->Bottommost_Latitude, sizeof(P[0]->Bottommost_Latitude), P[1]->Bottommost_Latitude, sizeof(P[1]->Bottommost_Latitude));
+	L[MGD77_Param_Key(C,11,3)].revised = MGD77_Get_Param_n(C, F, "Leftmost_Longitude", P[0]->Leftmost_Longitude, sizeof(P[0]->Leftmost_Longitude), P[1]->Leftmost_Longitude, sizeof(P[1]->Leftmost_Longitude));
+	L[MGD77_Param_Key(C,11,4)].revised = MGD77_Get_Param_n(C, F, "Rightmost_Longitude", P[0]->Rightmost_Longitude, sizeof(P[0]->Rightmost_Longitude), P[1]->Rightmost_Longitude, sizeof(P[1]->Rightmost_Longitude));
+	L[MGD77_Param_Key(C,12,1)].revised = MGD77_Get_Param_n(C, F, "Bathymetry_Digitizing_Rate", P[0]->Bathymetry_Digitizing_Rate, sizeof(P[0]->Bathymetry_Digitizing_Rate), P[1]->Bathymetry_Digitizing_Rate, sizeof(P[1]->Bathymetry_Digitizing_Rate));
+	L[MGD77_Param_Key(C,12,2)].revised = MGD77_Get_Param_n(C, F, "Bathymetry_Sampling_Rate", P[0]->Bathymetry_Sampling_Rate, sizeof(P[0]->Bathymetry_Sampling_Rate), P[1]->Bathymetry_Sampling_Rate, sizeof(P[1]->Bathymetry_Sampling_Rate));
+	L[MGD77_Param_Key(C,12,3)].revised = MGD77_Get_Param_n(C, F, "Bathymetry_Assumed_Sound_Velocity", P[0]->Bathymetry_Assumed_Sound_Velocity, sizeof(P[0]->Bathymetry_Assumed_Sound_Velocity), P[1]->Bathymetry_Assumed_Sound_Velocity, sizeof(P[1]->Bathymetry_Assumed_Sound_Velocity));
+	L[MGD77_Param_Key(C,12,4)].revised = MGD77_Get_Param_n(C, F, "Bathymetry_Datum_Code", P[0]->Bathymetry_Datum_Code, sizeof(P[0]->Bathymetry_Datum_Code), P[1]->Bathymetry_Datum_Code, sizeof(P[1]->Bathymetry_Datum_Code));
+	L[MGD77_Param_Key(C,12,5)].revised = MGD77_Get_Param_n(C, F, "Bathymetry_Interpolation_Scheme", P[0]->Bathymetry_Interpolation_Scheme, sizeof(P[0]->Bathymetry_Interpolation_Scheme), P[1]->Bathymetry_Interpolation_Scheme, sizeof(P[1]->Bathymetry_Interpolation_Scheme));
+	L[MGD77_Param_Key(C,13,1)].revised = MGD77_Get_Param_n(C, F, "Magnetics_Digitizing_Rate", P[0]->Magnetics_Digitizing_Rate, sizeof(P[0]->Magnetics_Digitizing_Rate), P[1]->Magnetics_Digitizing_Rate, sizeof(P[1]->Magnetics_Digitizing_Rate));
+	L[MGD77_Param_Key(C,13,2)].revised = MGD77_Get_Param_n(C, F, "Magnetics_Sampling_Rate", P[0]->Magnetics_Sampling_Rate, sizeof(P[0]->Magnetics_Sampling_Rate), P[1]->Magnetics_Sampling_Rate, sizeof(P[1]->Magnetics_Sampling_Rate));
+	L[MGD77_Param_Key(C,13,3)].revised = MGD77_Get_Param_n(C, F, "Magnetics_Sensor_Tow_Distance", P[0]->Magnetics_Sensor_Tow_Distance, sizeof(P[0]->Magnetics_Sensor_Tow_Distance), P[1]->Magnetics_Sensor_Tow_Distance, sizeof(P[1]->Magnetics_Sensor_Tow_Distance));
+	L[MGD77_Param_Key(C,13,4)].revised = MGD77_Get_Param_n(C, F, "Magnetics_Sensor_Depth", P[0]->Magnetics_Sensor_Depth, sizeof(P[0]->Magnetics_Sensor_Depth), P[1]->Magnetics_Sensor_Depth, sizeof(P[1]->Magnetics_Sensor_Depth));
+	L[MGD77_Param_Key(C,13,5)].revised = MGD77_Get_Param_n(C, F, "Magnetics_Sensor_Separation", P[0]->Magnetics_Sensor_Separation, sizeof(P[0]->Magnetics_Sensor_Separation), P[1]->Magnetics_Sensor_Separation, sizeof(P[1]->Magnetics_Sensor_Separation));
+	L[MGD77_Param_Key(C,13,6)].revised = MGD77_Get_Param_n(C, F, "Magnetics_Ref_Field_Code", P[0]->Magnetics_Ref_Field_Code, sizeof(P[0]->Magnetics_Ref_Field_Code), P[1]->Magnetics_Ref_Field_Code, sizeof(P[1]->Magnetics_Ref_Field_Code));
+	L[MGD77_Param_Key(C,13,7)].revised = MGD77_Get_Param_n(C, F, "Magnetics_Ref_Field", P[0]->Magnetics_Ref_Field, sizeof(P[0]->Magnetics_Ref_Field), P[1]->Magnetics_Ref_Field, sizeof(P[1]->Magnetics_Ref_Field));
+	L[MGD77_Param_Key(C,13,8)].revised = MGD77_Get_Param_n(C, F, "Magnetics_Method_Applying_Res_Field", P[0]->Magnetics_Method_Applying_Res_Field, sizeof(P[0]->Magnetics_Method_Applying_Res_Field), P[1]->Magnetics_Method_Applying_Res_Field, sizeof(P[1]->Magnetics_Method_Applying_Res_Field));
+	L[MGD77_Param_Key(C,14,1)].revised = MGD77_Get_Param_n(C, F, "Gravity_Digitizing_Rate", P[0]->Gravity_Digitizing_Rate, sizeof(P[0]->Gravity_Digitizing_Rate), P[1]->Gravity_Digitizing_Rate, sizeof(P[1]->Gravity_Digitizing_Rate));
+	L[MGD77_Param_Key(C,14,2)].revised = MGD77_Get_Param_n(C, F, "Gravity_Sampling_Rate", P[0]->Gravity_Sampling_Rate, sizeof(P[0]->Gravity_Sampling_Rate), P[1]->Gravity_Sampling_Rate, sizeof(P[1]->Gravity_Sampling_Rate));
+	L[MGD77_Param_Key(C,14,3)].revised = MGD77_Get_Param_n(C, F, "Gravity_Theoretical_Formula_Code", &P[0]->Gravity_Theoretical_Formula_Code, sizeof(P[0]->Gravity_Theoretical_Formula_Code), &P[1]->Gravity_Theoretical_Formula_Code, sizeof(P[1]->Gravity_Theoretical_Formula_Code));
+	L[MGD77_Param_Key(C,14,4)].revised = MGD77_Get_Param_n(C, F, "Gravity_Theoretical_Formula", P[0]->Gravity_Theoretical_Formula, sizeof(P[0]->Gravity_Theoretical_Formula), P[1]->Gravity_Theoretical_Formula, sizeof(P[1]->Gravity_Theoretical_Formula));
+	L[MGD77_Param_Key(C,14,5)].revised = MGD77_Get_Param_n(C, F, "Gravity_Reference_System_Code", &P[0]->Gravity_Reference_System_Code, sizeof(P[0]->Gravity_Reference_System_Code), &P[1]->Gravity_Reference_System_Code, sizeof(P[1]->Gravity_Reference_System_Code));
+	L[MGD77_Param_Key(C,14,6)].revised = MGD77_Get_Param_n(C, F, "Gravity_Reference_System", P[0]->Gravity_Reference_System, sizeof(P[0]->Gravity_Reference_System), P[1]->Gravity_Reference_System, sizeof(P[1]->Gravity_Reference_System));
+	L[MGD77_Param_Key(C,14,7)].revised = MGD77_Get_Param_n(C, F, "Gravity_Corrections_Applied", P[0]->Gravity_Corrections_Applied, sizeof(P[0]->Gravity_Corrections_Applied), P[1]->Gravity_Corrections_Applied, sizeof(P[1]->Gravity_Corrections_Applied));
+	L[MGD77_Param_Key(C,15,1)].revised = MGD77_Get_Param_n(C, F, "Gravity_Departure_Base_Station", P[0]->Gravity_Departure_Base_Station, sizeof(P[0]->Gravity_Departure_Base_Station), P[1]->Gravity_Departure_Base_Station, sizeof(P[1]->Gravity_Departure_Base_Station));
+	L[MGD77_Param_Key(C,15,2)].revised = MGD77_Get_Param_n(C, F, "Gravity_Departure_Base_Station_Name", P[0]->Gravity_Departure_Base_Station_Name, sizeof(P[0]->Gravity_Departure_Base_Station_Name), P[1]->Gravity_Departure_Base_Station_Name, sizeof(P[1]->Gravity_Departure_Base_Station_Name));
+	L[MGD77_Param_Key(C,15,3)].revised = MGD77_Get_Param_n(C, F, "Gravity_Arrival_Base_Station", P[0]->Gravity_Arrival_Base_Station, sizeof(P[0]->Gravity_Arrival_Base_Station), P[1]->Gravity_Arrival_Base_Station, sizeof(P[1]->Gravity_Arrival_Base_Station));
+	L[MGD77_Param_Key(C,15,4)].revised = MGD77_Get_Param_n(C, F, "Gravity_Arrival_Base_Station_Name", P[0]->Gravity_Arrival_Base_Station_Name, sizeof(P[0]->Gravity_Arrival_Base_Station_Name), P[1]->Gravity_Arrival_Base_Station_Name, sizeof(P[1]->Gravity_Arrival_Base_Station_Name));
+	L[MGD77_Param_Key(C,16,1)].revised = MGD77_Get_Param_n(C, F, "Number_of_Ten_Degree_Identifiers", P[0]->Number_of_Ten_Degree_Identifiers, sizeof(P[0]->Number_of_Ten_Degree_Identifiers), P[1]->Number_of_Ten_Degree_Identifiers, sizeof(P[1]->Number_of_Ten_Degree_Identifiers));
+	L[MGD77_Param_Key(C,16,2)].revised = MGD77_Get_Param_n(C, F, "Ten_Degree_Identifier", P[0]->Ten_Degree_Identifier, sizeof(P[0]->Ten_Degree_Identifier), P[1]->Ten_Degree_Identifier, sizeof(P[1]->Ten_Degree_Identifier));
+	L[MGD77_Param_Key(C,18,1)].revised = MGD77_Get_Param_n(C, F, "Additional_Documentation_1", P[0]->Additional_Documentation_1, sizeof(P[0]->Additional_Documentation_1), P[1]->Additional_Documentation_1, sizeof(P[1]->Additional_Documentation_1));
+	L[MGD77_Param_Key(C,19,1)].revised = MGD77_Get_Param_n(C, F, "Additional_Documentation_2", P[0]->Additional_Documentation_2, sizeof(P[0]->Additional_Documentation_2), P[1]->Additional_Documentation_2, sizeof(P[1]->Additional_Documentation_2));
+	L[MGD77_Param_Key(C,20,1)].revised = MGD77_Get_Param_n(C, F, "Additional_Documentation_3", P[0]->Additional_Documentation_3, sizeof(P[0]->Additional_Documentation_3), P[1]->Additional_Documentation_3, sizeof(P[1]->Additional_Documentation_3));
+	L[MGD77_Param_Key(C,21,1)].revised = MGD77_Get_Param_n(C, F, "Additional_Documentation_4", P[0]->Additional_Documentation_4, sizeof(P[0]->Additional_Documentation_4), P[1]->Additional_Documentation_4, sizeof(P[1]->Additional_Documentation_4));
+	L[MGD77_Param_Key(C,22,1)].revised = MGD77_Get_Param_n(C, F, "Additional_Documentation_5", P[0]->Additional_Documentation_5, sizeof(P[0]->Additional_Documentation_5), P[1]->Additional_Documentation_5, sizeof(P[1]->Additional_Documentation_5));
+	L[MGD77_Param_Key(C,23,1)].revised = MGD77_Get_Param_n(C, F, "Additional_Documentation_6", P[0]->Additional_Documentation_6, sizeof(P[0]->Additional_Documentation_6), P[1]->Additional_Documentation_6, sizeof(P[1]->Additional_Documentation_6));
+	L[MGD77_Param_Key(C,24,1)].revised = MGD77_Get_Param_n(C, F, "Additional_Documentation_7", P[0]->Additional_Documentation_7, sizeof(P[0]->Additional_Documentation_7), P[1]->Additional_Documentation_7, sizeof(P[1]->Additional_Documentation_7));
 
 	for (i = 0, F->revised = false; !F->revised && i < MGD77_N_HEADER_PARAMS; i++) if (L[i].revised) F->revised = true;
 }
@@ -349,6 +350,23 @@ void MGD77_Reset_Header_Params (struct GMT_CTRL *C, struct MGD77_CONTROL *F) {
 	(void) nc_del_att (F->nc_id, NC_GLOBAL, "Additional_Documentation_6_REVISED");
 	(void) nc_del_att (F->nc_id, NC_GLOBAL, "Additional_Documentation_7_REVISED");
 	(void) nc_del_att (F->nc_id, NC_GLOBAL, "E77");
+}
+
+unsigned int MGD77_Get_Param_n(struct GMT_CTRL *C, struct MGD77_CONTROL *F, char *name, char *value_orig, size_t size_orig, char *value_rev, size_t size_rev) {
+	/* Get a single parameter: original if requested, otherwise check for revised value first.
+	 * The values cannot exceed size_orig and size_rev bytes [use sizeof(value)]; longer values are truncated */
+	unsigned int got_rev = 0;
+
+	if (!F->original) { /* Must look for revised attribute unless explicitly turned off [ e.g, mgd77convert -FC] */
+		char Att[64] = {""};
+		snprintf(Att, sizeof(Att), "%s_REVISED", name); /* Revised attributes have _REVISED at the end of their names */
+		if (gmtlib_nc_get_att_n(F->nc_id, NC_GLOBAL, Att, NC_CHAR, value_rev, size_rev) == NC_NOERR) got_rev = 1;	/* Found a revised attribute */
+	}
+
+	/* Next, we get the original value */
+
+	MGD77_nc_status(C, gmtlib_nc_get_att_n(F->nc_id, NC_GLOBAL, name, NC_CHAR, value_orig, size_orig));
+	return (got_rev);
 }
 
 unsigned int MGD77_Get_Param (struct GMT_CTRL *C, struct MGD77_CONTROL *F, char *name, char *value_orig, char *value_rev) {

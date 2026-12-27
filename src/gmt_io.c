@@ -173,8 +173,10 @@
  *	gmtlib_io_init
  *	gmtlib_maybe_abstime
  *	gmtlib_modulo_time_calculator
+ *	gmtlib_nc_get_att_n
  *	gmtlib_nc_get_att_text
  *	gmtlib_nc_get_att_vtext
+ *	gmtlib_nc_get_var_n
  *	gmtlib_nc_put_att_vtext
  *	gmtlib_ogr_get_type
  *	gmtlib_plot_C_format
@@ -4272,7 +4274,7 @@ GMT_LOCAL FILE *gmtio_nc_fopen (struct GMT_CTRL *GMT, const char *filename, cons
 	size_t tmp_pointer; /* To avoid "cast from pointer to integer of different size" */
 	double t_value[5], dummy[2];
 	char varnm[20][GMT_LEN64], long_name[GMT_LEN256] = {""}, units[GMT_LEN256] = {""};
-	char varname[GMT_LEN64] = {""}, dimname[GMT_LEN64] = {""};
+	char varname[NC_MAX_NAME+1] = {""}, dimname[NC_MAX_NAME+1] = {""};	/* The file decides how long these are */
 	struct GMT_TIME_SYSTEM time_system;
 	bool by_value;
 
@@ -4391,7 +4393,7 @@ GMT_LOCAL FILE *gmtio_nc_fopen (struct GMT_CTRL *GMT, const char *filename, cons
 			nc_inq_dim (GMT->current.io.grpid[i], dimids[j], dimname, &n);
 			nc_inq_varid (GMT->current.io.grpid[i], dimname, &id);
 			item[0] = 0, item[1] = n-1;
-			if (nc_get_att_double (GMT->current.io.grpid[i], id, "actual_range", dummy)) {
+			if (gmtlib_nc_get_att_n(GMT->current.io.grpid[i], id, "actual_range", NC_DOUBLE, dummy, sizeof(dummy))) {
 				nc_get_var1_double (GMT->current.io.grpid[i], id, &item[0], &dummy[0]);
 				nc_get_var1_double (GMT->current.io.grpid[i], id, &item[1], &dummy[1]);
 			}
@@ -4399,15 +4401,11 @@ GMT_LOCAL FILE *gmtio_nc_fopen (struct GMT_CTRL *GMT, const char *filename, cons
 		}
 
 		/* Get scales, offsets and missing values */
-		if (nc_get_att_double (GMT->current.io.grpid[i], GMT->current.io.varid[i], "scale_factor",
-							   &GMT->current.io.scale_factor[i]))
+		if (gmtlib_nc_get_att_n(GMT->current.io.grpid[i], GMT->current.io.varid[i], "scale_factor", NC_DOUBLE, &GMT->current.io.scale_factor[i], sizeof(GMT->current.io.scale_factor[i])))
 			GMT->current.io.scale_factor[i] = 1.0;
-		if (nc_get_att_double (GMT->current.io.grpid[i], GMT->current.io.varid[i], "add_offset",
-							   &GMT->current.io.add_offset[i]))
+		if (gmtlib_nc_get_att_n(GMT->current.io.grpid[i], GMT->current.io.varid[i], "add_offset", NC_DOUBLE, &GMT->current.io.add_offset[i], sizeof(GMT->current.io.add_offset[i])))
 			GMT->current.io.add_offset[i] = 0.0;
-		if (nc_get_att_double (GMT->current.io.grpid[i], GMT->current.io.varid[i], "_FillValue",
-							   &GMT->current.io.missing_value[i]) && nc_get_att_double (GMT->current.io.grpid[i], GMT->current.io.varid[i],
-							   "missing_value", &GMT->current.io.missing_value[i]))
+		if (gmtlib_nc_get_att_n(GMT->current.io.grpid[i], GMT->current.io.varid[i], "_FillValue", NC_DOUBLE, &GMT->current.io.missing_value[i], sizeof(GMT->current.io.missing_value[i])) && gmtlib_nc_get_att_n(GMT->current.io.grpid[i], GMT->current.io.varid[i], "missing_value", NC_DOUBLE, &GMT->current.io.missing_value[i], sizeof(GMT->current.io.missing_value[i])))
 			GMT->current.io.missing_value[i] = GMT->session.d_NaN;
 
 		/* Scan for geographical or time units */
@@ -4925,6 +4923,76 @@ int gmtlib_process_binary_input (struct GMT_CTRL *GMT, uint64_t n_read) {
 
 	if (set_nan_flag) GMT->current.io.status |= GMT_IO_NAN;
 	return (0);	/* 0 means OK regular record */
+}
+
+/*! . */
+GMT_LOCAL size_t gmtio_nc_type_size(nc_type type) {
+	/* Bytes per value for the types used by gmtlib_nc_get_att_n and gmtlib_nc_get_var_n; 0 if not supported */
+	switch (type) {
+		case NC_CHAR:   return sizeof(char);
+		case NC_INT:    return sizeof(int);
+		case NC_FLOAT:  return sizeof(float);
+		case NC_DOUBLE: return sizeof(double);
+		default:        return 0;
+	}
+}
+
+/*! . */
+int gmtlib_nc_get_att_n(int ncid, int varid, const char *name, nc_type type, void *value, size_t size) {
+	/* Bounded replacement for nc_get_att_text|int|float|double, which write as many values as the file has.
+	 * ncid, varid, name	: as in nc_get_att_*
+	 * type			: type of the values in memory: NC_CHAR, NC_INT, NC_FLOAT, or NC_DOUBLE
+	 * value		: where to place the value(s)
+	 * size			: size of value in bytes [use sizeof(value)]
+	 * If the attribute has more values than there is room for then the remainder is skipped.  Text is
+	 * terminated, except if value is a single character.  As for nc_get_att_*, value is not changed if
+	 * there is no such attribute.  Returns the netCDF status.
+	 */
+	int status;
+	size_t length, n, width = gmtio_nc_type_size(type);
+	void *all = value;	/* Read directly into value if there is room for everything */
+
+	if (width == 0) return (NC_EBADTYPE);
+	if ((status = nc_inq_attlen(ncid, varid, name, &length)) != NC_NOERR) return (status);
+	n = size / width;
+	if (type == NC_CHAR && size > 1) n--;	/* Leave room for the terminator */
+	if (length > n && (all = calloc(length, width)) == NULL) return (NC_ENOMEM);
+
+	switch (type) {
+		case NC_CHAR:  status = nc_get_att_text(ncid, varid, name, all); break;
+		case NC_INT:   status = nc_get_att_int(ncid, varid, name, all); break;
+		case NC_FLOAT: status = nc_get_att_float(ncid, varid, name, all); break;
+		default:       status = nc_get_att_double(ncid, varid, name, all); break;
+	}
+	if (all != value) {
+		if (status == NC_NOERR) memcpy(value, all, n * width);
+		free(all);
+	}
+	if (status == NC_NOERR && type == NC_CHAR && size > 1) ((char *)value)[MIN(length, n)] = '\0';
+	return (status);
+}
+
+/*! . */
+int gmtlib_nc_get_var_n(int ncid, int varid, nc_type type, void *value, size_t size) {
+	/* Bounded replacement for nc_get_var_int|float|double, for 1-D variables that should have a fixed number of values.
+	 * Arguments are as for gmtlib_nc_get_att_n.  Returns NC_EEDGE, without reading, if the variable is not 1-D with
+	 * exactly the number of values that value can hold, otherwise the netCDF status.
+	 */
+	int status, ndims, dim;
+	size_t length, width = gmtio_nc_type_size(type);
+
+	if (width == 0 || type == NC_CHAR) return (NC_EBADTYPE);
+	if ((status = nc_inq_varndims(ncid, varid, &ndims)) != NC_NOERR) return (status);
+	if (ndims != 1) return (NC_EEDGE);
+	if ((status = nc_inq_vardimid(ncid, varid, &dim)) != NC_NOERR) return (status);
+	if ((status = nc_inq_dimlen(ncid, dim, &length)) != NC_NOERR) return (status);
+	if (length != size / width) return (NC_EEDGE);
+
+	switch (type) {
+		case NC_INT:   return (nc_get_var_int(ncid, varid, value));
+		case NC_FLOAT: return (nc_get_var_float(ncid, varid, value));
+		default:       return (nc_get_var_double(ncid, varid, value));
+	}
 }
 
 /*! . */

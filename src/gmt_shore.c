@@ -447,7 +447,7 @@ int gmt_shore_version (struct GMTAPI_CTRL *API, char *version) {
 
 	/* Get global attributes */
 	gmt_M_memset (version, strlen (version), char);
-	gmt_M_err_trap (nc_get_att_text (cdfid, NC_GLOBAL, "version", version));
+	gmt_M_err_trap (gmtlib_nc_get_att_n(cdfid, NC_GLOBAL, "version", NC_CHAR, version, GMT_LEN8));
 
 	gmt_nc_close (GMT, cdfid);
 
@@ -610,9 +610,9 @@ int gmt_init_shore (struct GMT_CTRL *GMT, char res, struct GMT_SHORE *c, double 
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "NetCDF Library Version: %s\n", nc_inq_libvers());
 
 	/* Get global attributes */
-	gmt_M_err_trap (nc_get_att_text (c->cdfid, NC_GLOBAL, "version", c->version));
-	gmt_M_err_trap (nc_get_att_text (c->cdfid, NC_GLOBAL, "title", c->title));
-	gmt_M_err_trap (nc_get_att_text (c->cdfid, NC_GLOBAL, "source", c->source));
+	gmt_M_err_trap (gmtlib_nc_get_att_n(c->cdfid, NC_GLOBAL, "version", NC_CHAR, c->version, sizeof(c->version)));
+	gmt_M_err_trap (gmtlib_nc_get_att_n(c->cdfid, NC_GLOBAL, "title", NC_CHAR, c->title, sizeof(c->title)));
+	gmt_M_err_trap (gmtlib_nc_get_att_n(c->cdfid, NC_GLOBAL, "source", NC_CHAR, c->source, sizeof(c->source)));
 
 	/* Get all id tags */
 	gmt_M_err_trap (nc_inq_varid (c->cdfid, "Bin_size_in_minutes", &c->bin_size_id));
@@ -649,7 +649,7 @@ int gmt_init_shore (struct GMT_CTRL *GMT, char res, struct GMT_SHORE *c, double 
 	}
 
 	/* Get attributes */
-	gmt_M_err_trap (nc_get_att_text (c->cdfid, c->pt_dx_id, "units", c->units));
+	gmt_M_err_trap (gmtlib_nc_get_att_n(c->cdfid, c->pt_dx_id, "units", NC_CHAR, c->units, sizeof(c->units)));
 
 	/* Get global variables */
 
@@ -1072,10 +1072,10 @@ int gmt_init_br (struct GMT_CTRL *GMT, char which, char res, struct GMT_BR *c, d
 	gmt_M_err_trap (nc_inq_varid (c->cdfid, "Relative_latitude_from_SW_corner_of_bin", &c->pt_dy_id));
 
 	/* Get attributes */
-	gmt_M_err_trap (nc_get_att_text (c->cdfid, c->pt_dx_id, "units", c->units));
-	gmt_M_err_trap (nc_get_att_text (c->cdfid, NC_GLOBAL, "title", c->title));
-	gmt_M_err_trap (nc_get_att_text (c->cdfid, NC_GLOBAL, "source", c->source));
-	gmt_M_err_trap (nc_get_att_text (c->cdfid, NC_GLOBAL, "version", c->version));
+	gmt_M_err_trap (gmtlib_nc_get_att_n(c->cdfid, c->pt_dx_id, "units", NC_CHAR, c->units, sizeof(c->units)));
+	gmt_M_err_trap (gmtlib_nc_get_att_n(c->cdfid, NC_GLOBAL, "title", NC_CHAR, c->title, sizeof(c->title)));
+	gmt_M_err_trap (gmtlib_nc_get_att_n(c->cdfid, NC_GLOBAL, "source", NC_CHAR, c->source, sizeof(c->source)));
+	gmt_M_err_trap (gmtlib_nc_get_att_n(c->cdfid, NC_GLOBAL, "version", NC_CHAR, c->version, sizeof(c->version)));
 
 	/* Get global variables */
 
