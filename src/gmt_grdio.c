@@ -435,7 +435,7 @@ GMT_LOCAL int gmtgrdio_parse_grd_format_scale_new (struct GMT_CTRL *GMT, struct 
 			return err;
 	}
 
-	while (gmt_getmodopt (GMT, 0, format, "bdnos", &pos, p, &uerr) && uerr == 0) {	/* Looking for +b, +d, +n, +o, +s */
+	while (gmt_getmodopt_n(GMT, 0, format, "bdnos", &pos, p, sizeof(p), &uerr) && uerr == 0) {	/* Looking for +b, +d, +n, +o, +s */
 		switch (p[0]) {
 			case 'b':	/* bands - not parsed here */
 				break;
@@ -1959,7 +1959,7 @@ GMT_LOCAL int gmtgrdio_decode_grdcube_info (struct GMT_CTRL *GMT, char *input, u
 		char word[GMT_BUFSIZ] = {""};
 		unsigned int pos = 0;
 		double d;
-		while (gmt_getmodopt (GMT, 'D', input, modifiers, &pos, word, &uerr) && uerr == 0) {
+		while (gmt_getmodopt_n(GMT, 'D', input, modifiers, &pos, word, sizeof(word), &uerr) && uerr == 0) {
 			code = word[0];	/* This is the modifier. Check if 2D and 'z' and change to 'v' */
 			if (code == 'z' && dim == 2) code = 'd';	/* Backwards compatibility for using +z with grids */
 			switch (code) {

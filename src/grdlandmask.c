@@ -174,7 +174,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDLANDMASK_CTRL *Ctrl, struct GM
 					Ctrl->E.linetrace = true;
 					j = pos = 0;
 					strncpy (line, opt->arg,  GMT_LEN256-1);
-					while (j < 4 && (gmt_strtok (line, "/", &pos, ptr))) {
+					while (j < 4 && (gmt_strtok_n(GMT, line, "/", &pos, ptr, sizeof(ptr)))) {
 						Ctrl->N.mask[2*j+1] = (ptr[0] == 'N' || ptr[0] == 'n') ? GMT->session.f_NaN : (gmt_grdfloat)atof (ptr);
 						j++;
 					}
@@ -205,7 +205,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDLANDMASK_CTRL *Ctrl, struct GM
 					line[strlen(line)-1] = 0;
 				}
 				j = pos = 0;
-				while (j < 5 && (gmt_strtok (line, "/", &pos, ptr))) {
+				while (j < 5 && (gmt_strtok_n(GMT, line, "/", &pos, ptr, sizeof(ptr)))) {
 					Ctrl->N.mask[2*j] = (ptr[0] == 'N' || ptr[0] == 'n') ? GMT->session.f_NaN : (gmt_grdfloat)atof (ptr);
 					j++;
 				}

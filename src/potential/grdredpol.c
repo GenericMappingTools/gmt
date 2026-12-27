@@ -1114,7 +1114,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDREDPOL_CTRL *Ctrl, struct GMT_
 				}
 				else {		/* Old syntax -E<dip_grd>[/<dec_grd>] */
 					j = 0;
-					while (gmt_strtok (opt->arg, "/", &pos, p)) {
+					while (gmt_strtok_n(GMT, opt->arg, "/", &pos, p, sizeof(p))) {
 						switch (j) {
 							case 0:
 								Ctrl->E.dipfile = strdup (p);

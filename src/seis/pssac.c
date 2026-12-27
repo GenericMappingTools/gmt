@@ -292,7 +292,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSAC_CTRL *Ctrl, struct GMT_OPTI
 				}
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->G.active[k]);
 				pos = j;
-				while (gmt_getmodopt (GMT, 'G', opt->arg, "gtz", &pos, p, &n_errors) && n_errors == 0) {
+				while (gmt_getmodopt_n(GMT, 'G', opt->arg, "gtz", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 					switch (p[0]) {
 						case 'g':  /* fill */
 							if (gmt_getfill (GMT, &p[1], &Ctrl->G.fill[k])) {
@@ -390,7 +390,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSAC_CTRL *Ctrl, struct GMT_OPTI
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->T.active);
 				pos = 0;
 				Ctrl->T.shift = 0.0;  /* default no shift */
-				while (gmt_getmodopt (GMT, 'T', opt->arg, "trs", &pos, p, &n_errors) && n_errors == 0) {
+				while (gmt_getmodopt_n(GMT, 'T', opt->arg, "trs", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 					switch (p[0]) {
 						case 't':
 							Ctrl->T.align = true;

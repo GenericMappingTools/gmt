@@ -236,7 +236,7 @@ GMT_LOCAL int mgd77manage_decode_I_options (struct GMT_CTRL *GMT, char *line, ch
 	unsigned int i = 0, k, error, pos = 0;
 	char p[GMT_BUFSIZ] = {""};
 
-	while (i < 7 && gmt_strtok (line, "/", &pos, p)) {	/* Process the 7 items */
+	while (i < 7 && gmt_strtok_n(GMT, line, "/", &pos, p, sizeof(p))) {	/* Process the 7 items */
 		switch (i) {
 			case 0:
 				strcpy (abbrev, p);
@@ -822,7 +822,7 @@ EXTERN_MSC int GMT_mgd77manage (void *V_API, int mode, void *args) {
 			(void) time (&now);
 			sprintf (history, "%s [%s] removed columns", ctime(&now), In.user);
 			for (i = 0; history[i]; i++) if (history[i] == '\n') history[i] = ' ';	/* Remove the \n returned by ctime() */
-			while ((gmt_strtok (Ctrl->D.file, ",", &pos, p))) {	/* For each named column */
+			while ((gmt_strtok_n(GMT, Ctrl->D.file, ",", &pos, p, sizeof(p)))) {	/* For each named column */
 				k = MGD77_Get_Column (GMT, p, &In);
 				if (k == MGD77_NOT_SET) {
 					GMT_Report (API, GMT_MSG_ERROR, "No column named %s in %s - cannot delete it. \n", p, list[argno]);
@@ -1401,7 +1401,7 @@ EXTERN_MSC int GMT_mgd77manage (void *V_API, int mode, void *args) {
 				}
 				pos = 0;
 				item = -1;	/* So we increment to 0 inside the loop */
-				while (gmt_strtok (code, "-", &pos, p)) {
+				while (gmt_strtok_n(GMT, code, "-", &pos, p, sizeof(p))) {
 					item++;
 					if (Ctrl->A.e77_skip_mode[item+2]) continue;	/* Ignore this sort of code */
 					if (p[0] == '0') continue;

@@ -211,9 +211,9 @@ static int parse (struct GMT_CTRL *GMT, struct POLESPOTTER_CTRL *Ctrl, struct GM
 						break;
 					case 's': Ctrl->S.mode = SPOTTER_SCAN_SPOTS;
 						if (gmt_validate_modifiers (GMT, opt->arg, 'S', "cl", GMT_MSG_ERROR)) n_errors++;
-						if (gmt_get_modifier (opt->arg, 'l', txt_a))	/* Dump lines to stdout */
+						if (gmt_get_modifier_n(GMT, opt->arg, 'l', txt_a, sizeof(txt_a)))	/* Dump lines to stdout */
 							Ctrl->S.dump_lines = true;
-						if (gmt_get_modifier (opt->arg, 'c', txt_a) && txt_a[0]) {	/* Crossing output file */
+						if (gmt_get_modifier_n(GMT, opt->arg, 'c', txt_a, sizeof(txt_a)) && txt_a[0]) {	/* Crossing output file */
 							Ctrl->S.dump_crossings = true;
 							Ctrl->S.file = strdup (txt_a);
 

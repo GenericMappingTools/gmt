@@ -1334,7 +1334,7 @@ static int parse(struct GMT_CTRL *GMT, struct EARTHTIDE_CTRL *Ctrl, struct GMT_O
 
 			case 'C':	/* Requires -G and selects which components should be written as grids */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
-				while ((gmt_strtok(opt->arg, ",", &pos, p)) && Ctrl->C.n_selected < N_COMPS) {
+				while ((gmt_strtok_n(GMT, opt->arg, ",", &pos, p, sizeof(p))) && Ctrl->C.n_selected < N_COMPS) {
 					switch (p[0]) {
 						case 'x': case 'e':		Ctrl->C.selected[X_COMP] = Ctrl->G.do_east = true;	break;
 						case 'y': case 'n':		Ctrl->C.selected[Y_COMP] = Ctrl->G.do_north = true;	break;

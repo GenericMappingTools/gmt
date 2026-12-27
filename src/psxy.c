@@ -845,7 +845,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSXY_CTRL *Ctrl, struct GMT_OPTIO
 						j++;
 					}
 					if (j == 0) Ctrl->E.xbar = Ctrl->E.ybar = EBAR_NORMAL;	/* Default is both x and y error bars */
-					while (gmt_getmodopt (GMT, 'E', &(opt->arg[j]), "aAcnpw", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'E', &(opt->arg[j]), "aAcnpw", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'A':	/* Asymmetrical error bars (lower/upper values)*/
 								Ctrl->E.LU = true;
@@ -975,7 +975,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSXY_CTRL *Ctrl, struct GMT_OPTIO
 				if (gmt_found_modifier (GMT, &(opt->arg[j]), "glpry")) {
 					char p[GMT_LEN64] = {""};
 					unsigned int pos = 0;
-					while (gmt_getmodopt (GMT, 'M', &(opt->arg[j]), "glpry", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'M', &(opt->arg[j]), "glpry", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'g':	/* Fill for alternate when 2nd curve is below primary */
 								if (p[1] && gmt_getfill (GMT, &p[1], &Ctrl->M.fill)) {
