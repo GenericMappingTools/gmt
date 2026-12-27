@@ -325,7 +325,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDTRACK_CTRL *Ctrl, struct GMT_O
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
 				if ((c = gmt_first_modifier (GMT, opt->arg, "adflrv"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'C', c, "adflrv", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'C', c, "adflrv", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'a': Ctrl->C.mode |= GMT_ALTERNATE; break;		/* Select alternating direction of cross-profiles */
 							case 'f': Ctrl->C.mode |= GMT_FIXED_AZIM;	/* Deliberately fall through to get fixed azimuth */
@@ -372,7 +372,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDTRACK_CTRL *Ctrl, struct GMT_O
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->F.active);
 				if ((c = gmt_first_modifier (GMT, opt->arg, "bnrz"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'C', c, "bnrz", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'C', c, "bnrz", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'b': Ctrl->F.balance = 1; break;		/* Select balance point per profile */
 							case 'r': Ctrl->F.balance = 2; break;		/* Fix balance point at track to compute rms about track */
@@ -483,7 +483,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDTRACK_CTRL *Ctrl, struct GMT_O
 						break;
 				}
 				pos = 0;	/* This skips over any useless slash */
-				while (gmt_strtok (&opt->arg[1], "+", &pos, p)) {
+				while (gmt_strtok_n(GMT, &opt->arg[1], "+", &pos, p, sizeof(p))) {
 					switch (p[0]) {
 						case 'a': Ctrl->S.selected[STACK_ADD_VAL] = true; break;	/* Gave +a to add stacked value to all output profiles */
 						case 'd': Ctrl->S.selected[STACK_ADD_DEV] = true; break;	/* Gave +d to add stacked deviations to all output profiles */

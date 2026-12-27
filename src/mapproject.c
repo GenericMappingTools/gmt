@@ -597,7 +597,7 @@ static int parse(struct GMT_CTRL *GMT, struct MAPPROJECT_CTRL *Ctrl, struct GMT_
 						break;
 					}
 					pos = 0;	txt_a[0] = 0;
-					while (gmt_getmodopt (GMT, 'G', p, "aiuv", &pos, txt_a, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'G', p, "aiuv", &pos, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 						switch (txt_a[0]) {
 							case 'a': Ctrl->G.mode |= GMT_MP_CUMUL_DIST;	break;	/* Cumulative distance */
 							case 'i': Ctrl->G.mode |= GMT_MP_INCR_DIST;	break;	/* Incremental distance */
@@ -665,9 +665,9 @@ static int parse(struct GMT_CTRL *GMT, struct MAPPROJECT_CTRL *Ctrl, struct GMT_
 					char *m = NULL;
 					if (gmt_validate_modifiers (GMT, opt->arg, 'L', "up", GMT_MSG_ERROR)) n_errors++;
 					if ((m = gmt_first_modifier (GMT, opt->arg, "up"))) {
-						if (gmt_get_modifier (m, 'u', txt_a))
+						if (gmt_get_modifier_n(GMT, m, 'u', txt_a, sizeof(txt_a)))
 							Ctrl->L.unit = mapproject_set_unit_and_mode (API, txt_a, &Ctrl->L.sph);
-						if (gmt_get_modifier (m, 'p', txt_a))
+						if (gmt_get_modifier_n(GMT, m, 'p', txt_a, sizeof(txt_a)))
 							Ctrl->L.mode = GMT_MP_GIVE_FRAC;
 						m[0] = '\0';	/* Chop off modifiers */
 					}
@@ -774,7 +774,7 @@ static int parse(struct GMT_CTRL *GMT, struct MAPPROJECT_CTRL *Ctrl, struct GMT_
 				if ((p = gmt_first_modifier (GMT, opt->arg, "aift"))) {
 					unsigned int pos = 0;
 					txt_a[0] = 0;
-					while (gmt_getmodopt (GMT, 'Z', p, "aift", &pos, txt_a, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'Z', p, "aift", &pos, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 						switch (txt_a[0]) {
 							case 'a': Ctrl->Z.mode |= GMT_MP_Z_CUMT; break; /* Cumulative time */
 							case 'i': Ctrl->Z.mode |= GMT_MP_Z_DELT; break;/* Incremental time */

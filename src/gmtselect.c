@@ -429,10 +429,10 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSELECT_CTRL *Ctrl, struct GMT_
 					n_errors++;
 				}
 				else {	/* Use c to explore modifiers */
-					if (gmt_get_modifier (c, 'd', buffer)) {
+					if (gmt_get_modifier_n(GMT, c, 'd', buffer, sizeof(buffer))) {
 						Ctrl->L.mode = gmt_get_distance (GMT, buffer, &(Ctrl->L.dist), &(Ctrl->L.unit));
 					}
-					if (gmt_get_modifier (c, 'p', buffer))
+					if (gmt_get_modifier_n(GMT, c, 'p', buffer, sizeof(buffer)))
 						Ctrl->L.end_mode = 10;
 					c[0] = '\0';	/* Chop off module-specific modifier */
 					Ctrl->L.file = gmt_get_filename (API, opt->arg, NULL);
@@ -449,7 +449,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSELECT_CTRL *Ctrl, struct GMT_
 					buffer[strlen(buffer)-1] = 0;
 				}
 				j = pos = 0;
-				while (j < GMTSELECT_N_CLASSES && (gmt_strtok (buffer, "/", &pos, p))) {
+				while (j < GMTSELECT_N_CLASSES && (gmt_strtok_n(GMT, buffer, "/", &pos, p, sizeof(p)))) {
 					switch (p[0]) {
 						case 's':	/* Skip points in this level */
 							Ctrl->N.mask[j] = false;
@@ -475,7 +475,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSELECT_CTRL *Ctrl, struct GMT_
 				col = z_col++;	/* If no +c<col> given the we march from GMT_Z outwards */
 				if ((c = gmt_first_modifier (GMT, opt->arg, "achi"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'Z', c, "achi", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'Z', c, "achi", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'a': Ctrl->Z.or = true; break;	/* Logical or: pass if any z-test is true */
 							case 'c': col = atoi (&p[1]); got_col = true; break;	/* Set z column # */

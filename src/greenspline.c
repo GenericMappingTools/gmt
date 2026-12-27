@@ -532,7 +532,7 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 				}
 				if ((c = gmt_first_modifier (GMT, &opt->arg[k], "cifmMn"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'C', c, "cifmMn", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'C', c, "cifmMn", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'c': Ctrl->C.history |= GMT_SVD_CUMULATIVE; break;
 							case 'i': Ctrl->C.history |= GMT_SVD_INCREMENTAL; break;
@@ -692,7 +692,7 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 						if (Ctrl->S.value[0] == 0.0)	/* Switch to Parker_1994 since tension is zero */
 							Ctrl->S.mode = PARKER_1994;
 						if ((c = strchr (opt->arg, '+')) != NULL) {
-							while (gmt_strtok (c, "+", &pos, p)) {
+							while (gmt_strtok_n(GMT, c, "+", &pos, p, sizeof(p))) {
 								switch (p[0]) {
 									case 'e':	Ctrl->S.value[2] = atof (&p[1]);	break;	/* Change the truncation error limit */
 									case 'n':	Ctrl->S.value[3] = atof (&p[1]);	break;	/* Change the number of nodes for the spline lookup */

@@ -295,7 +295,7 @@ GMT_LOCAL int psconvert_parse_new_I_settings (struct GMT_CTRL *GMT, char *arg, s
 		return (error);
 	}
 
-	while (gmt_getmodopt (GMT, 'N', arg, "msS", &pos, p, &error) && error == 0) {
+	while (gmt_getmodopt_n(GMT, 'N', arg, "msS", &pos, p, sizeof(p), &error) && error == 0) {
 		switch (p[0]) {
 			case 'm':	/* Margins */
 				j = sscanf (&p[1], "%[^/]/%[^/]/%[^/]/%s", txt_a, txt_b, txt_c, txt_d);
@@ -363,7 +363,7 @@ GMT_LOCAL int psconvert_parse_new_N_settings (struct GMT_CTRL *GMT, char *arg, s
 
 	if (gmt_validate_modifiers (GMT, arg, 'N', "fgikp", GMT_MSG_ERROR)) return (1);	/* Bail right away */
 
-	while (gmt_getmodopt (GMT, 'N', arg, "fgikp", &pos, p, &error) && error == 0) {
+	while (gmt_getmodopt_n(GMT, 'N', arg, "fgikp", &pos, p, sizeof(p), &error) && error == 0) {
 		switch (p[0]) {
 			case 'f':	/* Fade out */
 				if (!p[1]) {
@@ -453,16 +453,16 @@ GMT_LOCAL int psconvert_parse_A_settings (struct GMT_CTRL *GMT, char *arg, struc
 		strncat (I_option, &arg[k], j-k);	/* Append margin argument */
 	}
 	/* These are newer -A modifiers */
-	if (gmt_get_modifier (arg, 'i', string))	/* Just report the width/height of High-res BB*/
+	if (gmt_get_modifier_n(GMT, arg, 'i', string, sizeof(string)))	/* Just report the width/height of High-res BB*/
 		strcat (A_option, "+i");
-	if (gmt_get_modifier (arg, 'r', string))
+	if (gmt_get_modifier_n(GMT, arg, 'r', string, sizeof(string)))
 		strcat (A_option, "+r");
-	if (gmt_get_modifier (arg, 'u', string))
+	if (gmt_get_modifier_n(GMT, arg, 'u', string, sizeof(string)))
 		strcat (A_option, "+u");
-	if (gmt_get_modifier (arg, 'M', string))	/* Only issued by gmt end and movie */
+	if (gmt_get_modifier_n(GMT, arg, 'M', string, sizeof(string)))	/* Only issued by gmt end and movie */
 		strcat (A_option, "+M");
 	/* Note: If -A+n is given then we handle it via backwards compatibility */
-	if (gmt_get_modifier (arg, 'n', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'n', string, sizeof(string))) {
 		if (gmt_M_compat_check (GMT, 6)) {
 			GMT_Report (GMT->parent, GMT_MSG_COMPAT, "-A+n (no args) is deprecated, use -W+c instead.\n");
 			Ctrl->W.no_crop = true;
@@ -474,33 +474,33 @@ GMT_LOCAL int psconvert_parse_A_settings (struct GMT_CTRL *GMT, char *arg, struc
 	}
 
 	/* Harvest -N arguments, if any */
-	if (gmt_get_modifier (arg, 'f', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'f', string, sizeof(string))) {
 		strcat (N_option, "+f");
 		strcat (N_option, string);
 	}
-	if (gmt_get_modifier (arg, 'g', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'g', string, sizeof(string))) {
 		strcat (N_option, "+g");
 		strcat (N_option, string);
 	}
-	if (gmt_get_modifier (arg, 'k', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'k', string, sizeof(string))) {
 		strcat (N_option, "+k");
 		strcat (N_option, string);
 	}
-	if (gmt_get_modifier (arg, 'p', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'p', string, sizeof(string))) {
 		strcat (N_option, "+p");
 		strcat (N_option, string);
 	}
 
 	/* Harvest -I arguments, if any */
-	if (gmt_get_modifier (arg, 'm', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'm', string, sizeof(string))) {
 		strcat (I_option, "+m");
 		strcat (I_option, string);
 	}
-	if (gmt_get_modifier (arg, 's', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 's', string, sizeof(string))) {
 		strcat (I_option, "+s");
 		strcat (I_option, string);
 	}
-	if (gmt_get_modifier (arg, 'S', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'S', string, sizeof(string))) {
 		strcat (I_option, "+S");
 		strcat (I_option, string);
 	}
@@ -524,7 +524,7 @@ GMT_LOCAL int psconvert_parse_GE_settings (struct GMT_CTRL *GMT, char *arg, stru
 	char p[GMT_LEN256] = {""};
 	gmt_M_unused(GMT);
 
-	while (gmt_getmodopt (GMT, 'W', arg, "acfgklnotu", &pos, p, &error) && error == 0) {	/* Looking for +a, etc */
+	while (gmt_getmodopt_n(GMT, 'W', arg, "acfgklnotu", &pos, p, sizeof(p), &error) && error == 0) {	/* Looking for +a, etc */
 		switch (p[0]) {
 			case 'a':	/* Altitude setting */
 				switch (p[1]) {	/* Check which altitude mode we selected */

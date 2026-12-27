@@ -512,7 +512,7 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 	ALL = (strcmp(F->item[0]->codes, "=WD") == 0);	/* Get the whole world? */
 	for (j = 0; j < F->n_items; j++) {
 		pos = 0;
-		while (gmt_strtok(F->item[j]->codes, ",", &pos, code)) {	/* Loop over items */
+		while (gmt_strtok_n(GMT, F->item[j]->codes, ",", &pos, code, sizeof(code))) {	/* Loop over items */
 
 			if (code[0] == '=') {	/* Must expand a continent into all member countries */
 				for (k = 0; k < GMT_DCW_COUNTRIES; k++) {
@@ -691,7 +691,7 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 		if (named_wesn) {	/* Must pick up the wesn of those entities */
 			for (j = 0; j < F->n_items; j++) {
 				pos = 0;
-				while (gmt_strtok(F->item[j]->codes, ",", &pos, code)) {	/* Loop over items */
+				while (gmt_strtok_n(GMT, F->item[j]->codes, ",", &pos, code, sizeof(code))) {	/* Loop over items */
 					if ((ks = gmtdcw_found_collection(code, GMT_DCW_collection, n_bodies)) != GMT_NOTSET && GMT_DCW_collection[ks].type == DCW_NAMED_WESN) {
 						/* Expand current wesn by this named area */
 						Z[r_item].west = GMT_DCW_collection[ks].wesn[XLO];	Z[r_item++].east = GMT_DCW_collection[ks].wesn[XHI];
@@ -706,7 +706,7 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 
 	pos = item = 0;
 	Out = gmt_new_record(GMT, out, NULL);	/* Since we only need to worry about numerics in this module */
-	while (gmt_strtok(list, ",", &pos, code)) {	/* Loop over countries */
+	while (gmt_strtok_n(GMT, list, ",", &pos, code, sizeof(code))) {	/* Loop over countries */
 		want_state = false;
 		if (code[2] == '.') {	/* Requesting a state */
 			gmt_M_memset(state, GMT_LEN16, char);
@@ -1173,7 +1173,7 @@ unsigned int gmt_DCW_parse(struct GMT_CTRL *GMT, char option, char *args, struct
 				/* Else it is taken to be a deprecated region increment */
 			}
 		}
-		while ((gmt_strtok(c, "+", &pos, p))) {
+		while ((gmt_strtok_n(GMT, c, "+", &pos, p, sizeof(p)))) {
 			switch (p[0]) {
 				/* Listings*/
 				case 'R':	case 'e': case 'r': /* Get region from polygon(s) BB */

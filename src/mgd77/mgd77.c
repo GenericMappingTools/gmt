@@ -1362,7 +1362,7 @@ static int mgd77_read_data_record_txt (struct GMT_CTRL *GMT, struct MGD77_CONTRO
 
 	MGD77Record->bit_pattern = 0;
 	for (i = pos = k = nwords = 0; i < MGD77_N_DATA_FIELDS; i++) {
-		if (!gmt_strtok (line, "\t", &pos, p)) return (MGD77_ERROR_READ_ASC_DATA);	/* Premature record end */
+		if (!gmt_strtok_n(GMT, line, "\t", &pos, p, sizeof(p))) return (MGD77_ERROR_READ_ASC_DATA);	/* Premature record end */
 		if (i >= MGD77_ID && i <= MGD77_SSPN) {
 			gmt_strncpy (MGD77Record->word[nwords++], p, 10U);		/* Just copy text without changing it at all */
 			for (j = n9 = 0; p[j]; j++) if (p[j] == '9') n9++;
@@ -3640,7 +3640,7 @@ int MGD77_Verify_Header (struct GMT_CTRL *GMT, struct MGD77_CONTROL *F, struct M
 	}
 	pos = n_block = 0;
 	gmt_strncpy (copy, P->Ten_Degree_Identifier, 151U);
-	while (gmt_strtok (copy,",", &pos, p)) {
+	while (gmt_strtok_n(GMT, copy, ",", &pos, p, sizeof(p))) {
 		if (!strcmp (p, "9999")) {
 			if ((n && n_block != n) OR_TRUE) {
 				if (F->verbose_level & 2) fprintf (fp_err, "?-E-%s-H16-02: Invalid Number of Ten Degree Identifiers: (%d) [%d]\n", F->NGDC_id, n_block, n);
@@ -4084,7 +4084,7 @@ int MGD77_Verify_Columns (struct GMT_CTRL *GMT, char *arg) {
 		}
 	}
   
-	while ((gmt_strtok (cstring, ",", &pos, p))) {	/* Until we run out of abbreviations */
+	while ((gmt_strtok_n(GMT, cstring, ",", &pos, p, sizeof(p)))) {	/* Until we run out of abbreviations */
 		for (k = 0; k < strlen(p); k++) {
 			if ((p[k] == '>') || (p[k] == '<') || (p[k] == '=') || (p[k] == '|') || (p[k] == '!')) {
 				p[k] = '\0';
@@ -4157,7 +4157,7 @@ int MGD77_Select_Columns (struct GMT_CTRL *GMT, char *arg, struct MGD77_CONTROL 
 	all_exact = (option & MGD77_SET_ALLEXACT);
 
 	i = pos = 0;		/* Start at the first output column */
-	while ((gmt_strtok (cstring, ",", &pos, p))) {	/* Until we run out of abbreviations */
+	while ((gmt_strtok_n(GMT, cstring, ",", &pos, p, sizeof(p)))) {	/* Until we run out of abbreviations */
 		/* Must check if we need to break this word into flag[=|<=|>=|<|>value] */
 		for (k = constraint = 0; p[k] && constraint == 0; k++) {
 			if (p[k] == '>') {
@@ -4239,7 +4239,7 @@ int MGD77_Select_Columns (struct GMT_CTRL *GMT, char *arg, struct MGD77_CONTROL 
 	F->n_out_columns = i;
 
 	i = pos = 0;		/* Start at the first output column */
-	while ((gmt_strtok (bstring, ",", &pos, p))) {	/* Until we run out of abbreviations */
+	while ((gmt_strtok_n(GMT, bstring, ",", &pos, p, sizeof(p)))) {	/* Until we run out of abbreviations */
 		if (p[0] == '+')
 			F->Bit_test[i].match = 1;
 		else if (p[0] == '-')
@@ -5851,7 +5851,7 @@ unsigned int MGD77_Scan_Corrtable (struct GMT_CTRL *GMT, char *tablefile, char *
 		if ((cruise_id = mgd77_find_cruise_id (GMT, cruise, cruises, n_cruises, sorted)) == MGD77_NOT_SET) continue; /* Not a cruise we are interested in at the moment */
 		if ((id = MGD77_Match_List (GMT, name, n_fields, field_names)) == MGD77_NOT_SET) continue; 		/* Not a column we are interested in at the moment */
 		pos = 0;
-		while (gmt_strtok (arguments, GMT_TOKEN_SEPARATORS, &pos, word)) {
+		while (gmt_strtok_n(GMT, arguments, GMT_TOKEN_SEPARATORS, &pos, word, sizeof(word))) {
 			/* Each word p will be of the form factor*[cos|sin|exp]([<scale>](<name>[-<origin>]))[^<power>] */
 			if ((f = strchr (word, '*')) != NULL) {	/* No basis function, just a constant, the intercept term */
 				sscanf (word, "%[^*]*%s", factor, basis);
@@ -5983,7 +5983,7 @@ int MGD77_Parse_Corrtable (struct GMT_CTRL *GMT, char *tablefile, char **cruises
 		if ((id = MGD77_Match_List (GMT, name, n_fields, field_names)) == MGD77_NOT_SET) continue; 		/* Not a column we are interested in at the moment */
 		pos = 0;
 		previous = &C_table[cruise_id][id].term;
-		while (gmt_strtok (arguments, GMT_TOKEN_SEPARATORS, &pos, word)) {
+		while (gmt_strtok_n(GMT, arguments, GMT_TOKEN_SEPARATORS, &pos, word, sizeof(word))) {
 			c = gmt_M_memory (GMT, NULL, 1, struct MGD77_CORRECTION);
 			/* Each word p will be of the form factor*[cos|sin|exp]([<scale>](<name>[-<origin>]))[^<power>] */
 			if ((f = strchr (word, '*')) == NULL) {	/* No basis function, just a constant, the intercept term */

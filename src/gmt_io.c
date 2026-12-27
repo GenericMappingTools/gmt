@@ -254,7 +254,7 @@ GMT_LOCAL bool gmtio_is_a_NaN_line (struct GMT_CTRL *GMT, char *line) {
 	unsigned int pos = 0;
 	char p[GMT_LEN256] = {""};
 
-	while ((gmt_strtok (line, GMT->current.io.scan_separators, &pos, p))) {
+	while ((gmt_strtok_n(NULL, line, GMT->current.io.scan_separators, &pos, p, sizeof(p)))) {
 		gmt_str_tolower (p);
 		if (strncmp (p, "nan", 3U)) return (false);
 	}
@@ -634,7 +634,7 @@ GMT_LOCAL unsigned int gmtio_ogr_decode_aspatial_types (struct GMT_CTRL *GMT, ch
 	char buffer[GMT_BUFSIZ] = {""}, p[GMT_BUFSIZ];
 
 	gmtio_copy_and_truncate (buffer, record);
-	while ((gmt_strtok (buffer, "|", &pos, p))) {
+	while ((gmt_strtok_n(GMT, buffer, "|", &pos, p, sizeof(p)))) {
 		if (col >= S->n_aspatial) {
 			GMT_Report (GMT->parent, GMT_MSG_WARNING, "Bad OGR/GMT: @T record has more items than declared by @N - skipping\n");
 			continue;
@@ -688,7 +688,7 @@ GMT_LOCAL unsigned int gmtio_ogr_decode_aspatial_names (struct GMT_CTRL *GMT, ch
 	char buffer[GMT_BUFSIZ] = {""}, p[GMT_BUFSIZ] = {""};
 
 	gmtio_copy_and_truncate (buffer, record);
-	while ((gmt_strtok (buffer, "|", &pos, p))) {
+	while ((gmt_strtok_n(GMT, buffer, "|", &pos, p, sizeof(p)))) {
 		if (col == n_alloc) S->name = gmt_M_memory (GMT, S->name, n_alloc += GMT_TINY_CHUNK, char *);
 		S->name[col++] = strdup (p);
 	}
@@ -3161,7 +3161,7 @@ GMT_LOCAL void gmtio_write_multilines (struct GMT_CTRL *GMT, FILE *fp, char *tex
 	char p[GMT_BUFSIZ] = {""}, line[GMT_BUFSIZ] = {""};
 	unsigned int pos = 0, k = 0;
 
-	while (gmt_strtok (text, "\\", &pos, p)) {
+	while (gmt_strtok_n(GMT, text, "\\", &pos, p, sizeof(p))) {
 		snprintf (line, GMT_BUFSIZ, "# %7s : %s", prefix, &p[k]);
 		gmtlib_write_tableheader (GMT, fp, line);
 		k = 1;	/* Need k to skip the n in \n */
@@ -3537,7 +3537,7 @@ GMT_LOCAL unsigned int gmtio_examine_current_record (struct GMT_CTRL *GMT, char 
 
 	type = gmt_M_memory (GMT, NULL, GMT_MAX_COLUMNS, unsigned int);
 	*tpos = pos;
-	while (!found_text && (gmt_strtok (record, GMT->current.io.scan_separators, &pos, token))) {
+	while (!found_text && (gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, token, sizeof(token)))) {
 		if ((phys_col_type = gmt_get_column_type (GMT, GMT_IN, col)) == GMT_IS_STRING) {	/* Explicit start of trailing text via -f<col>s */
 			found_text = true;	/* We stop right here, return flag as nan and hence n_columns will be col. */
 			got = GMT_IS_NAN;
@@ -5569,7 +5569,7 @@ char *gmt_getdatapath (struct GMT_CTRL *GMT, const char *stem, char *path, int m
 		if (!udir[d]) continue;	/* This directory was not set */
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Look for file %s in %s\n", stem, udir[d]);
 		found = false;	pos = 0;
-		while (!found && (gmt_strtok (udir[d], path_separator, &pos, dir))) {
+		while (!found && (gmt_strtok_n(GMT, udir[d], path_separator, &pos, dir, sizeof(dir)))) {
 			L = strlen (dir);
 
 #ifdef HAVE_DIRENT_H_
@@ -9511,7 +9511,7 @@ unsigned int gmtlib_conv_text2datarec (struct GMT_CTRL *GMT, char *record, unsig
 	unsigned int k = 0, pos = 0;
 	char p[GMT_BUFSIZ];
 
-	while (k < ncols && gmt_strtok (record, GMT->current.io.scan_separators, &pos, p)) {	/* Get each field in turn and bail when done */
+	while (k < ncols && gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, p, sizeof(p))) {	/* Get each field in turn and bail when done */
 		if (!(p[0] == '+' || p[0] == '-' || p[0] == '.' || isdigit ((int)p[0]))) break;	/* Numbers must be [+|-][.][<digits>] */
 		if (strchr (p, '/')) break;	/* Somehow got to a color triplet? */
 		gmt_scanf (GMT, p, gmt_M_type (GMT, GMT_IN, k), &out[k]);	/* Be tolerant of errors */

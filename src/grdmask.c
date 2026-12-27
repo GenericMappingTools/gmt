@@ -237,7 +237,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDMASK_CTRL *Ctrl, struct GMT_OP
 						break;
 					default:	/* Standard out/on/in constant values */
 						j = pos = 0;
-						while (j < GRDMASK_N_CLASSES && (gmt_strtok (opt->arg, "/", &pos, ptr))) {
+						while (j < GRDMASK_N_CLASSES && (gmt_strtok_n(GMT, opt->arg, "/", &pos, ptr, sizeof(ptr)))) {
 							Ctrl->N.mask[j] = grdmask_assign (GMT, ptr);
 							j++;
 						}

@@ -443,7 +443,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMT2KML_CTRL *Ctrl, struct GMT_OP
 			case 'L':	/* Extended data */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->L.active);
 				pos = Ctrl->L.n_cols = 0;
-				while ((gmt_strtok (opt->arg, ",", &pos, p))) {
+				while ((gmt_strtok_n(GMT, opt->arg, ",", &pos, p, sizeof(p)))) {
 					if (Ctrl->L.n_cols == n_alloc) Ctrl->L.name = gmt_M_memory (GMT, Ctrl->L.name, n_alloc += GMT_TINY_CHUNK, char *);
 					Ctrl->L.name[Ctrl->L.n_cols++] = strdup (p);
 				}
@@ -531,7 +531,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMT2KML_CTRL *Ctrl, struct GMT_OP
 			case 'Z':	/* Visibility control */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->Z.active);
 				pos = 0;
-				while ((gmt_strtok (&opt->arg[1], "+", &pos, p))) {
+				while ((gmt_strtok_n(GMT, &opt->arg[1], "+", &pos, p, sizeof(p)))) {
 					switch (p[0]) {
 						case 'a':	/* Altitude range */
 							if (sscanf (&p[1], "%[^/]/%s", T[0], T[1]) != 2) {

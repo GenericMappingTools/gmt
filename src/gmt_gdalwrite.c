@@ -512,7 +512,7 @@ int gmt_gdalwrite(struct GMT_CTRL *GMT, char *fname, struct GMT_GDALWRITE_CTRL *
 	if (prhs->co_options) {
 		unsigned int  pos = 0;
 		char token[64];
-		while (gmt_strtok(prhs->co_options, "+", &pos, token)) {
+		while (gmt_strtok_n(GMT, prhs->co_options, "+", &pos, token, sizeof(token))) {
 			if (token[0] == 'c')
 				papszOptions = CSLAddString(papszOptions, &token[1]);	/* Jump the 'c' */
 		}

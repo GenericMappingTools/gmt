@@ -221,7 +221,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCUT_CTRL *Ctrl, struct GMT_OPT
 					if ((c = gmt_first_modifier (GMT, opt->arg, "ci"))) {	/* Process any modifiers */
 						unsigned int pos = 0;	/* Reset to start of new word */
 						char p[PATH_MAX] = {""};
-						while (gmt_getmodopt (GMT, 'F', c, "ci", &pos, p, &n_errors) && n_errors == 0) {
+						while (gmt_getmodopt_n(GMT, 'F', c, "ci", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 							switch (p[0]) {
 								case 'c': Ctrl->F.crop = true; break;
 								case 'i': Ctrl->F.invert = 1; break;
@@ -1099,7 +1099,7 @@ EXTERN_MSC int GMT_grdcut (void *V_API, int mode, void *args) {
 			if (b) {	/* Parse and add specific band request(s) to gdal_translate */
 				char p[GMT_LEN64] = {""};
 				unsigned int pos = 0, band;
-				while ((gmt_strtok (&b[2], ",", &pos, p))) {
+				while ((gmt_strtok_n(GMT, &b[2], ",", &pos, p, sizeof(p)))) {
 					band = atoi (p) + 1;	/* We start counting at 0, GDAL at 1 */
 					sprintf (the_band, " -b %d", band);
 					strcat (cmd, the_band);

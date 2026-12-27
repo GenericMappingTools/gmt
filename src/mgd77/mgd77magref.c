@@ -204,7 +204,7 @@ static int parse (struct GMT_CTRL *GMT, struct MGD77MAGREF_CTRL *Ctrl, struct GM
 			case 'A':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->A.active);
 				pos = 0;
-				while ((gmt_strtok (opt->arg, "+", &pos, p))) {
+				while ((gmt_strtok_n(GMT, opt->arg, "+", &pos, p, sizeof(p)))) {
 					switch (p[0]) {
 						case 'a':
 							Ctrl->A.fixed_alt = true;

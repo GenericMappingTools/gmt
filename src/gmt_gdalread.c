@@ -72,7 +72,7 @@ GMT_LOCAL int gmtgdalread_decode_columns (struct GMT_CTRL *GMT, char *txt, int *
 	char p[GMT_LEN256];
 	gmt_M_unused(GMT);
 
-	while ((gmt_strtok (txt, ",", &pos, p))) {
+	while ((gmt_strtok_n(GMT, txt, ",", &pos, p, sizeof(p)))) {
 		if (strchr (p, '-')) {
 			sscanf (p, "%d-%d", &start, &stop);
 			for (i = start; i <= stop; i++)

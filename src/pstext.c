@@ -546,7 +546,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSTEXT_CTRL *Ctrl, struct GMT_OPT
 					mess = true;
 				}
 
-				while (gmt_getmodopt (GMT, 'F', opt->arg, "Aafjclhrtz", &pos, p, &n_errors) && n_errors == 0 && Ctrl->F.nread < 4) {	/* Looking for +f, +a|A, +j, +c, +l|h */
+				while (gmt_getmodopt_n(GMT, 'F', opt->arg, "Aafjclhrtz", &pos, p, sizeof(p), &n_errors) && n_errors == 0 && Ctrl->F.nread < 4) {	/* Looking for +f, +a|A, +j, +c, +l|h */
 					switch (p[0]) {
 							/* A|a, f, j may be read from input */
 						case 'A':	/* orientation */
@@ -805,11 +805,11 @@ GMT_LOCAL int pstext_validate_coord_and_text (struct GMT_CTRL *GMT, struct PSTEX
 	buffer[0] = '\0';	/* Initialize buffer to NULL */
 
 	if (Ctrl->Z.active) {	/* Expect z in 3rd column */
-		if (gmt_strtok (record, GMT->current.io.scan_separators, &pos, txt_x)) nscan++;	/* Returns xcol and update pos */
-		if (gmt_strtok (record, GMT->current.io.scan_separators, &pos, txt_y)) nscan++;	/* Returns ycol and update pos */
-		if (gmt_strtok (record, GMT->current.io.scan_separators, &pos, txt_z)) nscan++;	/* Returns zcol and update pos */
-		if (GMT->common.t.variable && gmt_strtok (record, GMT->current.io.scan_separators, &pos, txt_t)) nscan++;	/* Returns first tcol and update pos */
-		if (GMT->common.t.n_transparencies == 2 && gmt_strtok (record, GMT->current.io.scan_separators, &pos, txt_t)) nscan++;	/* Returns second tcol and update pos */
+		if (gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_x, sizeof(txt_x))) nscan++;	/* Returns xcol and update pos */
+		if (gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_y, sizeof(txt_y))) nscan++;	/* Returns ycol and update pos */
+		if (gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_z, sizeof(txt_z))) nscan++;	/* Returns zcol and update pos */
+		if (GMT->common.t.variable && gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_t, sizeof(txt_t))) nscan++;	/* Returns first tcol and update pos */
+		if (GMT->common.t.n_transparencies == 2 && gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_t, sizeof(txt_t))) nscan++;	/* Returns second tcol and update pos */
 		strcpy (buffer, &record[pos]);
 		sscanf (&record[pos], "%[^\n]\n", buffer);	nscan++;	/* Since sscanf could return -1 if nothing we increment nscan always */
 		if ((gmt_scanf (GMT, txt_z, gmt_M_type (GMT, GMT_IN, GMT_Z), &GMT->current.io.curr_rec[GMT_Z]) == GMT_IS_NAN)) {
@@ -828,10 +828,10 @@ GMT_LOCAL int pstext_validate_coord_and_text (struct GMT_CTRL *GMT, struct PSTEX
 		GMT->current.io.curr_rec[GMT_Z] = GMT->current.proj.z_level;
 	}
 	else {
-		if (gmt_strtok (record, GMT->current.io.scan_separators, &pos, txt_x)) nscan++;	/* Returns xcol and update pos */
-		if (gmt_strtok (record, GMT->current.io.scan_separators, &pos, txt_y)) nscan++;	/* Returns ycol and update pos */
-		if (GMT->common.t.variable && gmt_strtok (record, GMT->current.io.scan_separators, &pos, txt_t)) nscan++;	/* Returns first tcol and update pos */
-		if (GMT->common.t.n_transparencies == 2 && gmt_strtok (record, GMT->current.io.scan_separators, &pos, txt_t)) nscan++;	/* Returns first tcol and update pos */
+		if (gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_x, sizeof(txt_x))) nscan++;	/* Returns xcol and update pos */
+		if (gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_y, sizeof(txt_y))) nscan++;	/* Returns ycol and update pos */
+		if (GMT->common.t.variable && gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_t, sizeof(txt_t))) nscan++;	/* Returns first tcol and update pos */
+		if (GMT->common.t.n_transparencies == 2 && gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_t, sizeof(txt_t))) nscan++;	/* Returns first tcol and update pos */
 		sscanf (&record[pos], "%[^\n]\n", buffer);	nscan++;	/* Since sscanf could return -1 if nothing we increment nscan always */
 		GMT->current.io.curr_rec[GMT_Z] = GMT->current.proj.z_level;
 		if ((gmt_scanf (GMT, txt_t, GMT_IS_FLOAT, &GMT->current.io.curr_rec[2]) == GMT_IS_NAN)) {
@@ -1228,7 +1228,7 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 					in_txt = buffer;
 				else {	/* Must pick up 1-3 attributes from data file */
 					for (k = 0; k < Ctrl->F.nread; k++) {
-						nscan += gmt_strtok (buffer, GMT->current.io.scan_separators, &pos, text);
+						nscan += gmt_strtok_n(GMT, buffer, GMT->current.io.scan_separators, &pos, text, sizeof(text));
 						switch (Ctrl->F.read[k]) {
 							case 'f':
 								T.font = Ctrl->F.font;
@@ -1364,18 +1364,18 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 							if (a_col)
 								T.paragraph_angle = in[a_col];
 							else {
-								nscan += gmt_strtok (line, GMT->current.io.scan_separators, &pos, text);
+								nscan += gmt_strtok_n(GMT, line, GMT->current.io.scan_separators, &pos, text, sizeof(text));
 								T.paragraph_angle = atof (text);
 							}
 							break;
 						case 'c':	/* Get x,y via code */
-							nscan += gmt_strtok (line, GMT->current.io.scan_separators, &pos, text);
+							nscan += gmt_strtok_n(GMT, line, GMT->current.io.scan_separators, &pos, text, sizeof(text));
 							justify = gmt_just_decode (GMT, text, PSL_NO_DEF);
 							gmt_just_to_xy (GMT, justify, &coord[GMT_X], &coord[GMT_Y]);
 							GMT->current.io.curr_rec[GMT_Z] = GMT->current.proj.z_level;
 							break;
 						case 'f':
-							nscan += gmt_strtok (line, GMT->current.io.scan_separators, &pos, text);
+							nscan += gmt_strtok_n(GMT, line, GMT->current.io.scan_separators, &pos, text, sizeof(text));
 							T.font = Ctrl->F.font;
 							if (gmt_getfont (GMT, text, &T.font)) GMT_Report (API, GMT_MSG_ERROR, "Record %d had bad font (set to %s)\n", n_read, gmt_putfont (GMT, &T.font));
 							if (gmt_M_compat_check (GMT, 4)) {
@@ -1386,7 +1386,7 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 							}
 							break;
 						case 'j':
-							nscan += gmt_strtok (line, GMT->current.io.scan_separators, &pos, text);
+							nscan += gmt_strtok_n(GMT, line, GMT->current.io.scan_separators, &pos, text, sizeof(text));
 							T.block_justify = gmt_just_decode (GMT, text, PSL_NO_DEF);
 							break;
 					}
