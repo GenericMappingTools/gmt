@@ -224,7 +224,7 @@ GMT_LOCAL int mgd77manage_decode_A_options (int mode, char *line, char *file, do
 	}
 	else {	/* GMT grid or table: No data scale and mode to worry about */
 		/* -Aa|c|d|D|e|g|n|t|T<filename>[+f] */
-		strcpy (file, line);
+		snprintf(file, PATH_MAX, "%s", line);
 	}
 	if (c) c[0] = '+';	/* Chop off modifier */
 
@@ -239,7 +239,7 @@ GMT_LOCAL int mgd77manage_decode_I_options (struct GMT_CTRL *GMT, char *line, ch
 	while (i < 7 && gmt_strtok (line, "/", &pos, p)) {	/* Process the 7 items */
 		switch (i) {
 			case 0:
-				strcpy (abbrev, p);
+				snprintf(abbrev, GMT_LEN64, "%s", p);
 				/* Check abbrev for COARDS compliance as well as being lower case */
 				for (k = error = 0; abbrev[k]; k++) {
 					if (isupper ((int)abbrev[k])) error++;
@@ -255,10 +255,10 @@ GMT_LOCAL int mgd77manage_decode_I_options (struct GMT_CTRL *GMT, char *line, ch
 				}
 				break;
 			case 1:
-				strcpy (name, p);
+				snprintf(name, MGD77_COL_NAME_LEN, "%s", p);
 				break;
 			case 2:
-				strcpy (units, p);
+				snprintf(units, GMT_LEN64, "%s", p);
 				break;
 			case 3:
 				*size = p[0];
@@ -270,7 +270,7 @@ GMT_LOCAL int mgd77manage_decode_I_options (struct GMT_CTRL *GMT, char *line, ch
 				parameters[COL_OFFSET]  = atof (p);
 				break;
 			case 6:
-				strcpy (comment, p);
+				snprintf(comment, MGD77_COL_COMMENT_LEN, "%s", p);
 				break;
 		}
 		i++;
@@ -820,7 +820,7 @@ EXTERN_MSC int GMT_mgd77manage (void *V_API, int mode, void *args) {
 
 			pos = 0; n_delete = 0;
 			(void) time (&now);
-			sprintf (history, "%s [%s] removed columns", ctime(&now), In.user);
+			snprintf(history, sizeof(history), "%s [%s] removed columns", ctime(&now), In.user);
 			for (i = 0; history[i]; i++) if (history[i] == '\n') history[i] = ' ';	/* Remove the \n returned by ctime() */
 			while ((gmt_strtok (Ctrl->D.file, ",", &pos, p))) {	/* For each named column */
 				k = MGD77_Get_Column (GMT, p, &In);
@@ -845,8 +845,8 @@ EXTERN_MSC int GMT_mgd77manage (void *V_API, int mode, void *args) {
 					In.order[col].set = In.order[col+1].set;
 					In.order[col].item = In.order[col+1].item;
 				}
-				strcat (history, " ");
-				strcat (history, p);
+				gmt_strcat_n(history, sizeof(history), " ");
+				gmt_strcat_n(history, sizeof(history), p);
 				n_delete++;
 				GMT_Report (API, GMT_MSG_ERROR, "Removed column %s in %s\n", p, list[argno]);
 				if (k == column && c == set) {	/* Just removed the old column by the same name, must unset column */
@@ -856,7 +856,7 @@ EXTERN_MSC int GMT_mgd77manage (void *V_API, int mode, void *args) {
 
 			/* Rename the old file for now */
 
-			sprintf (oldfile, "%s.old", In.path);
+			snprintf(oldfile, sizeof(oldfile), "%s.old", In.path);
 			if (gmt_rename_file (GMT, In.path, oldfile, GMT_RENAME_FILE)) {
 				MGD77_Free_Dataset (GMT, &D);
 				if (tmp_string) gmt_M_free (GMT, tmp_string);
@@ -1137,9 +1137,9 @@ EXTERN_MSC int GMT_mgd77manage (void *V_API, int mode, void *args) {
 				continue;
 			}
 
-			sprintf (efile, "%s.e77", list[argno]);
+			snprintf(efile, sizeof(efile), "%s.e77", list[argno]);
 			if ((fp_e = gmt_fopen (GMT, efile, "r")) == NULL) {	/* Not in current directory, try MGD77_HOME/E77 */
-				sprintf (efile, "%s/E77/%s.e77", In.MGD77_HOME, list[argno]);
+				snprintf(efile, sizeof(efile), "%s/E77/%s.e77", In.MGD77_HOME, list[argno]);
 				if ((fp_e = gmt_fopen (GMT, efile, "r")) == NULL) {	/* Not here either */
 					GMT_Report (API, GMT_MSG_ERROR, "The file %s.e77 could not be found in current directory or in MGD77_HOME/E77 - skipped\n", list[argno]);
 					MGD77_Free_Dataset (GMT, &D);	/* Free memory allocated by MGD77_Read_File for this aborted effort */
@@ -1465,7 +1465,7 @@ EXTERN_MSC int GMT_mgd77manage (void *V_API, int mode, void *args) {
 			/* Update E77 history */
 
 			(void) time (&now);
-			sprintf (E77, "%s [%s] E77 corrections applied to header: %d scale: %d offset: %d recalc: %d flags: %d",
+			snprintf(E77, sizeof(E77), "%s [%s] E77 corrections applied to header: %d scale: %d offset: %d recalc: %d flags: %d",
 			         ctime(&now), In.user, n_E77_headers, n_E77_scales, n_E77_offsets, n_E77_recalcs, n_E77_flags);
 			for (i = 0; E77[i]; i++) if (E77[i] == '\n') E77[i] = ' ';	/* Remove the \n returned by ctime() */
 			length = strlen (E77);
@@ -1601,7 +1601,7 @@ EXTERN_MSC int GMT_mgd77manage (void *V_API, int mode, void *args) {
 		/* Update history */
 
 		(void) time (&now);
-		sprintf (history, "%s [%s] Column %s added", ctime(&now), In.user, Ctrl->I.c_abbrev);
+		snprintf(history, sizeof(history), "%s [%s] Column %s added", ctime(&now), In.user, Ctrl->I.c_abbrev);
 		k = (int)strlen (history);
 		for (i = 0; i < k; i++) if (history[i] == '\n') history[i] = ' ';	/* Remove the \n returned by ctime() */
 		history[k++] = '\n';	history[k] = '\0';    /* Add LF at end of line */

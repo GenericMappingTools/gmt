@@ -563,18 +563,18 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 		HH->xy_dim[0] = 1 + d_off;
 		HH->xy_dim[1] = 0 + d_off;
 
-		strcpy (coord, (gmt_M_x_is_lon (GMT, GMT_OUT)) ? "lon" : (gmt_M_type (GMT, GMT_OUT, GMT_X) & GMT_IS_RATIME) ? "time" : "x");
+		gmt_strcpy_n(coord, sizeof(coord), (gmt_M_x_is_lon (GMT, GMT_OUT)) ? "lon" : (gmt_M_type (GMT, GMT_OUT, GMT_X) & GMT_IS_RATIME) ? "time" : "x");
 		gmt_M_err_trap (nc_def_dim (ncid, coord, (size_t) header->n_columns, &dims[1+d_off]));
 		gmt_M_err_trap (nc_def_var (ncid, coord, NC_DOUBLE, 1, &dims[1+d_off], &ids[1+d_off]));
 		HH->xyz_id[GMT_X] = ids[1+d_off];
 
-		strcpy (coord, (gmt_M_y_is_lat (GMT, GMT_OUT)) ? "lat" : (gmt_M_type (GMT, GMT_OUT, GMT_Y) & GMT_IS_RATIME) ? "time" : "y");
+		gmt_strcpy_n(coord, sizeof(coord), (gmt_M_y_is_lat (GMT, GMT_OUT)) ? "lat" : (gmt_M_type (GMT, GMT_OUT, GMT_Y) & GMT_IS_RATIME) ? "time" : "y");
 		gmt_M_err_trap (nc_def_dim (ncid, coord, (size_t) header->n_rows, &dims[0+d_off]));
 		gmt_M_err_trap (nc_def_var (ncid, coord, NC_DOUBLE, 1, &dims[0+d_off], &ids[0+d_off]));
 		HH->xyz_id[GMT_Y] = ids[0+d_off];
 
 		if (cube) {	/* Allow for cube expansion by setting layer dimension to 0 (NC_UNLIMITED) */
-			strcpy (coord, (gmt_M_type (GMT, GMT_OUT, GMT_Z) & GMT_IS_RATIME) ? "time" : "z");
+			gmt_strcpy_n(coord, sizeof(coord), (gmt_M_type (GMT, GMT_OUT, GMT_Z) & GMT_IS_RATIME) ? "time" : "z");
 			gmt_M_err_trap (nc_def_dim (ncid, coord, (size_t) n_layers, &dims[0]));
 			gmt_M_err_trap (nc_def_var (ncid, coord, NC_DOUBLE, 1, &dims[0], &HH->xyz_id[GMT_Z]));
 		}
@@ -590,7 +590,7 @@ GMT_LOCAL int gmtnc_grd_info (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *head
 
 		/* Variable name is given, or defaults to "z" (or "cube" under cube) */
 		if (!HH->varname[0])
-			strcpy (HH->varname, (cube) ? "cube" : "z");
+			gmt_strcpy_n(HH->varname, sizeof(HH->varname), (cube) ? "cube" : "z");
 		gmt_M_err_trap (nc_def_var (ncid, HH->varname, z_type, (cube) ? 3 : 2, dims, &z_id));
 
 		/* set deflation and chunking */
@@ -1978,7 +1978,7 @@ bool gmt_nc_is_cube (struct GMTAPI_CTRL *API, char *file) {
 	if (!strcmp (file,"=")) return (false);	/* NetCDF is not pipeable */
 	if (gmt_M_file_is_memory (file)) return ((file[GMTAPI_OBJECT_FAMILY_START] == 'U') ? true : false);	/* Memory cube or not */
 	if ((c = strchr (file, '?'))) {	/* Specific variable */
-		strcpy (varname, &c[1]);
+		gmt_strcpy_n(varname, sizeof(varname), &c[1]);
 		c[0] = '\0';	/* Chop off for now */
 	}
 	if (gmt_nc_open (API->GMT, file, NC_NOWRITE, &ncid)) {
@@ -2123,9 +2123,9 @@ int gmt_nc_write_cube (struct GMT_CTRL *GMT, struct GMT_CUBE *C, double wesn[], 
 		/* Write the layers via a grid */
 		for (k = k0; k <= k1; k++) {	/* For all selected output levels */
 			if (n_layers_used > 1 || strchr (file, '%'))	/* Create the k'th layer file name from template */
-				sprintf (gfile, file, C->z[k]);
+				snprintf(gfile, sizeof(gfile), file, C->z[k]);
 			else	/* Just this one layer grid */
-				sprintf (gfile, "%s", file);
+				snprintf(gfile, sizeof(gfile), "%s", file);
 			G->data = &C->data[here];	/* Point to start of this layer */
 			GMT_Report (API, GMT_MSG_DEBUG, "gmt_nc_write_cube: Layer %" PRIu64 ", offset = %" PRIu64 ".\n", k, here);
 			if (GMT_Write_Data (API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_AND_DATA, wesn, gfile, G) != GMT_NOERROR) {
@@ -2153,7 +2153,7 @@ int gmt_nc_write_cube (struct GMT_CTRL *GMT, struct GMT_CUBE *C, double wesn[], 
 
 		width = header->n_columns;	height = header->n_rows;
 		header->n_bands = n_layers_used;	/* Number of layers to actually write */
-		strncpy (HH->name, file, GMT_GRID_NAME_LEN256);
+		gmt_strcpy_n(HH->name, sizeof(HH->name), file);
 		/* Determine the value to be assigned to missing data, if not already done so */
 		switch (header->type) {
 			case GMT_GRID_IS_NB:

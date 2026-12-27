@@ -305,8 +305,8 @@ GMT_LOCAL bool grdinterpolate_equidistant_levels (struct GMT_CTRL *GMT, double *
 GMT_LOCAL void grdinterpolate_copy_frame(struct GMT_GRID_HEADER *to, struct GMT_GRID_HEADER *from) {
 	/* A cube made from another cube, or from a stack of grids, is on that same x/y frame: it keeps its
 	 * x/y units and its coordinate system (GMT_Create_Data makes a new header that has neither) */
-	if (from->x_units[0]) strncpy(to->x_units, from->x_units, GMT_GRID_UNIT_LEN80);
-	if (from->y_units[0]) strncpy(to->y_units, from->y_units, GMT_GRID_UNIT_LEN80);
+	if (from->x_units[0]) gmt_strcpy_n(to->x_units, sizeof(to->x_units), from->x_units);
+	if (from->y_units[0]) gmt_strcpy_n(to->y_units, sizeof(to->y_units), from->y_units);
 	if (from->ProjRefWKT && !to->ProjRefWKT) to->ProjRefWKT = strdup(from->ProjRefWKT);
 	if (from->ProjRefPROJ4 && !to->ProjRefPROJ4) to->ProjRefPROJ4 = strdup(from->ProjRefPROJ4);
 	if (from->ProjRefEPSG && !to->ProjRefEPSG) to->ProjRefEPSG = from->ProjRefEPSG;
@@ -388,7 +388,7 @@ EXTERN_MSC int GMT_grdinterpolate (void *V_API, int mode, void *args) {
 	else {	/* See if we got a 3-D netCDF data cube; if so return number of layers and and the levels array */
 		nc_z_named = strchr (Ctrl->In.file[0], '?');	/* Maybe given a specific variable? */
 		if (nc_z_named) {	/* Gave a specific variable. Keep variable name and remove from filename */
-			strcpy (cube_layer, &nc_z_named[1]);
+			gmt_strcpy_n(cube_layer, sizeof(cube_layer), &nc_z_named[1]);
 			nc_z_named[0] = '\0';	/* Chop off layer name for now */
 		}
 		if ((error = gmt_nc_read_cube_info (GMT, Ctrl->In.file[0], w_range, &n_layers, &level, NULL))) {
@@ -468,9 +468,9 @@ EXTERN_MSC int GMT_grdinterpolate (void *V_API, int mode, void *args) {
 		else {	/* Create profile */
 			/* Need to get dx,dy from one grid */
 			if (Ctrl->Z.active)	/* Get the first file */
-				sprintf (file, "%s", Ctrl->In.file[0]);
+				snprintf(file, sizeof(file), "%s", Ctrl->In.file[0]);
 			else	/* Get the first layer from 3-D cube possibly via a selected variable */
-				sprintf (file, "%s?%s[0]", Ctrl->In.file[0], cube_layer);
+				snprintf(file, sizeof(file), "%s?%s[0]", Ctrl->In.file[0], cube_layer);
 			if ((Grid = GMT_Read_Data (API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_ONLY, NULL, file, NULL)) == NULL) {
 				GMT_Report (API, GMT_MSG_ERROR, "Unable to read header from file %s.\n", file);
 				Return (API->error);
@@ -502,7 +502,7 @@ EXTERN_MSC int GMT_grdinterpolate (void *V_API, int mode, void *args) {
 			if (strstr (Ctrl->E.lines, "+c"))
 				strncpy (prof_args, Ctrl->E.lines, GMT_LEN128-1);
 			else /* Make sure we request continuous if possible */
-				sprintf (prof_args, "%s+c", Ctrl->E.lines);
+				snprintf(prof_args, sizeof(prof_args), "%s+c", Ctrl->E.lines);
 			In = gmt_make_profiles (GMT, 'E', prof_args, true, false, true, Ctrl->E.step, 0, NULL, &dtype);
 			if (In->table[0] == NULL)
 				Return (GMT_RUNTIME_ERROR);
@@ -524,7 +524,7 @@ EXTERN_MSC int GMT_grdinterpolate (void *V_API, int mode, void *args) {
 				for (seg = 0; seg < In->n_segments; seg++) {
 					Si = In->table[0]->segment[seg];	/* Short hand to this segment */
 					if (Si->text != NULL) {	/* Input file did not have any trailing text so add array now */
-						sprintf(header, "%s %s", Si->text[0], Ctrl->S.header);
+						snprintf(header, sizeof(header), "%s %s", Si->text[0], Ctrl->S.header);
 						Si->header = strdup(header);
 					}
 					else
@@ -572,18 +572,18 @@ EXTERN_MSC int GMT_grdinterpolate (void *V_API, int mode, void *args) {
 		for (k = start_k, row_o = 0; k <= stop_k; k++, row_o++) {	/* For all selected input levels k */
 			GMT_Init_VirtualFile (API, 0, i_file);	/* Reset so it can be read again */
 			if (Ctrl->Z.active)	/* Get the k'th file */
-				sprintf (grid, "%s", Ctrl->In.file[k]);
+				snprintf(grid, sizeof(grid), "%s", Ctrl->In.file[k]);
 			else	/* Get the k'th layer from 3-D cube */
-				sprintf (grid, "%s?%s[%" PRIu64 "]", Ctrl->In.file[0], cube_layer, k);
+				snprintf(grid, sizeof(grid), "%s?%s[%" PRIu64 "]", Ctrl->In.file[0], cube_layer, k);
 			if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_POINT, GMT_OUT|GMT_IS_REFERENCE, NULL, o_file) == GMT_NOTSET) {
 				GMT_Report (API, GMT_MSG_ERROR, "Unable to create virtual dataset for time-series\n");
 				Return (API->error);
 			}
 
-			sprintf (cmd, "%s -G%s -N ->%s", i_file, grid, o_file);	/* Pass -N since points may be outside and we want NaNs returned then */
+			snprintf(cmd, sizeof(cmd), "%s -G%s -N ->%s", i_file, grid, o_file);	/* Pass -N since points may be outside and we want NaNs returned then */
 			if (GMT->common.R.active[RSET]) {	/* Gave a subregion, so pass -R along */
-				strcat (cmd, " -R");
-				strcat (cmd, GMT->common.R.string);
+				gmt_strcat_n(cmd, sizeof(cmd), " -R");
+				gmt_strcat_n(cmd, sizeof(cmd), GMT->common.R.string);
 			}
 			GMT_Report (API, GMT_MSG_DEBUG, "Sampling the grid: %s\n", cmd);
 			if (GMT_Call_Module (API, "grdtrack", GMT_MODULE_CMD, cmd) != GMT_NOERROR) {	/* Sample this layer at the points */
@@ -605,10 +605,10 @@ EXTERN_MSC int GMT_grdinterpolate (void *V_API, int mode, void *args) {
 					So = Out->table[0]->segment[rec];	/* Short hand to this output segment */
 					if (k == start_k) {	/* Set the segment header just once */
 						if (Si->header && Si->header[0])
-							sprintf(header, "Location %.12g,%.12g %s", Si->data[GMT_X][row], Si->data[GMT_Y][row], Si->header);
+							snprintf(header, sizeof(header), "Location %.12g,%.12g %s", Si->data[GMT_X][row], Si->data[GMT_Y][row], Si->header);
 						else {
 							if (Si->text && Si->text[row])
-								sprintf(header, "Location %.12g,%.12g %s", Si->data[GMT_X][row], Si->data[GMT_Y][row], Si->text[row]);
+								snprintf(header, sizeof(header), "Location %.12g,%.12g %s", Si->data[GMT_X][row], Si->data[GMT_Y][row], Si->text[row]);
 							else
 								sprintf(header, "Location %.12g,%.12g", Si->data[GMT_X][row], Si->data[GMT_Y][row]);
 						}
@@ -656,7 +656,7 @@ EXTERN_MSC int GMT_grdinterpolate (void *V_API, int mode, void *args) {
 				GMT_Report (API, GMT_MSG_ERROR, "Unable to create virtual dataset for sampled time-series\n");
 				Return (API->error);
 			}
-			sprintf (cmd, "%s -F%s -N%d -T%s ->%s", i_file, Ctrl->F.spline, (Ctrl->S.active)? GMT_Z : (int)(Out->n_columns - 1), Ctrl->T.string, o_file);
+			snprintf(cmd, sizeof(cmd), "%s -F%s -N%d -T%s ->%s", i_file, Ctrl->F.spline, (Ctrl->S.active)? GMT_Z : (int)(Out->n_columns - 1), Ctrl->T.string, o_file);
 			if (GMT_Call_Module (API, "sample1d", GMT_MODULE_CMD, cmd) != GMT_NOERROR) {	/* Interpolate each profile per -T */
 				Return (API->error);
 			}
@@ -680,7 +680,7 @@ EXTERN_MSC int GMT_grdinterpolate (void *V_API, int mode, void *args) {
 				io_mode = GMT_WRITE_SEGMENT;	/* Flag that we want individual segment files */
 				for (seg = 0; seg < Out->table[0]->n_segments; seg++) {	/* Set the output file names */
 					SH = gmt_get_DS_hidden (Out->table[0]->segment[seg]);
-					sprintf (file, Ctrl->G.file, seg);
+					snprintf(file, sizeof(file), Ctrl->G.file, seg);
 					SH->file[GMT_OUT] = strdup (file);
 				}
 			}
@@ -716,7 +716,7 @@ EXTERN_MSC int GMT_grdinterpolate (void *V_API, int mode, void *args) {
 				strcpy (Grid->header->x_units, "latitude [degrees_north]");
 			else {
 				sprintf (unit, "Distance (%c)", Ctrl->E.unit);
-				strcpy (Grid->header->x_units, unit);
+				gmt_strcpy_n(Grid->header->x_units, sizeof(Grid->header->x_units), unit);
 			}
 
 			for (seg = 0; seg < Out->n_segments; seg++) {	/* Each segment represents one x-coordinate */
@@ -782,7 +782,7 @@ EXTERN_MSC int GMT_grdinterpolate (void *V_API, int mode, void *args) {
 	else if (C[GMT_IN] == NULL) {	/* Read the cube */
 		gmt_M_free (GMT, level);	/* Free this one now since it will be re-read by GMT_Read_Data */
 		if (cube_layer[0])	/* Restore the requested variable name that was chopped off earlier */
-			sprintf(file, "%s?%s", Ctrl->In.file[0], cube_layer);
+			snprintf(file, sizeof(file), "%s?%s", Ctrl->In.file[0], cube_layer);
 		else
 			strncpy(file, Ctrl->In.file[0], PATH_MAX-1);
 		if ((C[GMT_IN] = GMT_Read_Data(API, GMT_IS_CUBE, GMT_IS_FILE, GMT_IS_VOLUME, GMT_CONTAINER_AND_DATA, wesn, file, NULL)) == NULL)

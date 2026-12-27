@@ -632,7 +632,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSCONTOUR_CTRL *Ctrl, struct GMT_
 					/* Get the argument following a or c and up to first comma, slash (or to the end) */
 					n = k+1;
 					while (!(opt->arg[n] == ',' || opt->arg[n] == '/' || opt->arg[n] == '\0')) n++;
-					strncpy (txt_a, &opt->arg[k], (size_t)(n-k));	txt_a[n-k] = '\0';
+					gmt_substr_n(txt_a, sizeof(txt_a), &opt->arg[k], (size_t)(n-k));
 					if (gmt_colorname2index (GMT, txt_a) >= 0) j = k;	/* Found a colorname; wind j back by 1 */
 					id = (opt->arg[k] == 'a') ? PEN_ANNOT : PEN_CONT;
 					if (gmt_getpen (GMT, &opt->arg[j], &Ctrl->W.pen[id])) {
@@ -1482,7 +1482,7 @@ EXTERN_MSC int GMT_pscontour (void *V_API, int mode, void *args) {
 
 				if (make_plot && (cont[c].type == 'A' || cont[c].type == 'a')) {	/* Annotated contours */
 					gmt_get_format (GMT, cont[c].val, Ctrl->contour.unit, NULL, format);
-					sprintf (cont_label, format, cont[c].val);
+					snprintf(cont_label, sizeof(cont_label), format, cont[c].val);
 				}
 				if (Ctrl->D.active) {
 					size_t count;

@@ -270,12 +270,12 @@ EXTERN_MSC int GMT_inset (void *V_API, int mode, void *args) {
 		struct GMT_DATASET *Out = NULL;
 
 		/* We also will need to make a special gmt.history file for commands to follow in the inset */
-		sprintf(inset_history, "# GMT 6 Session common arguments shelf\nBEGIN GMT %s\nJ\t%c\nJ%c\t%s\nR\t%s\n", GMT_version(), J->arg[0], J->arg[0], J->arg, R->arg);
+		snprintf(inset_history, sizeof(inset_history), "# GMT 6 Session common arguments shelf\nBEGIN GMT %s\nJ\t%c\nJ%c\t%s\nR\t%s\n", GMT_version(), J->arg[0], J->arg[0], J->arg, R->arg);
 		/* Open Virtual file to hold the result from mapproject */
 		if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_POINT, GMT_OUT|GMT_IS_REFERENCE, NULL, ofile) == GMT_NOTSET)
 			bailout (API->error);
 		/* Build the mapproject command that takes no input but returns dimensions in inches. Turn off updating of history file */
-		sprintf (cmd, "-R%s -J%s -W -Di ->%s --GMT_HISTORY=false", R->arg, J->arg, ofile);
+		snprintf(cmd, sizeof(cmd), "-R%s -J%s -W -Di ->%s --GMT_HISTORY=false", R->arg, J->arg, ofile);
 		if (GMT_Call_Module (API, "mapproject", GMT_MODULE_CMD, cmd) != GMT_OK)	/* Get the inset size via mapproject */
 			return (API->error);
 		/* Retrieve the answers */
@@ -322,7 +322,7 @@ EXTERN_MSC int GMT_inset (void *V_API, int mode, void *args) {
 		Return (GMT_ERROR_ON_FOPEN);
 	}
 
-	sprintf (file, "%s/gmt.inset.%d", API->gwf_dir, fig);	/* Inset information file */
+	snprintf(file, sizeof(file), "%s/gmt.inset.%d", API->gwf_dir, fig);	/* Inset information file */
 
 	exist = !access (file, F_OK);	/* Determine if an inset information file exists */
 	if (Ctrl->In.mode == INSET_BEGIN && exist) {	/* Inset information file already exists which is a failure */
@@ -358,7 +358,7 @@ EXTERN_MSC int GMT_inset (void *V_API, int mode, void *args) {
 		PSL_setorigin (PSL, Ctrl->D.inset.refpoint->x + Ctrl->C.gap[XLO], Ctrl->D.inset.refpoint->y + Ctrl->C.gap[YLO], 0.0, PSL_FWD);	/* Shift plot a bit */
 
 		/* First get the -B options in place before inset was called */
-		sprintf (ffile, "%s/gmt.frame.%d", API->gwf_dir, fig);
+		snprintf(ffile, sizeof(ffile), "%s/gmt.frame.%d", API->gwf_dir, fig);
 		if ((fp = fopen (ffile, "r")) == NULL)
 			GMT_Report (API, GMT_MSG_INFORMATION, "No file %s with frame information - no adjustments made\n", ffile);
 		else {
@@ -389,7 +389,7 @@ EXTERN_MSC int GMT_inset (void *V_API, int mode, void *args) {
 
 		if (got_RJ) {	/* Must write the given -R -J to inset history so subsequent commands can use them */
 			gmt_hierarchy_tag (API, GMT_HISTORY_FILE, GMT_OUT, tag);
-			sprintf (ffile, "%s/%s%s", API->gwf_dir, GMT_HISTORY_FILE, tag);
+			snprintf(ffile, sizeof(ffile), "%s/%s%s", API->gwf_dir, GMT_HISTORY_FILE, tag);
 			if ((fp = fopen (ffile, "w")) == NULL) {	/* Not good */
 				GMT_Report (API, GMT_MSG_ERROR, "Cannot create inset history file %s\n", ffile);
 				Return (GMT_ERROR_ON_FOPEN);
@@ -420,11 +420,11 @@ EXTERN_MSC int GMT_inset (void *V_API, int mode, void *args) {
 
 		/* Remove the inset history file */
 		gmt_hierarchy_tag (API, GMT_HISTORY_FILE, GMT_OUT, tag);
-		sprintf (ffile, "%s/%s%s", API->gwf_dir, GMT_HISTORY_FILE, tag);
+		snprintf(ffile, sizeof(ffile), "%s/%s%s", API->gwf_dir, GMT_HISTORY_FILE, tag);
 		gmt_remove_file (GMT, ffile);
 		/* Remove the gmt settings file */
 		gmt_hierarchy_tag (API, GMT_SETTINGS_FILE, GMT_OUT, tag);
-		sprintf (ffile, "%s/%s%s", API->gwf_dir, GMT_SETTINGS_FILE, tag);
+		snprintf(ffile, sizeof(ffile), "%s/%s%s", API->gwf_dir, GMT_SETTINGS_FILE, tag);
 		gmt_remove_file (GMT, ffile);
 		/* Restore the old frame B setting to what it was before inset begin was called, if any */
 		if ((fp = fopen (file, "r"))) {	/* There is a gmt.frame.<fig> file */
@@ -432,7 +432,7 @@ EXTERN_MSC int GMT_inset (void *V_API, int mode, void *args) {
 			gmt_chop (Bopts);
 			fclose (fp);	/* Done reading the gmt.frame.<fig> file */
 			if (!strncmp (Bopts, "# FRAME: ", 9U) && strlen (Bopts) > 9 && Bopts[9]) {	/* Got a previously saved -B frame setting */
-				sprintf (ffile, "%s/gmt.frame.%d", API->gwf_dir, fig);
+				snprintf(ffile, sizeof(ffile), "%s/gmt.frame.%d", API->gwf_dir, fig);
 				if ((fp = fopen (ffile, "w")) == NULL) {	/* Not good */
 					GMT_Report (API, GMT_MSG_ERROR, "Cannot create frame file %s\n", ffile);
 					Return (GMT_ERROR_ON_FOPEN);

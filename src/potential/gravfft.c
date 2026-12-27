@@ -327,7 +327,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRAVFFT_CTRL *Ctrl, struct GMT_OP
 			case 'N':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->N.active);
 				if (popt && gmt_M_compat_check (GMT, 4)) {	/* Got both old -L and -N; append */
-					sprintf (combined, "%s%s", opt->arg, argument);
+					snprintf(combined, sizeof(combined), "%s%s", opt->arg, argument);
 					Ctrl->N.info = GMT_FFT_Parse (API, 'N', GMT_FFT_DIM, combined);
 				}
 				else

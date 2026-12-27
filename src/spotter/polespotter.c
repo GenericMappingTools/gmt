@@ -405,7 +405,7 @@ EXTERN_MSC int GMT_polespotter (void *V_API, int mode, void *args) {
 							gmt_cart_to_geo (GMT, &mlat, &mlon, M, true);	/* Get lon/lat of the mid point */
 							gmt_cart_to_geo (GMT, &glat, &glon, G, true);	/* Get lon/lat of the mid point */
 							gmtlib_init_rot_matrix (Rot0, G);	/* Get partial rotation matrix since no actual angle is applied yet */
-							sprintf (header, "Great circle: Center = %g/%g and pole is %g/%g -I%s", mlon, mlat, glon, glat, label[d]);
+							snprintf(header, sizeof(header), "Great circle: Center = %g/%g and pole is %g/%g -I%s", mlon, mlat, glon, glat, label[d]);
 							if (Ctrl->S.dump_lines) GMT_Put_Record (API, GMT_WRITE_SEGMENT_HEADER, header);
 							for (k = 0; k < n_steps; k++) {
 								angle_radians = k * d_angle_radians;			/* The angle around the great circle (0-360) */

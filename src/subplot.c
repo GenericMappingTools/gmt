@@ -277,9 +277,9 @@ GMT_LOCAL char * subplot_prep_annot_args (struct SUBPLOT_CTRL *Ctrl, struct GMT_
 	char *bstring = NULL;
 	if (Ctrl->S[dim].unit[GMT_PRIMARY] || Ctrl->S[dim].prefix[GMT_PRIMARY]) {
 		char buffer[GMT_LEN128] = {""};
-		strcpy (buffer, &B->arg[1]);
-		if (Ctrl->S[dim].prefix[GMT_PRIMARY]) strcat (buffer, "+p"), strcat (buffer, Ctrl->S[dim].prefix[GMT_PRIMARY]);
-		if (Ctrl->S[dim].unit[GMT_PRIMARY])   strcat (buffer, "+u"), strcat (buffer, Ctrl->S[dim].unit[GMT_PRIMARY]);
+		gmt_strcpy_n(buffer, sizeof(buffer), &B->arg[1]);
+		if (Ctrl->S[dim].prefix[GMT_PRIMARY]) gmt_strcat_n(buffer, sizeof(buffer), "+p"), gmt_strcat_n(buffer, sizeof(buffer), Ctrl->S[dim].prefix[GMT_PRIMARY]);
+		if (Ctrl->S[dim].unit[GMT_PRIMARY])   gmt_strcat_n(buffer, sizeof(buffer), "+u"), gmt_strcat_n(buffer, sizeof(buffer), Ctrl->S[dim].unit[GMT_PRIMARY]);
 		bstring = strdup (buffer);
 	}
 	else
@@ -371,7 +371,7 @@ static int parse (struct GMT_CTRL *GMT, struct SUBPLOT_CTRL *Ctrl, struct GMT_OP
 			case 'A':	/* Enable subplot tags and get attributes */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->A.active);
 				if (Ctrl->In.mode == SUBPLOT_SET) {	/* Override the auto-annotation for this subplot only */
-					strncpy (Ctrl->A.format, opt->arg, GMT_LEN128);
+					gmt_strcpy_n(Ctrl->A.format, sizeof(Ctrl->A.format), opt->arg);
 				}
 				else {	/* The full enchilada for begin */
 					if ((c = strchr (opt->arg, '+'))) c[0] = '\0';	/* Chop off modifiers for now */
@@ -379,16 +379,16 @@ static int parse (struct GMT_CTRL *GMT, struct SUBPLOT_CTRL *Ctrl, struct GMT_OP
 						if (isdigit (opt->arg[k])) {	/* Want number labeling */
 							Ctrl->A.nstart = atoi (&opt->arg[k]);	/* Starting number */
 							Ctrl->A.mode = SUBPLOT_LABEL_IS_NUMBER;
-							strcat (Ctrl->A.format, "%d");
+							gmt_strcat_n(Ctrl->A.format, sizeof(Ctrl->A.format), "%d");
 						}
 						else if (isalpha (opt->arg[k])) {	/* Want letter labeling */
 							Ctrl->A.cstart = opt->arg[k];
 							Ctrl->A.mode = SUBPLOT_LABEL_IS_LETTER;
-							strcat (Ctrl->A.format, "%c");
+							gmt_strcat_n(Ctrl->A.format, sizeof(Ctrl->A.format), "%c");
 						}
 						else {	/* Just part of the format string */
 							add[0] = opt->arg[k];
-							strcat (Ctrl->A.format, add);
+							gmt_strcat_n(Ctrl->A.format, sizeof(Ctrl->A.format), add);
 						}
 					}
 					if (!opt->arg[0]) {	/* Just gave -A with no arguments, set defaults */
@@ -431,14 +431,14 @@ static int parse (struct GMT_CTRL *GMT, struct SUBPLOT_CTRL *Ctrl, struct GMT_OP
 							Ctrl->A.soff[GMT_Y] = -Ctrl->A.soff[GMT_X];
 							strcpy (Ctrl->A.shade, "gray50");	/* Default gray shade */
 							if (ns == 1)	/* Just got a new shade */
-								strcpy (Ctrl->A.shade, txt_a);
+								gmt_strcpy_n(Ctrl->A.shade, sizeof(Ctrl->A.shade), txt_a);
 							else if (ns == 2) {	/* Just got a new shade offset */
 								if (gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, Ctrl->A.soff) < 0) n_errors++;
 							}
 							else if (ns == 3) {	/* Got offset and shade */
 								Ctrl->A.soff[GMT_X] = gmt_M_to_inch (GMT, txt_a);
 								Ctrl->A.soff[GMT_Y] = gmt_M_to_inch (GMT, txt_b);
-								strcpy (Ctrl->A.shade, txt_c);
+								gmt_strcpy_n(Ctrl->A.shade, sizeof(Ctrl->A.shade), txt_c);
 							} /* else we got nothing and use the defaults set initially */
 							if (gmt_getfill (GMT, Ctrl->A.shade, &fill)) n_errors++;
 						}
@@ -814,9 +814,9 @@ static int parse (struct GMT_CTRL *GMT, struct SUBPLOT_CTRL *Ctrl, struct GMT_OP
 			/* Update MAP_FRAME_AXES for this subplot settings */
 			if (!strcmp (GMT->current.setting.map_frame_axes, "auto")) {
 				char axes[GMT_LEN32] = {""};
-				strcpy (axes, Ctrl->S[GMT_X].axes);
-				strcat (axes, Ctrl->S[GMT_Y].axes);
-				strcat (axes, "Z");
+				gmt_strcpy_n(axes, sizeof(axes), Ctrl->S[GMT_X].axes);
+				gmt_strcat_n(axes, sizeof(axes), Ctrl->S[GMT_Y].axes);
+				gmt_strcat_n(axes, sizeof(axes), "Z");
 				gmtlib_setparameter (GMT, "MAP_FRAME_AXES", axes, true);
 			}
 		}
@@ -853,9 +853,9 @@ static int parse (struct GMT_CTRL *GMT, struct SUBPLOT_CTRL *Ctrl, struct GMT_OP
 				/* Update MAP_FRAME_AXES for this subplot settings */
 				if (!strcmp (GMT->current.setting.map_frame_axes, "auto")) {
 					char axes[GMT_LEN32] = {""};
-					strcpy (axes, Ctrl->S[GMT_X].axes);
-					strcat (axes, Ctrl->S[GMT_Y].axes);
-					strcat (axes, "Z");
+					gmt_strcpy_n(axes, sizeof(axes), Ctrl->S[GMT_X].axes);
+					gmt_strcat_n(axes, sizeof(axes), Ctrl->S[GMT_Y].axes);
+					gmt_strcat_n(axes, sizeof(axes), "Z");
 					gmtlib_setparameter (GMT, "MAP_FRAME_AXES", axes, true);
 				}
 			}
@@ -999,7 +999,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 		}
 
 		/* Determine if the subplot itself is an overlay of an existing plot */
-		sprintf (file, "%s/gmt_%d.ps-", API->gwf_dir, fig);
+		snprintf(file, sizeof(file), "%s/gmt_%d.ps-", API->gwf_dir, fig);
 		if (!access (file, F_OK)) {	/* Plot file already exists, so enter overlay mode if -X -Y are not set */
 			if (GMT->common.X.mode == 'a' && GMT->common.Y.mode == 'a')
 				xymode = 'a';
@@ -1021,7 +1021,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 		}
 
 		if (xymode == 'a') gmt_M_memcpy (off, GMT->current.setting.map_origin, 2, double);
-		sprintf (file, "%s/gmt.subplot.%d", API->gwf_dir, fig);
+		snprintf(file, sizeof(file), "%s/gmt.subplot.%d", API->gwf_dir, fig);
 		if (!access (file, F_OK))	{	/* Subplot information file already exists, two begin subplot commands? */
 			GMT_Report (API, GMT_MSG_INFORMATION, "Subplot information file exists from incomplete command and will be deleted: %s\n", file);
 			gmt_remove_file (API->GMT, file);
@@ -1159,7 +1159,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 						sprintf (txt, ", ...");
 						col = Ctrl->N.dim[GMT_X];	/* This will exit the loop */
 					}
-					strcat (report, txt);
+					gmt_strcat_n(report, sizeof(report), txt);
 				}
 			}
 			GMT_Report (API, GMT_MSG_DEBUG, "Subplot: Column dimensions: %s\n", report);
@@ -1173,7 +1173,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 						sprintf (txt, ", ...");
 						row = Ctrl->N.dim[GMT_Y];	/* This will exit the loop */
 					}
-					strcat (report, txt);
+					gmt_strcat_n(report, sizeof(report), txt);
 				}
 			}
 			GMT_Report (API, GMT_MSG_DEBUG, "Subplot: Row dimensions: %s\n", report);
@@ -1399,7 +1399,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 		}
 		fclose (fp);
 		GMT_Report (API, GMT_MSG_DEBUG, "Subplot: Wrote %d subplot settings to information file %s\n", panel, file);
-		sprintf (file, "%s/gmt.subplotorder.%d", API->gwf_dir, fig);	/* File with dimensions and ordering */
+		snprintf(file, sizeof(file), "%s/gmt.subplotorder.%d", API->gwf_dir, fig);	/* File with dimensions and ordering */
 		if ((fp = fopen (file, "w")) == NULL) {	/* Not good */
 			GMT_Report (API, GMT_MSG_ERROR, "Cannot create file %s\n", file);
 			Return (GMT_ERROR_ON_FOPEN);
@@ -1409,7 +1409,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 		GMT_Report (API, GMT_MSG_DEBUG, "Subplot: Wrote subplot order to information file %s\n", file);
 
 		if (Ctrl->A.active) {	/* Place an empty file to signal we set up -A */
-			sprintf (file, "%s/gmt.tags.%d", API->gwf_dir, fig);
+			snprintf(file, sizeof(file), "%s/gmt.tags.%d", API->gwf_dir, fig);
 			if ((fp = fopen (file, "w")) == NULL) {	/* Not good */
 				GMT_Report (API, GMT_MSG_ERROR, "Cannot create file %s\n", file);
 				Return (GMT_ERROR_ON_FOPEN);
@@ -1441,18 +1441,18 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 		   The blank canvas dimensions should become the -R and -Jx1 once subplot ends */
 
 		if (Ctrl->F.fill[0] != '-' && Ctrl->F.pen[0] != '-')	/* Need to fill and draw the canvas box */
-			sprintf (Bopt, " -B+g%s -B0 --MAP_FRAME_PEN=%s", Ctrl->F.fill, Ctrl->F.pen);
+			snprintf(Bopt, sizeof(Bopt), " -B+g%s -B0 --MAP_FRAME_PEN=%s", Ctrl->F.fill, Ctrl->F.pen);
 		else if (Ctrl->F.fill[0] != '-')	/* Need to just fill the canvas box */
-			sprintf (Bopt, " -B+g%s", Ctrl->F.fill);
+			snprintf(Bopt, sizeof(Bopt), " -B+g%s", Ctrl->F.fill);
 		else if (Ctrl->F.pen[0] != '-')	/* Need to just draw the canvas box */
-			sprintf (Bopt, " -B0 --MAP_FRAME_PEN=%s", Ctrl->F.pen);
+			snprintf(Bopt, sizeof(Bopt), " -B0 --MAP_FRAME_PEN=%s", Ctrl->F.pen);
 		GMT_Report (API, GMT_MSG_DEBUG, "Subplot Bopt: [%s]\n", Bopt);
 		width  += 2.0 * Ctrl->F.clearance[GMT_X];
 		height += 2.0 * Ctrl->F.clearance[GMT_Y];
 
 		/* plot is required, since nothing is plotted here (except for possibly the canvas fill/outline) */
-		sprintf (command, "-R0/%g/0/%g -Jx1i -T%s --GMT_HISTORY=readonly", width, height, origin_shift);
-		if (Bopt[0]) strcat (command, Bopt);	/* The -B was set above, so include it in the command */
+		snprintf(command, sizeof(command), "-R0/%g/0/%g -Jx1i -T%s --GMT_HISTORY=readonly", width, height, origin_shift);
+		if (Bopt[0]) gmt_strcat_n(command, sizeof(command), Bopt);	/* The -B was set above, so include it in the command */
 		GMT_Report (API, GMT_MSG_DEBUG, "Subplot command for plot: %s\n", command);
 		if (GMT_Call_Module (API, "plot", GMT_MODULE_CMD, command) != GMT_OK)	/* Plot the canvas */
 			Return (API->error);
@@ -1462,7 +1462,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 			 * given here, i.e. in the canvas frame; subplot end returns the origin to this canvas corner, which we
 			 * remember in the PostScript itself so that no assumption about -X -Y is needed. */
 			FILE *fpt = NULL;
-			sprintf (file, "%s/gmt.subplotheading.%d", API->gwf_dir, fig);
+			snprintf(file, sizeof(file), "%s/gmt.subplotheading.%d", API->gwf_dir, fig);
 			if ((fpt = fopen (file, "w")) == NULL) {
 				GMT_Report (API, GMT_MSG_ERROR, "Cannot create subplot heading file %s\n", file);
 				Return (GMT_ERROR_ON_FOPEN);
@@ -1492,7 +1492,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 			/* Same reasoning as for the divider-line call below: this call only resets the origin (-T, no -B)
 			 * and must never repaint the canvas, so make sure no stale canvas-paint request survives here. */
 			GMT->current.map.frame.paint[GMT_Z] = false;
-			sprintf (command, "-R0/%g/0/%g -Jx1i -T -X%c%gi -Y%c%gi --GMT_HISTORY=readonly", width, height, 'r', Ctrl->F.clearance[GMT_X], 'r', Ctrl->F.clearance[GMT_Y]);
+			snprintf(command, sizeof(command), "-R0/%g/0/%g -Jx1i -T -X%c%gi -Y%c%gi --GMT_HISTORY=readonly", width, height, 'r', Ctrl->F.clearance[GMT_X], 'r', Ctrl->F.clearance[GMT_Y]);
 			GMT_Report (API, GMT_MSG_DEBUG, "Subplot command for plot: %s\n", command);
 			if (GMT_Call_Module (API, "plot", GMT_MODULE_CMD, command) != GMT_OK)	/* Plot the canvas with heading */
 				Return (API->error);
@@ -1505,14 +1505,14 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 			 * whatever was already drawn (e.g. the +g fill from the earlier plot call above). Make sure no
 			 * stale/leaked canvas-paint request survives from that earlier internal plot call. */
 			GMT->current.map.frame.paint[GMT_Z] = false;
-			sprintf (command, "-R0/%g/0/%g -Jx1i -W%s %s --GMT_HISTORY=readonly", Ctrl->F.dim[GMT_X] + GMT->current.setting.map_origin[GMT_X], Ctrl->F.dim[GMT_Y] + GMT->current.setting.map_origin[GMT_Y], Ctrl->F.Lpen, vfile);
+			snprintf(command, sizeof(command), "-R0/%g/0/%g -Jx1i -W%s %s --GMT_HISTORY=readonly", Ctrl->F.dim[GMT_X] + GMT->current.setting.map_origin[GMT_X], Ctrl->F.dim[GMT_Y] + GMT->current.setting.map_origin[GMT_Y], Ctrl->F.Lpen, vfile);
 			GMT_Report (API, GMT_MSG_DEBUG, "Subplot command for plot: %s\n", command);
 			if (GMT_Call_Module (API, "plot", GMT_MODULE_CMD, command) != GMT_OK)	/* Plot the canvas with heading */
 				Return (API->error);
 		}
 		if (Ctrl->F.debug) {	/* Write a debug file with subplot polygons for use by "gmt subplot end" */
 			bool save = GMT->current.setting.io_header[GMT_OUT];
-			sprintf (file, "%s/gmt.subplotdebug.%d", API->gwf_dir, fig);
+			snprintf(file, sizeof(file), "%s/gmt.subplotdebug.%d", API->gwf_dir, fig);
 			sprintf (command, "0/%g/0/%g", Ctrl->F.dim[GMT_X] + GMT->current.setting.map_origin[GMT_X], Ctrl->F.dim[GMT_Y] + GMT->current.setting.map_origin[GMT_Y]);	/* Save page region */
 			GMT_Set_Comment (API, GMT_IS_DATASET, GMT_COMMENT_IS_TEXT, command, D);
 			gmt_set_tableheader (API->GMT, GMT_OUT, true);	/* So header is written */
@@ -1550,7 +1550,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 		double gap[4], legend_width = 0.0, legend_scale = 1.0;
 
 		if (Ctrl->A.active) {	/* Can only override tag settings if subplot begin -A was used */
-			sprintf (file, "%s/gmt.tags.%d", API->gwf_dir, fig);
+			snprintf(file, sizeof(file), "%s/gmt.tags.%d", API->gwf_dir, fig);
 			if (access (file, F_OK)) {	/* No such file */
 				GMT_Report (API, GMT_MSG_ERROR, "Cannot override tags with -A if it was not set during gmt subplot begin. -A ignored\n");
 				Ctrl->A.format[0] = '\0';
@@ -1615,7 +1615,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 		 * actual perspective footprint.  subplot begin saved the exact position, region and text; the heading
 		 * itself is plotted further down, once we are truly out of subplot mode.  For 2-D figures no
 		 * gmt.subplottop file exists so the placement is the same as it always was. */
-		sprintf (file, "%s/gmt.subplotheading.%d", API->gwf_dir, fig);
+		snprintf(file, sizeof(file), "%s/gmt.subplotheading.%d", API->gwf_dir, fig);
 		if ((fh = fopen (file, "r")) != NULL) {
 			if (fgets (line, GMT_BUFSIZ, fh) && sscanf (line, "%lf %lf %lf %lf %lf %n", &hx, &hy, &Rw, &Rh, &ytop, &n_chars) == 5 && n_chars > 0) {
 				strncpy (heading, &line[n_chars], GMT_BUFSIZ-1);
@@ -1625,7 +1625,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 			fclose (fh);
 			gmt_remove_file (GMT, file);
 		}
-		sprintf (file, "%s/gmt.subplottop.%d", API->gwf_dir, fig);
+		snprintf(file, sizeof(file), "%s/gmt.subplottop.%d", API->gwf_dir, fig);
 		if ((fh = fopen (file, "r")) != NULL) {	/* At least one panel was 3-D, so the heading may need raising */
 			if (fscanf (fh, "%lf", &top) == 1 && top > ytop)
 				hy += (top - ytop);
@@ -1654,13 +1654,13 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 		}
 		/* Remove all subplot information files */
 		subplot_wipe_history_and_settings (API);
-		sprintf (file, "%s/gmt.subplot.%d", API->gwf_dir, fig);
+		snprintf(file, sizeof(file), "%s/gmt.subplot.%d", API->gwf_dir, fig);
 		gmt_remove_file (GMT, file);
-		sprintf (file, "%s/gmt.subplotorder.%d", API->gwf_dir, fig);
+		snprintf(file, sizeof(file), "%s/gmt.subplotorder.%d", API->gwf_dir, fig);
 		gmt_remove_file (GMT, file);
-		sprintf (file, "%s/gmt.panel.%d", API->gwf_dir, fig);
+		snprintf(file, sizeof(file), "%s/gmt.panel.%d", API->gwf_dir, fig);
 		gmt_remove_file (GMT, file);
-		sprintf (file, "%s/gmt.tags.%d", API->gwf_dir, fig);
+		snprintf(file, sizeof(file), "%s/gmt.tags.%d", API->gwf_dir, fig);
 		gmt_remove_file (GMT, file);
 		for (row = 0; row < P->nrows; row++) {
 			for (col = 0; col < P->ncolumns; col++) {
@@ -1715,7 +1715,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 		}
 
 		/* Check if we should draw debug lines */
-		sprintf (file, "%s/gmt.subplotdebug.%d", API->gwf_dir, fig);
+		snprintf(file, sizeof(file), "%s/gmt.subplotdebug.%d", API->gwf_dir, fig);
 		if (!access (file, R_OK)) {	/* Yes, must draw debug lines on top */
 			if ((D = GMT_Read_Data (API, GMT_IS_DATASET, GMT_IS_FILE, GMT_IS_POLY, GMT_READ_NORMAL, NULL, file, NULL)) == NULL) {
 				Return (API->error);
@@ -1723,7 +1723,7 @@ EXTERN_MSC int GMT_subplot (void *V_API, int mode, void *args) {
 			if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_POLY, GMT_IN|GMT_IS_REFERENCE, D, vfile) != GMT_NOERROR) {
 				Return (API->error);
 			}
-			sprintf (command, "-R%s -Jx1i %s -L -Wfaint,red -Xa0i -Ya0i --GMT_HISTORY=readonly", D->table[0]->header[0], vfile);
+			snprintf(command, sizeof(command), "-R%s -Jx1i %s -L -Wfaint,red -Xa0i -Ya0i --GMT_HISTORY=readonly", D->table[0]->header[0], vfile);
 			GMT_Report (API, GMT_MSG_DEBUG, "Subplot command for plot to draw debug lines: %s\n", command);
 			if (GMT_Call_Module (API, "plot", GMT_MODULE_CMD, command) != GMT_OK)	/* Plot the canvas with heading */
 				Return (API->error);

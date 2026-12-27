@@ -6196,7 +6196,7 @@ GMT_LOCAL void gmtmath_expand_recall_cmd (struct GMT_OPTION *list) {
 		if (opt->option == GMT_OPT_INFILE && !strncmp (opt->arg, "STO@", 4U)) {	/* Found a STO@item */
 			for (opt2 = opt->next; opt2; opt2 = opt2->next) {	/* Loop over all remaining options */
 				if (!strcmp (opt2->arg, &opt->arg[3])) {	/* Found an implicit recall item, expand to full syntax */
-					sprintf (target, "RCL%s", opt2->arg);
+					snprintf(target, sizeof(target), "RCL%s", opt2->arg);
 					gmt_M_str_free (opt2->arg);	/* Remove the old shorthand */
 					opt2->arg = strdup (target);
 				}

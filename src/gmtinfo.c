@@ -733,21 +733,21 @@ EXTERN_MSC int GMT_gmtinfo (void *V_API, int mode, void *args) {
 					sprintf (record, "-R%g/%g/", wesn[XLO], wesn[XHI]);
 				else {
 					sprintf (record, "-R");
-					i = gmtinfo_strip_blanks_and_output (GMT, buffer, wesn[XLO], GMT_X);		strcat (record, &buffer[i]);	strcat (record, "/");
-					i = gmtinfo_strip_blanks_and_output (GMT, buffer, wesn[XHI], GMT_X);		strcat (record, &buffer[i]);	strcat (record, "/");
+					i = gmtinfo_strip_blanks_and_output (GMT, buffer, wesn[XLO], GMT_X);		gmt_strcat_n(record, sizeof(record), &buffer[i]);	gmt_strcat_n(record, sizeof(record), "/");
+					i = gmtinfo_strip_blanks_and_output (GMT, buffer, wesn[XHI], GMT_X);		gmt_strcat_n(record, sizeof(record), &buffer[i]);	gmt_strcat_n(record, sizeof(record), "/");
 				}
-				i = gmtinfo_strip_blanks_and_output (GMT, buffer, wesn[YLO], GMT_Y);	strcat (record, &buffer[i]);	strcat (record, "/");
-				i = gmtinfo_strip_blanks_and_output (GMT, buffer, wesn[YHI], GMT_Y);	strcat (record, &buffer[i]);
+				i = gmtinfo_strip_blanks_and_output (GMT, buffer, wesn[YLO], GMT_Y);	gmt_strcat_n(record, sizeof(record), &buffer[i]);	gmt_strcat_n(record, sizeof(record), "/");
+				i = gmtinfo_strip_blanks_and_output (GMT, buffer, wesn[YHI], GMT_Y);	gmt_strcat_n(record, sizeof(record), &buffer[i]);
 			}
 			else if (Ctrl->T.active) {	/* Return -T string */
 				unsigned int save = gmt_get_column_type (GMT, GMT_OUT, Ctrl->T.col);	/* Remember what column type this is */
 				wesn[XLO]  = floor (xyzmin[Ctrl->T.col] / Ctrl->T.inc) * Ctrl->T.inc;	/* Round min/max given the increment */
 				wesn[XHI]  = ceil  (xyzmax[Ctrl->T.col] / Ctrl->T.inc) * Ctrl->T.inc;
 				sprintf (record, "-T");
-				i = gmtinfo_strip_blanks_and_output (GMT, buffer, wesn[XLO], Ctrl->T.col);		strcat (record, &buffer[i]);	strcat (record, "/");
-				i = gmtinfo_strip_blanks_and_output (GMT, buffer, wesn[XHI], Ctrl->T.col);		strcat (record, &buffer[i]);	strcat (record, "/");
+				i = gmtinfo_strip_blanks_and_output (GMT, buffer, wesn[XLO], Ctrl->T.col);		gmt_strcat_n(record, sizeof(record), &buffer[i]);	gmt_strcat_n(record, sizeof(record), "/");
+				i = gmtinfo_strip_blanks_and_output (GMT, buffer, wesn[XHI], Ctrl->T.col);		gmt_strcat_n(record, sizeof(record), &buffer[i]);	gmt_strcat_n(record, sizeof(record), "/");
 				if (save == GMT_IS_ABSTIME) gmt_set_column_type (GMT, GMT_OUT, Ctrl->T.col, GMT_IS_FLOAT);	/* Must temporarily switch to float to typeset increment */
-				i = gmtinfo_strip_blanks_and_output (GMT, buffer, Ctrl->T.inc, Ctrl->T.col);	strcat (record, &buffer[i]);
+				i = gmtinfo_strip_blanks_and_output (GMT, buffer, Ctrl->T.inc, Ctrl->T.col);	gmt_strcat_n(record, sizeof(record), &buffer[i]);
 				if (save == GMT_IS_ABSTIME) {	/* Append unit used */
 					gmt_set_column_type (GMT, GMT_OUT, Ctrl->T.col, save);	/* Reset column type */
 					chrcat (record, GMT->current.setting.time_system.unit);
@@ -755,7 +755,7 @@ EXTERN_MSC int GMT_gmtinfo (void *V_API, int mode, void *args) {
 			}
 			else if (Ctrl->E.active) {	/* Return extreme record */
 				gmt_M_memcpy (Out->data, dchosen, ncol, double);
-				if (Out->text) strncpy (record, chosen, GMT_BUFSIZ);
+				if (Out->text) gmt_strcpy_n(record, sizeof(record), chosen);
 			}
 			else {				/* Return min/max for each column */
 				if (!Ctrl->C.active) {	/* Want info about each item */
@@ -767,11 +767,11 @@ EXTERN_MSC int GMT_gmtinfo (void *V_API, int mode, void *args) {
 					if (Ctrl->A.mode == REPORT_PER_DATASET && GMT->current.io.tbl_no > 1)	/* More than one table given */
 						strcpy (record, "dataset");
 					else if (Ctrl->A.mode == REPORT_PER_SEGMENT)				/* Want segment number after file name */
-						sprintf (record, "%s-%" PRIu64, file, GMT->current.io.seg_no);
+						snprintf(record, sizeof(record), "%s-%" PRIu64, file, GMT->current.io.seg_no);
 					else									/* Either table mode or only one table in dataset */
-						sprintf (record, "%s", file);
+						snprintf(record, sizeof(record), "%s", file);
 					sprintf (buffer, ": N = %" PRIu64 "\t", n);					/* Number of records in this item */
-					strcat (record, buffer);
+					gmt_strcat_n(record, sizeof(record), buffer);
 				}
 				for (col = 0; col < ncol; col++) {	/* Report min/max for each column in the format controlled by -C */
 					if (xyzmin[col] == DBL_MAX)	/* Encountered NaNs only */
@@ -809,14 +809,14 @@ EXTERN_MSC int GMT_gmtinfo (void *V_API, int mode, void *args) {
 						GMT->current.io.curr_rec[2*col+1] = high;
 					}
 					else {
-						if (brackets) strcat (record, "<");
+						if (brackets) gmt_strcat_n(record, sizeof(record), "<");
 						gmt_ascii_format_col (GMT, buffer, low, GMT_OUT, col);
-						strcat (record, buffer);
-						strcat (record, delimiter);
+						gmt_strcat_n(record, sizeof(record), buffer);
+						gmt_strcat_n(record, sizeof(record), delimiter);
 						gmt_ascii_format_col (GMT, buffer, high, GMT_OUT, col);
-						strcat (record, buffer);
-						if (brackets) strcat (record, ">");
-						if (col < (ncol - 1)) strcat (record, "\t");
+						gmt_strcat_n(record, sizeof(record), buffer);
+						if (brackets) gmt_strcat_n(record, sizeof(record), ">");
+						if (col < (ncol - 1)) gmt_strcat_n(record, sizeof(record), "\t");
 					}
 				}
 			}

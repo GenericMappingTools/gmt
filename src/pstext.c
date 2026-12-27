@@ -810,7 +810,7 @@ GMT_LOCAL int pstext_validate_coord_and_text (struct GMT_CTRL *GMT, struct PSTEX
 		if (gmt_strtok (record, GMT->current.io.scan_separators, &pos, txt_z)) nscan++;	/* Returns zcol and update pos */
 		if (GMT->common.t.variable && gmt_strtok (record, GMT->current.io.scan_separators, &pos, txt_t)) nscan++;	/* Returns first tcol and update pos */
 		if (GMT->common.t.n_transparencies == 2 && gmt_strtok (record, GMT->current.io.scan_separators, &pos, txt_t)) nscan++;	/* Returns second tcol and update pos */
-		strcpy (buffer, &record[pos]);
+		snprintf(buffer, GMT_BUFSIZ, "%s", &record[pos]);
 		sscanf (&record[pos], "%[^\n]\n", buffer);	nscan++;	/* Since sscanf could return -1 if nothing we increment nscan always */
 		if ((gmt_scanf (GMT, txt_z, gmt_M_type (GMT, GMT_IN, GMT_Z), &GMT->current.io.curr_rec[GMT_Z]) == GMT_IS_NAN)) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Record %d had bad z coordinate, skipped)\n", rec_no);
@@ -1006,7 +1006,7 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 
 		/* Here, in_txt holds the text we wish to plot */
 
-		strcpy (text, Ctrl->F.text);	/* Since we may need to do some replacements below */
+		gmt_strcpy_n(text, sizeof(text), Ctrl->F.text);	/* Since we may need to do some replacements below */
 		in_txt = text;
 		gmtlib_enforce_rgb_triplets (GMT, in_txt, GMT_BUFSIZ);	/* If @; is used, make sure the color information passed on to ps_text is in r/b/g format */
 		if (Ctrl->Q.active) gmt_str_setcase (GMT, in_txt, Ctrl->Q.mode);
@@ -1114,7 +1114,7 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 		rec_mode = GMT_READ_TEXT;
 		geometry = GMT_IS_TEXT;
 		GMT_Set_Columns (API, GMT_IN, 0, GMT_COL_FIX);
-		strncpy (save_h_chars, GMT->current.setting.io_head_marker_in, GMT_LEN32);	/* Must allow quotes and percentage signs in paragraph text */
+		gmt_strcpy_n(save_h_chars, sizeof(save_h_chars), GMT->current.setting.io_head_marker_in);	/* Must allow quotes and percentage signs in paragraph text */
 		strcpy (GMT->current.setting.io_head_marker_in, "#");
 	}
 	else {
@@ -1218,7 +1218,7 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 					T.line_spacing = gmt_M_to_inch (GMT, txt_a);
 					T.paragraph_width  = gmt_M_to_inch (GMT, txt_b);
 					T.text_justify = (pjust_key[0] == 'j') ? PSL_JUST : gmt_just_decode (GMT, pjust_key, PSL_NONE);
-					sprintf (txt_f, "%s,%s,", this_size, this_font);	/* Merge size and font to be parsed by gmt_getfont */
+					snprintf(txt_f, sizeof(txt_f), "%s,%s,", this_size, this_font);	/* Merge size and font to be parsed by gmt_getfont */
 					T.font = Ctrl->F.font;
 					if (gmt_getfont (GMT, txt_f, &T.font)) GMT_Report (API, GMT_MSG_ERROR, "Record %d had bad font (set to %s)\n", n_read, gmt_putfont (GMT, &T.font));
 					in_txt = NULL;
@@ -1290,7 +1290,7 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 					GMT_Report (API, GMT_MSG_ERROR, "Text record line %d not preceded by paragraph information, skipped)\n", n_read);
 					continue;
 				}
-				strncpy (cp_line, line, GMT_BUFSIZ);	/* Make a copy because in_line may be pointer to a strdup-ed line that we cannot enlarge */
+				gmt_strcpy_n(cp_line, sizeof(cp_line), line);	/* Make a copy because in_line may be pointer to a strdup-ed line that we cannot enlarge */
 				line = cp_line;
 
 				gmt_chop (line);	/* Chop of line feed */
@@ -1349,7 +1349,7 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 				nscan--; /* Since we have already counted "text" */
 				nscan += sscanf (line, "%s %lf %s %s %[^\n]\n", this_size, &T.paragraph_angle, this_font, just_key, text);
 				T.block_justify = gmt_just_decode (GMT, just_key, PSL_NO_DEF);
-				sprintf (txt_f, "%s,%s,", this_size, this_font);	/* Merge size and font to be parsed by gmt_getfont */
+				snprintf(txt_f, sizeof(txt_f), "%s,%s,", this_size, this_font);	/* Merge size and font to be parsed by gmt_getfont */
 				T.font = Ctrl->F.font;
 				if (gmt_getfont (GMT, txt_f, &T.font)) GMT_Report (API, GMT_MSG_ERROR, "Record %d had bad font (set to %s)\n", n_read, gmt_putfont (GMT, &T.font));
 				in_txt = text;
@@ -1396,7 +1396,7 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 			if (Ctrl->F.get_text == GET_SEG_HEADER) {
 				if (GMT->current.io.segment_header[0] == 0)
 					GMT_Report (API, GMT_MSG_ERROR, "No active segment header to use; text is blank\n");
-				strcpy (label, GMT->current.io.segment_header);
+				gmt_strcpy_n(label, sizeof(label), GMT->current.io.segment_header);
 				in_txt = label;
 			}
 			else if (Ctrl->F.get_text == GET_SEG_LABEL) {
@@ -1405,7 +1405,7 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 				in_txt = label;
 			}
 			else if (Ctrl->F.get_text == GET_CMD_TEXT) {
-				strcpy (text, Ctrl->F.text);	/* Since we may need to do some replacements below */
+				gmt_strcpy_n(text, sizeof(text), Ctrl->F.text);	/* Since we may need to do some replacements below */
 				in_txt = text;
 			}
 			else if (Ctrl->F.get_text == GET_REC_NUMBER) {
@@ -1413,7 +1413,7 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 				in_txt = label;
 			}
 			else if (Ctrl->F.get_text == GET_CMD_FORMAT) {
-				sprintf (text, Ctrl->F.text, in[z_col]);
+				snprintf(text, sizeof(text), Ctrl->F.text, in[z_col]);
 				in_txt = text;
 			}
 
@@ -1583,7 +1583,7 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 			n_paragraphs++;
 		}
 	 	gmt_M_free (GMT, paragraph);
-	 	strncpy (GMT->current.setting.io_head_marker_in, save_h_chars, GMT_LEN32);	/* Restore original default */
+	 	gmt_strcpy_n(GMT->current.setting.io_head_marker_in, sizeof(GMT->current.setting.io_head_marker_in), save_h_chars);	/* Restore original default */
 	}
 	if (Ctrl->G.mode && m) {
 		int n_labels = m, form = (T.boxflag & 4) ? PSL_TXT_ROUND : 0;	/* PSL_TXT_ROUND = Rounded rectangle */

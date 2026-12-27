@@ -247,26 +247,26 @@ GMT_LOCAL char *out_name(struct GMT_GDALLIBRARIFIED_CTRL *GDLL) {
 /* ------------------------------------------------------------------------------------------------------------ */
 GMT_LOCAL void add_defaults(struct GMT_CTRL *GMT, struct GMT_GDALLIBRARIFIED_CTRL *GDLL, char *ext_opts) {
 	/* Add defaults to a netCDF output when file is to be written by GDAL, or just set a MEM driver if for GMT */
-	if (GDLL->opts) strcat(ext_opts, GDLL->opts);
+	if (GDLL->opts) gmt_strcat_n(ext_opts, GMT_LEN512, GDLL->opts);
 	if (GDLL->M.write_gdal) {
 		char *ext;
 		if ((ext = gmt_get_ext (GDLL->fname_out)) != NULL) {
 			if (!strcasecmp(ext, "nc") || !strcasecmp(ext, "grd")) {
 				if (!GDLL->opts) {
-					strcat(ext_opts, " -of netCDF -co FORMAT=NC4 -co ZLEVEL=5 -co COMPRESS=DEFLATE -co CHUNKING=YES");
+					gmt_strcat_n(ext_opts, GMT_LEN512, " -of netCDF -co FORMAT=NC4 -co ZLEVEL=5 -co COMPRESS=DEFLATE -co CHUNKING=YES");
 				}
 				else {
-					if (!strstr(GDLL->opts, "netCDF=")) strcat(ext_opts, " -of netCDF");
-					if (!strstr(GDLL->opts, "FORMAT=")) strcat(ext_opts, " -co FORMAT=NC4");
-					if (!strstr(GDLL->opts, "ZLEVEL=")) strcat(ext_opts, " -co ZLEVEL=5");
-					if (!strstr(GDLL->opts, "COMPRESS=")) strcat(ext_opts, " -co COMPRESS=DEFLATE");
-					if (!strstr(GDLL->opts, "CHUNKING=")) strcat(ext_opts, " -co CHUNKING=YES");
+					if (!strstr(GDLL->opts, "netCDF=")) gmt_strcat_n(ext_opts, GMT_LEN512, " -of netCDF");
+					if (!strstr(GDLL->opts, "FORMAT=")) gmt_strcat_n(ext_opts, GMT_LEN512, " -co FORMAT=NC4");
+					if (!strstr(GDLL->opts, "ZLEVEL=")) gmt_strcat_n(ext_opts, GMT_LEN512, " -co ZLEVEL=5");
+					if (!strstr(GDLL->opts, "COMPRESS=")) gmt_strcat_n(ext_opts, GMT_LEN512, " -co COMPRESS=DEFLATE");
+					if (!strstr(GDLL->opts, "CHUNKING=")) gmt_strcat_n(ext_opts, GMT_LEN512, " -co CHUNKING=YES");
 				}
 			}
 		}
 	}
 	else
-		strcat(ext_opts, " -of MEM");	/* For GMT we need the data in the MEM driver */
+		gmt_strcat_n(ext_opts, GMT_LEN512, " -of MEM");	/* For GMT we need the data in the MEM driver */
 
 	GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "gdal options used: %s\n", ext_opts);
 }

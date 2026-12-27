@@ -441,7 +441,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSELECT_CTRL *Ctrl, struct GMT_
 				break;
 			case 'N':	/* Inside/outside GSHHS land */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->N.active);
-				strncpy (buffer, opt->arg, GMT_BUFSIZ);
+				gmt_strcpy_n(buffer, sizeof(buffer), opt->arg);
 				if (buffer[strlen(buffer)-1] == 'o' && gmt_M_compat_check (GMT, 4)) { /* Edge is considered outside */
 					GMT_Report (API, GMT_MSG_COMPAT, "Option -N...o is deprecated; use -E instead\n");
 					n_errors += gmt_M_repeated_module_option (API, Ctrl->E.active);

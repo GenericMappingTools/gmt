@@ -63,6 +63,10 @@ EXTERN_MSC char *gmt_strrep(const char *s1, const char *s2, const char *s3);
 EXTERN_MSC size_t gmt_strlcmp (char *str1, char *str2);
 EXTERN_MSC char *gmt_strdup_noquote(const char *string);
 EXTERN_MSC char *gmt_strrstr (const char *s, const char *m);
+EXTERN_MSC char *gmt_strcpy_n(char *dest, size_t size, const char *source);
+EXTERN_MSC char *gmt_strcat_n(char *dest, size_t size, const char *source);
+EXTERN_MSC char *gmt_substr_n(char *dest, size_t size, const char *source, size_t n);
+EXTERN_MSC bool gmt_strfull(const char *string, size_t size);
 
 #ifdef WIN32
 EXTERN_MSC void gmt_dos_path_fix (char *dir);

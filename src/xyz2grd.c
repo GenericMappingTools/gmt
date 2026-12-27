@@ -226,7 +226,7 @@ static int parse (struct GMT_CTRL *GMT, struct XYZ2GRD_CTRL *Ctrl, struct GMT_Z_
 					GMT_Report (API, GMT_MSG_COMPAT, "Option -N is deprecated; use GMT common option -di<nodata> instead.\n");
 					if (opt->arg[0]) {
 						char arg[GMT_LEN64] = {""};
-						sprintf (arg, "i%s", opt->arg);
+						snprintf(arg, sizeof(arg), "i%s", opt->arg);
 						n_errors += gmt_parse_d_option (GMT, arg);
 					}
 					else {
@@ -818,8 +818,8 @@ EXTERN_MSC int GMT_xyz2grd (void *V_API, int mode, void *args) {
 
 		if (gmt_M_is_verbose (GMT, GMT_MSG_WARNING)) {
 			char line[GMT_BUFSIZ], e_value[GMT_LEN32];
-			sprintf (line, "%s\n", GMT->current.setting.format_float_out);
-			(GMT->common.d.active[GMT_IN]) ? sprintf (e_value, GMT->current.setting.format_float_out, GMT->common.d.nan_proxy[GMT_IN]) : sprintf (e_value, "NaN");
+			snprintf(line, sizeof(line), "%s\n", GMT->current.setting.format_float_out);
+			(GMT->common.d.active[GMT_IN]) ? snprintf(e_value, sizeof(e_value), GMT->current.setting.format_float_out, GMT->common.d.nan_proxy[GMT_IN]) : sprintf (e_value, "NaN");
 			GMT_Report (API, GMT_MSG_INFORMATION, "Data records read: %" PRIu64 "  used: %" PRIu64 "  nodes filled: %" PRIu64 " nodes empty: %" PRIu64 " [set to %s]\n",
 				n_read, n_used, n_filled, n_empty, e_value);
 			if (n_confused) GMT_Report (API, GMT_MSG_WARNING, "%" PRIu64 " values gave bad indices: Pixel vs Gridline registration confusion?\n", n_confused);

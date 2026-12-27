@@ -1023,7 +1023,7 @@ EXTERN_MSC int GMT_gmt2kml (void *V_API, int mode, void *args) {
 
 	/* Now start the data within a <Folder> */
 	if (!Ctrl->T.folder) {
-		sprintf (buffer, "%s Features", name[Ctrl->F.mode]);
+		snprintf(buffer, sizeof(buffer), "%s Features", name[Ctrl->F.mode]);
 		Ctrl->T.folder = strdup (buffer);
 	}
 	if (GMT->common.O.active || GMT->common.K.active) use_folder = true;	/* When at least one or -O, -K is used */
@@ -1115,15 +1115,15 @@ EXTERN_MSC int GMT_gmt2kml (void *V_API, int mode, void *args) {
 				do_description = false;
 				if (gmt_parse_segment_item (GMT, header, "-I", buffer)) {
 					do_description = true;
-					strcat (description, buffer);
+					gmt_strcat_n(description, sizeof(description), buffer);
 				}
 				if (gmt_M_compat_check (GMT, 4))	/* GMT4 LEVEL: Accept either -D or -T */
 					act = (gmt_parse_segment_item (GMT, header, "-D", buffer) || gmt_parse_segment_item (GMT, header, "-T", buffer));
 				else
 					act = (gmt_parse_segment_item (GMT, header, "-T", buffer));
 				if (act) {
-					if (do_description) strcat (description, " ");
-					strcat (description, buffer);
+					if (do_description) gmt_strcat_n(description, sizeof(description), " ");
+					gmt_strcat_n(description, sizeof(description), buffer);
 					do_description = true;
 				}
 				if (do_description)
@@ -1243,7 +1243,7 @@ EXTERN_MSC int GMT_gmt2kml (void *V_API, int mode, void *args) {
 								}
 								else {	/* Biting into trailing text */
 									word = strsepz (&trail, " \t", &P);
-									strcpy (item, word);
+									gmt_strcpy_n(item, sizeof(item), word);
 									L = strlen (item);
 									if (L && item[0] == '\"' && item[L-1] == '\"') {	/* Quoted string on input, remove quotes on output */
 										item[L-1] = '\0';

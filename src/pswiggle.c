@@ -200,7 +200,7 @@ GMT_LOCAL void pswiggle_draw_z_scale (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL
 	}
 
 	if (units) /* Append data unit to the scale length */
-		sprintf (txt, "%g %s", length, units);
+		snprintf(txt, sizeof(txt), "%g %s", length, units);
 	else
 		sprintf (txt, "%g", length);
 	dy = 0.5 * length * zscale;
@@ -309,11 +309,11 @@ static int parse (struct GMT_CTRL *GMT, struct PSWIGGLE_CTRL *Ctrl, struct GMT_O
 					GMT_Report (API, GMT_MSG_COMPAT, "-D option is deprecated; use -g instead.\n");
 					GMT->common.g.active = true;
 					if (opt->arg[0] == 'x')		/* Determine gaps using projected distances */
-						sprintf (txt_a, "d%s", &opt->arg[1]);
+						snprintf(txt_a, sizeof(txt_a), "d%s", &opt->arg[1]);
 					else if (gmt_M_is_geographic (GMT, GMT_IN))
-						sprintf (txt_a, "D%sk", opt->arg);	/* Hardwired to be km */
+						snprintf(txt_a, sizeof(txt_a), "D%sk", opt->arg);	/* Hardwired to be km */
 					else
-						sprintf (txt_a, "d%s", opt->arg);	/* Cartesian */
+						snprintf(txt_a, sizeof(txt_a), "d%s", opt->arg);	/* Cartesian */
 					n_errors += gmt_parse_g_option (GMT, txt_a);
 				}
 				else {

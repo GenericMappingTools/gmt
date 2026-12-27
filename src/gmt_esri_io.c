@@ -705,7 +705,7 @@ int gmt_esri_write_grd (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *header, gm
 				snprintf (item, GMT_LEN64, "%ld%c", lrintf (header->nan_value), c[0]);
 			else if (floating) {
 				snprintf (item, GMT_LEN64-1, GMT->current.setting.format_float_out, grid[kk]);
-				strcat (item, c);
+				gmt_strcat_n(item, sizeof(item), c);
 			}
 			else
 				snprintf (item, GMT_LEN64, "%ld%c", lrint ((double)grid[kk]), c[0]);

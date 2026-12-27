@@ -320,7 +320,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSCALE_CTRL *Ctrl, struct GMT_OP
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->D.active);
 				if (opt->arg[0] == '+' && (gmt_found_modifier (GMT, opt->arg, "en")) && strstr (opt->arg, "w") == NULL) {
 					/* Only want +e or +n to be added to defaults */
-					sprintf (string, "%s%s", Ctrl->D.opt, opt->arg);
+					snprintf(string, sizeof(string), "%s%s", Ctrl->D.opt, opt->arg);
 					gmt_M_str_free (Ctrl->D.opt);
 					Ctrl->D.opt = strdup (string);
 				}
@@ -436,8 +436,8 @@ static int parse (struct GMT_CTRL *GMT, struct PSSCALE_CTRL *Ctrl, struct GMT_OP
 								case 'n': Ctrl->S.mode = PSSCALE_ANNOT_NUMERICAL;	break;
 								case 'r': Ctrl->S.range = true;	break;
 								case 's': Ctrl->S.skip = true;	break;
-								case 'x': strncpy (Ctrl->S.label, &txt_a[1], GMT_LEN256); break;
-								case 'y': strncpy (Ctrl->S.unit,  &txt_a[1], GMT_LEN256); break;
+								case 'x': gmt_strcpy_n(Ctrl->S.label, sizeof(Ctrl->S.label), &txt_a[1]); break;
+								case 'y': gmt_strcpy_n(Ctrl->S.unit, sizeof(Ctrl->S.unit), &txt_a[1]); break;
 								default: break;	/* These are caught in gmt_getmodopt so break is just for Coverity */
 							}
 						}
@@ -459,14 +459,14 @@ static int parse (struct GMT_CTRL *GMT, struct PSSCALE_CTRL *Ctrl, struct GMT_OP
 							case 'r': off[XHI] = gmt_M_to_inch (GMT, &p[1]); ns++; break; /* Right nudge */
 							case 'b': off[YLO] = gmt_M_to_inch (GMT, &p[1]); ns++; break; /* Bottom nudge */
 							case 't': off[YHI] = gmt_M_to_inch (GMT, &p[1]); ns++; break; /* Top nudge */
-							case 'g': strcat (extra, "+"); strcat (extra, p); break; /* Fill */
-							case 'p': strcat (extra, "+"); strcat (extra, p); break; /* Pen */
+							case 'g': gmt_strcat_n(extra, sizeof(extra), "+"); gmt_strcat_n(extra, sizeof(extra), p); break; /* Fill */
+							case 'p': gmt_strcat_n(extra, sizeof(extra), "+"); gmt_strcat_n(extra, sizeof(extra), p); break; /* Pen */
 							default: n_errors++;	break;
 						}
 					}
 					if (ns) {	/* Did specify specific nudging */
 						sprintf (p, "+c%gi/%gi/%gi/%gi", off[XLO], off[XHI], off[YLO], off[YHI]);
-						strcat (extra, p);
+						gmt_strcat_n(extra, sizeof(extra), p);
 					}
 					n_errors += gmt_M_repeated_module_option (API, Ctrl->F.active);
 					if (gmt_getpanel (GMT, opt->option, extra, &(Ctrl->F.panel))) {
@@ -684,17 +684,17 @@ GMT_LOCAL void psscale_fix_format (char *unit, char *format) {
 		if (!strchr (unit, '%'))	/* No percent signs */
 			strncpy (text, unit, GMT_LEN64-1);
 		else {
-			for (i = j = 0; i < strlen (unit); i++) {
+			for (i = j = 0; i < strlen(unit) && j < sizeof(text) - 2; i++) {	/* May add two characters */
 				text[j++] = unit[i];
 				if (unit[i] == '%') text[j++] = unit[i];
 			}
 			text[j] = 0;
 		}
 		if (text[0] == '-')	/* No space between annotation and unit */
-			sprintf (new_format, "%s%s", format, &text[1]);
+			snprintf(new_format, sizeof(new_format), "%s%s", format, &text[1]);
 		else		/* 1 space between annotation and unit */
-			sprintf (new_format, "%s %s", format, text);
-		strcpy (format, new_format);
+			snprintf(new_format, sizeof(new_format), "%s %s", format, text);
+		snprintf(format, GMT_LEN256, "%s", new_format);
 	}
 }
 
@@ -890,7 +890,7 @@ GMT_LOCAL void psscale_draw_colorbar (struct GMT_CTRL *GMT, struct PSSCALE_CTRL 
 				}
 			}
 			if (format[0] && !exp_notation) {
-				sprintf (text, format, z);
+				snprintf(text, sizeof(text), format, z);
 				if (strchr (text, 'e')) exp_notation = true;	/* Got exponential notation in at least one place */
 			}
 			prev_del_z = this_del_z;
@@ -954,7 +954,7 @@ GMT_LOCAL void psscale_draw_colorbar (struct GMT_CTRL *GMT, struct PSSCALE_CTRL 
 		if (gap > 0.0) skip_lines = true;
 		gap *= 0.5;
 		if (Ctrl->L.interval) {
-			sprintf (text, "%s%c%s", format, endash, format);
+			snprintf(text, sizeof(text), "%s%c%s", format, endash, format);
 			strncpy (format, text, GMT_LEN256-1);
 		}
 	}
@@ -1483,15 +1483,15 @@ GMT_LOCAL void psscale_draw_colorbar (struct GMT_CTRL *GMT, struct PSSCALE_CTRL 
 					}
 					else if (center && Ctrl->L.interval) {
 						if (Ctrl->L.interval == 2 && i == 0) {
-							sprintf (format2, "< %s", one_format);
-							sprintf (text, format2, P->data[i].z_high);
+							snprintf(format2, sizeof(format2), "< %s", one_format);
+							snprintf(text, sizeof(text), format2, P->data[i].z_high);
 						}
 						else if (Ctrl->L.interval == 2 && i == (P->n_colors - 1)) {
-							sprintf (format2, "> %s", one_format);
-							sprintf (text, format2, P->data[i].z_low);
+							snprintf(format2, sizeof(format2), "> %s", one_format);
+							snprintf(text, sizeof(text), format2, P->data[i].z_low);
 						}
 						else
-							sprintf (text, format, P->data[i].z_low, P->data[i].z_high);
+							snprintf(text, sizeof(text), format, P->data[i].z_low, P->data[i].z_high);
 					}
 					else if (Ctrl->Q.active) {
 						p_val = irint (P->data[i].z_low);
@@ -1662,9 +1662,9 @@ GMT_LOCAL void psscale_draw_colorbar (struct GMT_CTRL *GMT, struct PSSCALE_CTRL 
 				* GMT->current.setting.font_annot[GMT_PRIMARY].size * GMT->session.u2u[GMT_PT][GMT_INCH];
 		}
 		else if (center && Ctrl->L.interval && Ctrl->F.active) {
-			sprintf (format2, "%s%c%s", one_format, endash, one_format);
-			sprintf (text, format2, P->data[0].z_low, P->data[0].z_high);
-			sprintf (test, format2, P->data[P->n_colors-1].z_low, P->data[P->n_colors-1].z_high);
+			snprintf(format2, sizeof(format2), "%s%c%s", one_format, endash, one_format);
+			snprintf(text, sizeof(text), format2, P->data[0].z_low, P->data[0].z_high);
+			snprintf(test, sizeof(test), format2, P->data[P->n_colors-1].z_low, P->data[P->n_colors-1].z_high);
 			hor_annot_width = ((strlen (text) + strlen (test) + 1) * GMT_DEC_WIDTH + ((ndec > 0) ? GMT_PER_WIDTH : 0.0)) * GMT->current.setting.font_annot[GMT_PRIMARY].size / PSL_POINTS_PER_INCH;
 		}
 		else {
@@ -1837,7 +1837,7 @@ GMT_LOCAL void psscale_draw_colorbar (struct GMT_CTRL *GMT, struct PSSCALE_CTRL 
 			tmp = GMT->current.proj.fwd_x; GMT->current.proj.fwd_y = GMT->current.proj.fwd_x; GMT->current.proj.fwd_x = tmp;
 			GMT->current.map.frame.axis[GMT_Y].id = GMT_Y;
 			if (label[0] && !flip) /* Can let gmt_xy_axis2 set the label directly, else do separately later */
-				strcpy (GMT->current.map.frame.axis[GMT_Y].label, label);
+				gmt_strcpy_n(GMT->current.map.frame.axis[GMT_Y].label, sizeof(GMT->current.map.frame.axis[GMT_Y].label), label);
 			for (i = 0; i < 5; i++) GMT->current.map.frame.axis[GMT_Y].item[i].parent = GMT_Y;
 			gmt_M_memcpy (wesn_cpy, GMT->common.R.wesn, 4U, double);	/* Must temporarily switch x and y in wesn since gmtlib_load_custom_annot relies on this range */
 			gmt_M_memcpy (&GMT->common.R.wesn[YLO], wesn_cpy, 2U, double);
@@ -1885,17 +1885,17 @@ GMT_LOCAL void psscale_draw_colorbar (struct GMT_CTRL *GMT, struct PSSCALE_CTRL 
 					if (use_labels && (no_B_mode & PSSCALE_ANNOT_CUSTOM))
 						this_just = psscale_set_custom_annot (GMT, P, i, justify, l_justify, text);
 					else if (center && Ctrl->L.interval) {
-						sprintf (text, format, P->data[i].z_low, P->data[i].z_high);
+						snprintf(text, sizeof(text), format, P->data[i].z_low, P->data[i].z_high);
 						if (Ctrl->L.interval == 2 && i == 0) {
-							sprintf (format2, "< %s", one_format);
-							sprintf (text, format2, P->data[i].z_high);
+							snprintf(format2, sizeof(format2), "< %s", one_format);
+							snprintf(text, sizeof(text), format2, P->data[i].z_high);
 						}
 						else if (Ctrl->L.interval == 2 && i == (P->n_colors - 1)) {
-							sprintf (format2, "> %s", one_format);
-							sprintf (text, format2, P->data[i].z_low);
+							snprintf(format2, sizeof(format2), "> %s", one_format);
+							snprintf(text, sizeof(text), format2, P->data[i].z_low);
 						}
 						else
-							sprintf (text, format, P->data[i].z_low, P->data[i].z_high);
+							snprintf(text, sizeof(text), format, P->data[i].z_low, P->data[i].z_high);
 					}
 					else if (Ctrl->Q.active) {
 						p_val = irint (P->data[i].z_low);
@@ -1906,7 +1906,7 @@ GMT_LOCAL void psscale_draw_colorbar (struct GMT_CTRL *GMT, struct PSSCALE_CTRL 
 						this_just = l_justify;
 					}
 					else
-						sprintf (text, format, P->data[i].z_low);
+						snprintf(text, sizeof(text), format, P->data[i].z_low);
 					if (!cpt_auto_fmt) this_just = l_justify;
 					if (do_annot) {
 						if (no_B_mode & PSSCALE_ANNOT_ANGLED)	/* Adjust x-position due to the slanting */

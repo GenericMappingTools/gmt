@@ -30,6 +30,10 @@
  *  gmt_get_ext             Returns a pointer to the tailing .xxx (file extension)
  *	gmt_get_modifier        Returns 1/0 and if modifier returns its argument
  *  gmt_get_word            Return the specified word entry from a list
+ *  gmt_strcat_n            Append a string to a buffer without exceeding the size of the buffer
+ *  gmt_strcpy_n            Copy a string to a buffer without exceeding the size of the buffer
+ *  gmt_strfull             True if a buffer is full, i.e., its text may have been truncated
+ *  gmt_substr_n            Copy the first n characters of a string without exceeding the size of the buffer
  *  gmt_strdup_noquote		Duplicates a string but removes any surrounding single or double quotes
  *  gmt_strlcmp             Compares strings (ignoring case) until first reaches null character
  *  gmt_strlshift           Left shift a string by n characters
@@ -74,6 +78,46 @@ char *gmt_strdup_noquote (const char *file) {
 		return (strndup (&file[1], last-1));
 	else
 		return (strdup (file));
+}
+
+char *gmt_strcpy_n(char *dest, size_t size, const char *source) {
+	/* Copy source to dest, which can hold size bytes [use sizeof(dest)], truncating source if it is too long.
+	 * dest is always terminated, and the unused part is set to zero, as strncpy does.  Returns dest, as strcpy and strcat do. */
+	size_t length = strlen(source), n;
+	if (size == 0) return (dest);	/* No room for anything */
+	n = (length < size) ? length : size - 1;
+	memmove(dest, source, n);	/* source may be a part of dest */
+	memset(&dest[n], 0, size - n);
+	return (dest);
+}
+
+char *gmt_substr_n(char *dest, size_t size, const char *source, size_t n) {
+	/* Copy at most the first n characters of source to dest, which can hold size bytes [use sizeof(dest)].
+	 * dest is always terminated.  Returns dest. */
+	size_t length = 0, k;
+	if (size == 0) return (dest);	/* No room for anything */
+	while (length < n && source[length]) length++;	/* Stop at the end of source if n is larger */
+	k = (length < size) ? length : size - 1;
+	memmove(dest, source, k);
+	dest[k] = '\0';	/* No padding: size may be more than some callers have */
+	return (dest);
+}
+
+char *gmt_strcat_n(char *dest, size_t size, const char *source) {
+	/* Append source to dest, which can hold size bytes in total [use sizeof(dest)], truncating the
+	 * result if there is not enough room.  dest is always terminated.  Returns dest, as strcpy and strcat do. */
+	size_t length = strlen(source), used = strlen(dest), n;
+	if (used >= size) return (dest);	/* dest was not a valid string of this size, so leave it alone */
+	n = (length < size - used) ? length : size - used - 1;
+	memmove(&dest[used], source, n);
+	dest[used+n] = '\0';
+	return (dest);
+}
+
+bool gmt_strfull(const char *string, size_t size) {
+	/* Returns true if string fills its buffer of size bytes [use sizeof(string)], which means that it may have been
+	 * truncated.  Check this before giving a command to the shell, since a truncated command may do something else. */
+	return (strlen(string) + 1 >= size);
 }
 
 char *gmt_chop_ext (char *string) {

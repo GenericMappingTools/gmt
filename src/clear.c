@@ -94,7 +94,7 @@ static int clear_cache (struct GMTAPI_CTRL *API, int report_only) {
 
 static int clear_defaults (struct GMTAPI_CTRL *API) {
 	char file[PATH_MAX] = {""};
-	sprintf (file, "%s/%s", API->gwf_dir, GMT_SETTINGS_FILE);
+	snprintf(file, sizeof(file), "%s/%s", API->gwf_dir, GMT_SETTINGS_FILE);
 	if (gmt_remove_file (API->GMT, file))
 		return GMT_RUNTIME_ERROR;
 	return GMT_NOERROR;
@@ -111,7 +111,7 @@ static int clear_data (struct GMTAPI_CTRL *API, char *planet, int report_only) {
 		c[0] = '\0';		/* Hide data set so planet is now just planet, e.g., earth */
 	}
 
-	sprintf (server_dir, "%s/server", API->GMT->session.USERDIR);
+	snprintf(server_dir, sizeof(server_dir), "%s/server", API->GMT->session.USERDIR);
 	if ((dir1 = gmtlib_get_dirs (GMT, server_dir)) == NULL) {
 		GMT_Report (API, GMT_MSG_NOTICE, "No directories found under %s\n", server_dir);
 		return GMT_NOERROR;
@@ -127,7 +127,7 @@ static int clear_data (struct GMTAPI_CTRL *API, char *planet, int report_only) {
 			GMT_Report (API, GMT_MSG_NOTICE, "Directories to be deleted if -N was not in effect:\n");
 			report_only = 2;	/* Still true but no longer 1 */
 		}
-		sprintf (current_d1, "%s/%s", server_dir, dir1[d1]);	/* E.g., ~/.gmt/server/earth */
+		snprintf(current_d1, sizeof(current_d1), "%s/%s", server_dir, dir1[d1]);	/* E.g., ~/.gmt/server/earth */
 		n_planet_sets = planet_sets_removed = 0;
 		if ((dir2 = gmtlib_get_dirs (GMT, current_d1))) {	/* Find all subdirs under this planet (e.g. earth_relief), if any */
 			d2 = 0;
@@ -138,11 +138,11 @@ static int clear_data (struct GMTAPI_CTRL *API, char *planet, int report_only) {
 					continue;
 				}
 				planet_sets_removed++;
-				sprintf (current_d2, "%s/%s/%s", server_dir, dir1[d1], dir2[d2]);	/* E.g., ~/.gmt/server/earth/earth_relief */
+				snprintf(current_d2, sizeof(current_d2), "%s/%s/%s", server_dir, dir1[d1], dir2[d2]);	/* E.g., ~/.gmt/server/earth/earth_relief */
 				if ((dir3 = gmtlib_get_dirs (GMT, current_d2))) {
 					d3 = 0;
 					while (dir3[d3]) {	/* Look through all subdirectories under /server/planet/dataset (e.g. /server/planet/dataset/tileddata), if any */
-						sprintf (current_d3, "%s/%s/%s/%s", server_dir, dir1[d1], dir2[d2], dir3[d3]);	/* E.g., ~/.gmt/server/earth/earth_relief/earth_relief_15s_p */
+						snprintf(current_d3, sizeof(current_d3), "%s/%s/%s/%s", server_dir, dir1[d1], dir2[d2], dir3[d3]);	/* E.g., ~/.gmt/server/earth/earth_relief/earth_relief_15s_p */
 						if (report_only)
 							printf ("%s\n", current_d3);
 						else if (gmt_remove_dir (API, current_d3, false)) {
@@ -194,10 +194,10 @@ static int clear_data (struct GMTAPI_CTRL *API, char *planet, int report_only) {
 		}
 		/* Also remove old legacy SRTM dirs, if found */
 		if (report_only == 0) {
-			sprintf (current_d1, "%s/srtm1", server_dir);
+			snprintf(current_d1, sizeof(current_d1), "%s/srtm1", server_dir);
 			if (access (current_d1, F_OK) == 0 && gmt_remove_dir (API, current_d1, false))
 				return GMT_RUNTIME_ERROR;
-			sprintf (current_d1, "%s/srtm3", server_dir);
+			snprintf(current_d1, sizeof(current_d1), "%s/srtm3", server_dir);
 			if (access (current_d1, F_OK) == 0 && gmt_remove_dir (API, current_d1, false))
 				return GMT_RUNTIME_ERROR;
 		}
@@ -215,13 +215,13 @@ static int clear_sessions (struct GMTAPI_CTRL *API) {
 #ifdef _WIN32
 	char* t = gmt_strrep(API->session_dir, "/", "\\");		/* rmdir needs paths with back-slashes */
 	strcpy(del_cmd, "rmdir /s /q ");
-	strncat(del_cmd, t, PATH_MAX-1);
+	gmt_strcat_n(del_cmd, sizeof(del_cmd), t);
 	gmt_M_str_free(t);
 #else
-	sprintf (del_cmd, "rm -rf %s", API->session_dir);
+	snprintf(del_cmd, sizeof(del_cmd), "rm -rf %s", API->session_dir);
 #endif
 
-	if ((error = system (del_cmd))) {
+	if ((error = (gmt_strfull(del_cmd, sizeof(del_cmd)) ? GMT_RUNTIME_ERROR : system(del_cmd)))) {
 		GMT_Report (API, GMT_MSG_ERROR, "Failed to remove session directory %s [error = %d]\n", API->session_dir, error);
 		return GMT_RUNTIME_ERROR;
 	}
@@ -235,7 +235,7 @@ static int clear_geography (struct GMTAPI_CTRL *API, char *data, int report_only
 	char **dir;
 	struct GMT_CTRL *GMT = API->GMT;
 
-	sprintf (geography_dir, "%s/geography", API->GMT->session.USERDIR);
+	snprintf(geography_dir, sizeof(geography_dir), "%s/geography", API->GMT->session.USERDIR);
 	if (access (geography_dir, F_OK)) {
 		GMT_Report (API, GMT_MSG_INFORMATION, "No directory named %s\n", geography_dir);
 		return GMT_FILE_NOT_FOUND;
@@ -251,7 +251,7 @@ static int clear_geography (struct GMTAPI_CTRL *API, char *data, int report_only
 			d++;
 			continue;
 		}
-		sprintf (current_dir, "%s/%s", geography_dir, dir[d]);	/* E.g., ~/.gmt/geography/gshhg */
+		snprintf(current_dir, sizeof(current_dir), "%s/%s", geography_dir, dir[d]);	/* E.g., ~/.gmt/geography/gshhg */
 		if (report_only)
 			printf ("%s\n", current_dir);
 		else if (gmt_remove_dir (API, current_dir, false)) {

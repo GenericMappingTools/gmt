@@ -100,7 +100,7 @@ GMT_LOCAL bool gmtdcw_get_path (struct GMT_CTRL *GMT, char *name, char *suffix, 
 	 */
 
 	if (GMT->session.DCWDIR) {	/* 1. Check in GMT->session.DCWDIR */
-		sprintf (path, "%s/%s%s", GMT->session.DCWDIR, name, suffix);
+		snprintf(path, PATH_MAX, "%s/%s%s", GMT->session.DCWDIR, name, suffix);
 		if (access (path, R_OK) == 0) {
 			GMT_Report (GMT->parent, GMT_MSG_DEBUG, "1. DCW: Read the Digital Chart of the World from %s\n", path);
 			return true;
@@ -118,7 +118,7 @@ GMT_LOCAL bool gmtdcw_get_path (struct GMT_CTRL *GMT, char *name, char *suffix, 
 	}
 	if (GMT->session.USERDIR) {	/* Check user dir via remote download */
 		char remote_path[PATH_MAX] = {""};
-		sprintf (path, "%s/geography/dcw/%s%s", GMT->session.USERDIR, name, suffix);
+		snprintf(path, PATH_MAX, "%s/geography/dcw/%s%s", GMT->session.USERDIR, name, suffix);
 		if (access (path, R_OK) == 0) {	/* Previously downloaded */
 			GMT_Report (GMT->parent, GMT_MSG_DEBUG, "3. DCW: Read the Digital Chart of the World from %s\n", path);
 			return true;	/* Found it here */
@@ -128,12 +128,12 @@ GMT_LOCAL bool gmtdcw_get_path (struct GMT_CTRL *GMT, char *name, char *suffix, 
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Unable to download the Digital Chart of the World for GMT since GMT_DATA_UPDATE_INTERVAL is off\n");
 			return false;
 		}
-		sprintf (path, "%s/geography/dcw", GMT->session.USERDIR);	/* Local directory destination */
+		snprintf(path, PATH_MAX, "%s/geography/dcw", GMT->session.USERDIR);	/* Local directory destination */
 		if (access (path, R_OK) && gmt_mkdir (path)) {	/* Must first create the directory */
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Unable to create GMT directory : %s\n", path);
 			return false;
 		}
-		sprintf (path, "%s/geography/dcw/%s%s", GMT->session.USERDIR, name, suffix);	/* Final local path */
+		snprintf(path, PATH_MAX, "%s/geography/dcw/%s%s", GMT->session.USERDIR, name, suffix);	/* Final local path */
 		snprintf (remote_path, PATH_MAX, "%s/geography/dcw/%s%s", gmt_dataserver_url (GMT->parent), name, suffix);	/* Unique remote path */
 		GMT_Report (GMT->parent, GMT_MSG_NOTICE, "Downloading %s%s for the first time - be patient\n", name, suffix);
 		if (gmt_download_file (GMT, name, remote_path, path, true)) {
@@ -517,8 +517,8 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 			if (code[0] == '=') {	/* Must expand a continent into all member countries */
 				for (k = 0; k < GMT_DCW_COUNTRIES; k++) {
 					if (!ALL && strncmp(GMT_DCW_country[k].continent, &code[1], 2)) continue;	/* Not this one */
-					if (n_items) strcat(list, ",");
-					strcat(list, GMT_DCW_country[k].code);
+					if (n_items) gmt_strcat_n(list, sizeof(list), ",");
+					gmt_strcat_n(list, sizeof(list), GMT_DCW_country[k].code);
 					order[n_items] = j;	/* So we know which color/pen to apply for this item */
 					n_items++;
 					if (n_items == n_alloc) {
@@ -535,8 +535,8 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 				if (GMT_DCW_collection[ks].type == DCW_NAMED_LIST) {
 					/* Got a collection we wish to add */
 					unsigned n_list = gmt_count_char(GMT, GMT_DCW_collection[ks].list, ',') + 1;	/* Number of items in collection */
-					if (n_items) strcat(list, ",");
-					strcat (list, GMT_DCW_collection[ks].list);
+					if (n_items) gmt_strcat_n(list, sizeof(list), ",");
+					gmt_strcat_n(list, sizeof(list), GMT_DCW_collection[ks].list);
 					for (k = 0; k < n_list; k++) {
 						order[n_items++] = j;	/* So we know which color/pen to apply for all items in this collection */
 						if (n_items == n_alloc) {
@@ -551,9 +551,9 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 			}
 			else {	/* Just append this single one */
 				if (gmtdcw_got_name(code, GMT_DCW_country, GMT_DCW_COUNTRIES, GMT_DCW_state, GMT_DCW_STATES, ISO))	/* Check if we got the name of a country or state, then replace with ISO code */
-					strcpy(code, ISO);
-				if (n_items) strcat(list, ",");
-				strcat(list, code);
+					gmt_strcpy_n(code, sizeof(code), ISO);
+				if (n_items) gmt_strcat_n(list, sizeof(list), ",");
+				gmt_strcat_n(list, sizeof(list), code);
 				order[n_items] = j;	/* So we know which color/pen to apply for this item */
 				n_items++;
 				if (n_items == n_alloc) {
@@ -597,12 +597,12 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 		special = GMT_DCW_CLIPPING;
 	}
 
-	(F->other_dcw_file) ? strcpy(dcw_name, F->other_dcw_file) : strcpy(dcw_name, "dcw-gmt");
+	(F->other_dcw_file) ? gmt_strcpy_n(dcw_name, sizeof(dcw_name), F->other_dcw_file) : strcpy(dcw_name, "dcw-gmt");
 
 	if (strchr(dcw_name, '\\') || strchr(dcw_name, '/')) {	/* Got a fname+path */
 		gmt_dos_path_fix(dcw_name);
-		strcpy(path, dcw_name);
-		strcat(path, ".nc");
+		gmt_strcpy_n(path, sizeof(path), dcw_name);
+		gmt_strcat_n(path, sizeof(path), ".nc");
 	}
 	else if (!gmtdcw_get_path(GMT, dcw_name, ".nc", path)) {
 		gmt_M_free(GMT, order);
@@ -872,16 +872,16 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 			P->data[GMT_X] = &lon[first];
 			P->data[GMT_Y] = &lat[first];
 			if (GMT->parent->external && F->mode & GMT_DCW_ZHEADER)
-				sprintf(label, " %s", msg);
+				snprintf(label, sizeof(label), " %s", msg);
 			else
-				sprintf(label, " %s Segment %" PRIu64, msg, seg);
+				snprintf(label, sizeof(label), " %s Segment %" PRIu64, msg, seg);
 			header[0] = '\0';
 			if (hole)
-				strcat(header, "-Ph");
+				gmt_strcat_n(header, sizeof(header), "-Ph");
 
 			if (mode & GMT_DCW_DUMP) {	/* Dump the coordinates to stdout */
-				strcat(header, label);
-				strcpy(GMT->current.io.segment_header, header);
+				gmt_strcat_n(header, sizeof(header), label);
+				gmt_strcpy_n(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), header);
 				GMT_Put_Record(GMT->parent, GMT_WRITE_SEGMENT_HEADER, NULL);
 				for (kk = 0; kk < P->n_rows; kk++) {
 					out[GMT_X] = P->data[GMT_X][kk];
@@ -895,17 +895,17 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 				SH = gmt_get_DS_hidden(S);
 				if (special == GMT_DCW_PLOTTING) {
 					if (sfill) {
-						strcat(header, " -G"); strcat(header, gmtlib_putfill (GMT, sfill));
+						gmt_strcat_n(header, sizeof(header), " -G"); gmt_strcat_n(header, sizeof(header), gmtlib_putfill (GMT, sfill));
 					}
 					else
-						strcat(header, " -G-");
+						gmt_strcat_n(header, sizeof(header), " -G-");
 					if (spen) {
-						strcat(header, " -W"); strcat(header, gmt_putpen (GMT, spen));
+						gmt_strcat_n(header, sizeof(header), " -W"); gmt_strcat_n(header, sizeof(header), gmt_putpen (GMT, spen));
 					}
 					else
-						strcat(header, " -W-");
+						gmt_strcat_n(header, sizeof(header), " -W-");
 				}
-				strcat(header, label);
+				gmt_strcat_n(header, sizeof(header), label);
 				S->header = strdup(header);
 				if (hole)
 					SH->pol_mode = GMT_IS_HOLE;
@@ -1063,7 +1063,7 @@ unsigned int gmt_DCW_list (struct GMT_CTRL *GMT, struct GMT_DCW_SELECT *F) {
 				}
 				if (!found) continue;
 			}
-			sprintf (string, "%s\t%s\t%s", GMT_DCW_collection[i].region, GMT_DCW_collection[i].name, region);
+			snprintf(string, sizeof(string), "%s\t%s\t%s", GMT_DCW_collection[i].region, GMT_DCW_collection[i].name, region);
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 		}
 	}
@@ -1082,17 +1082,17 @@ unsigned int gmt_DCW_list (struct GMT_CTRL *GMT, struct GMT_DCW_SELECT *F) {
 				if (!found) continue;
 			}
 			if (F->n_items == 0 && (i == 0 || strcmp (GMT_DCW_country[i].continent, GMT_DCW_country[i-1].continent)) ) {
-				sprintf (string, "%s [%s]", GMT_DCW_continents[k++], GMT_DCW_country[i].continent);
+				snprintf(string, sizeof(string), "%s [%s]", GMT_DCW_continents[k++], GMT_DCW_country[i].continent);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 			if ((list_mode & DCW_GET_COUNTRY_AND_STATE) == 0) {
-				sprintf (string, "%s\t%s", GMT_DCW_country[i].code, GMT_DCW_country[i].name);
+				snprintf(string, sizeof(string), "%s\t%s", GMT_DCW_country[i].code, GMT_DCW_country[i].name);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 			if ((list_mode & DCW_GET_COUNTRY_AND_STATE) && gmtdcw_country_has_states (GMT_DCW_country[i].code, GMT_DCW_country_with_state, GMT_DCW_N_COUNTRIES_WITH_STATES)) {
 				for (j = 0; j < GMT_DCW_STATES; j++) {
 					if (!strcmp (GMT_DCW_country[i].code, GMT_DCW_state[j].country)) {
-						sprintf (string, "%s.%s\t%s", GMT_DCW_country[i].code, GMT_DCW_state[j].code, GMT_DCW_state[j].name);
+						snprintf(string, sizeof(string), "%s.%s\t%s", GMT_DCW_country[i].code, GMT_DCW_state[j].code, GMT_DCW_state[j].name);
 						GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 					}
 				}

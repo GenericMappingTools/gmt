@@ -71,7 +71,6 @@ static int usage (struct GMTAPI_CTRL *API, int level) {
 EXTERN_MSC int GMT_docs (void *V_API, int mode, void *args) {
 	bool other_file = false, print_url = false, got_file = false, called = false, remote = false, direct_URL = false;
 	int error = 0, id;
-	size_t vlen = 0;
 	char cmd[PATH_MAX] = {""}, view[PATH_MAX] = {""}, URL[PATH_MAX] = {""}, module[GMT_LEN64] = {""}, name[PATH_MAX] = {""}, *t = NULL, *ext = NULL;
 	const char *group = NULL, *docname = NULL;
 	char *ps_viewer = NULL;
@@ -128,11 +127,11 @@ EXTERN_MSC int GMT_docs (void *V_API, int mode, void *args) {
 
 		if ((ext = gmt_get_ext (opt->arg)) && (id = gmt_get_graphics_id (GMT, ext)) != GMT_NOTSET) {	/* Got a graphics file */
 			if (strchr (opt->arg, GMT_ASCII_RS)) {	/* Got a file with spaces there are temporarily represented by RS */
-				sprintf (name, "\'%s\'", opt->arg);
+				snprintf(name, sizeof(name), "\'%s\'", opt->arg);
 				gmt_filename_get (name);	/* Reinstate the spaces since we added quotes */
 			}
 			else
-				strcpy (name, opt->arg);
+				gmt_strcpy_n(name, sizeof(name), opt->arg);
 			if (GMT->hidden.func_level == GMT_TOP_MODULE) {	/* Can only open figs if called indirectly via gmt end show */
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Argument %s is not a known module or documentation short-hand\n",
 					name);
@@ -159,19 +158,17 @@ EXTERN_MSC int GMT_docs (void *V_API, int mode, void *args) {
 				if (!together || !got_file) {	/* Either Windows|Linux, or first time under macOS */
 					snprintf (view, PATH_MAX, "%s %s", (gmt_session_code[id] == 'p') ? ps_viewer : file_viewer, name);
 					got_file = true;
-					vlen = PATH_MAX - strlen (view);
 #ifdef __APPLE__
 					if (!strncmp (ps_viewer, "gv", 2U)) strcat (view, " &");	/* Need to put gv in the background */
 #endif
 				}
 				else {	/* Append more arguments to the same open command */
-					strncat (view, " ", vlen--);
-					strncat (view, opt->arg, vlen);
-					vlen -= strlen (opt->arg);
+					gmt_strcat_n(view, sizeof(view), " ");
+					gmt_strcat_n(view, sizeof(view), opt->arg);
 				}
 				if (!together) {	/* Must call file_viewer separately on each file */
 					GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Opening local file %s via %s\n", opt->arg, file_viewer);
-					if ((error = system (view))) {
+					if ((error = (gmt_strfull(view, sizeof(view)) ? GMT_RUNTIME_ERROR : system(view)))) {
 						GMT_Report (GMT->parent, GMT_MSG_ERROR, "Opening local file %s via %s failed with error %d\n",
 							opt->arg, file_viewer, error);
 						perror ("docs");
@@ -292,7 +289,7 @@ EXTERN_MSC int GMT_docs (void *V_API, int mode, void *args) {
 				if (opt->next && opt->next->option != GMT_OPT_INFILE) {	/* If an option request was made we position the doc there */
 					char t[4] = {""};
 					snprintf (t, 4U, "#%c", tolower (opt->next->option));
-					strncat (URL, t, PATH_MAX-1);
+					gmt_strcat_n(URL, sizeof(URL), t);
 					opt = opt->next;	/* Skip past this module option */
 				}
 			}
@@ -303,9 +300,9 @@ EXTERN_MSC int GMT_docs (void *V_API, int mode, void *args) {
 				printf ("%s\n", URL);
 			}
 			else {
-				sprintf (cmd, "%s %s", file_viewer, URL);
+				snprintf(cmd, sizeof(cmd), "%s %s", file_viewer, URL);
 				GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Opening %s via %s\n", URL, file_viewer);
-				if ((error = system (cmd))) {
+				if ((error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd)))) {
 					GMT_Report (GMT->parent, GMT_MSG_ERROR, "Opening %s via %s failed with error %d\n",
 						URL, file_viewer, error);
 					perror ("docs");
@@ -318,7 +315,7 @@ EXTERN_MSC int GMT_docs (void *V_API, int mode, void *args) {
 
 	if (together && got_file) {	/* Call file_viewer once with all given files */
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Opening local file(s) via %s\n", view);
-		if ((error = system (view))) {
+		if ((error = (gmt_strfull(view, sizeof(view)) ? GMT_RUNTIME_ERROR : system(view)))) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Opening local files via %s failed with error %d\n",
 				view, error);
 			perror ("docs");

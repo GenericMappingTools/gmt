@@ -260,10 +260,10 @@ EXTERN_MSC int GMT_gmtget (void *V_API, int mode, void *args) {
 				}
 				if (Ctrl->I.active && Ctrl->I.inc > API->remote_info[k].d_inc) continue;	/* Skip this resolution */
 				if (Ctrl->Q.active) {	/* Reporting only */
-					strcpy (message, API->remote_info[k].dir);
+					gmt_strcpy_n(message, sizeof(message), API->remote_info[k].dir);
 					gmt_strrepc (message, '/', ' ');	/* Turn slashes to spaces */
 					sscanf (message, "%*s %s %s", planet, group);
-					strcpy (dataset, API->remote_info[k].file);
+					gmt_strcpy_n(dataset, sizeof(dataset), API->remote_info[k].file);
 					if (dataset[strlen(dataset)-1] == '/') {	/* Tiles */
 						dataset[strlen(dataset)-1] = '\0';	/* Chop off slash */
 						strcpy (size, "N/A");
@@ -271,7 +271,7 @@ EXTERN_MSC int GMT_gmtget (void *V_API, int mode, void *args) {
 					}
 					else {
 						(void) gmt_chop_ext (dataset);
-						strcpy (size, API->remote_info[k].size);
+						gmt_strcpy_n(size, sizeof(size), API->remote_info[k].size);
 						n = 1;
 					}
 					message[0] = '\0';
@@ -286,7 +286,7 @@ EXTERN_MSC int GMT_gmtget (void *V_API, int mode, void *args) {
 						gmt_free_list (GMT, list, n_tiles);
 					}
 					else {
-						sprintf (file, "@%s", API->remote_info[k].file);
+						snprintf(file, sizeof(file), "@%s", API->remote_info[k].file);
 						gmt_download_file_if_not_found (GMT, file, GMT_AUTO_DIR);
 						if (gmt_getdatapath (GMT, &file[1], path, R_OK) == NULL) missing = true;
 					}
@@ -315,7 +315,7 @@ EXTERN_MSC int GMT_gmtget (void *V_API, int mode, void *args) {
 			}
 			fgets (line, GMT_LEN256, fp);	/* Skip first record with record count */
 			while (fscanf (fp, "%s %*s %*s", line) == 1) {
-				sprintf (file, "@%s", line);
+				snprintf(file, sizeof(file), "@%s", line);
 				gmt_download_file_if_not_found (GMT, file, GMT_AUTO_DIR);
 				if (gmt_getdatapath (GMT, &file[1], path, R_OK) == NULL) missing = true;
 			}

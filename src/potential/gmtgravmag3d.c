@@ -1140,7 +1140,7 @@ EXTERN_MSC int GMT_gmtgravmag3d(void *V_API, int mode, void *args) {
 			error = API->error;
 			goto END;
 		}
-		strcpy (save, GMT->current.setting.format_float_out);
+		gmt_strcpy_n(save, sizeof(save), GMT->current.setting.format_float_out);
 		strcpy (GMT->current.setting.format_float_out, "%.9g");	/* Make sure we use enough decimals */
 		for (k = 0; k < ndata_p; k++) {
 			out[GMT_X] = point->segment[0]->data[GMT_X][k];
@@ -1149,7 +1149,7 @@ EXTERN_MSC int GMT_gmtgravmag3d(void *V_API, int mode, void *args) {
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);	/* Write this to output */
 		}
 		gmt_M_free (GMT, Out);
-		strcpy (GMT->current.setting.format_float_out, save);
+		gmt_strcpy_n(GMT->current.setting.format_float_out, sizeof(GMT->current.setting.format_float_out), save);
 		if (GMT_End_IO (API, GMT_OUT, 0) != GMT_NOERROR) {	/* Disables further data input */
 			error = API->error;
 			goto END;

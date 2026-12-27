@@ -496,7 +496,7 @@ int GMT_grdfilter_parse (struct GMT_CTRL *GMT, struct GRDFILTER_CTRL *Ctrl, stru
 				if (strchr (GRDFILTER_FILTERS, opt->arg[0])) {	/* OK filter code */
 					Ctrl->F.active = true;
 					Ctrl->F.filter = opt->arg[0];
-					strncpy (txt, opt->arg, GMT_LEN256);	/* Work on a copy */
+					gmt_strcpy_n(txt, sizeof(txt), opt->arg);	/* Work on a copy */
 					if (Ctrl->F.filter == 'm') {
 						if ((p = strchr (txt, 'q'))) {	/* Requested another quantile */
 							*(--p) = 0;	/* Chop off the +q modifier */
@@ -1017,9 +1017,9 @@ int GMT_grdfilter_mt (void *V_API, int mode, void *args)
 			if (GMT_Open_VirtualFile (API, GMT_IS_GRID, GMT_IS_SURFACE, GMT_OUT|GMT_IS_REFERENCE, NULL, out_string) == GMT_NOTSET) {
 				Return (API->error);
 			}
-			sprintf (cmd, "%s -G%s -R%s -V%d", in_string, out_string, Ctrl->In.file, GMT->current.setting.verbose);
-			if (gmt_M_is_geographic (GMT, GMT_IN)) strcat (cmd, " -fg");
-			strcat (cmd, " --GMT_HISTORY=readonly");
+			snprintf(cmd, sizeof(cmd), "%s -G%s -R%s -V%d", in_string, out_string, Ctrl->In.file, GMT->current.setting.verbose);
+			if (gmt_M_is_geographic (GMT, GMT_IN)) gmt_strcat_n(cmd, sizeof(cmd), " -fg");
+			gmt_strcat_n(cmd, sizeof(cmd), " --GMT_HISTORY=readonly");
 			GMT_Report (API, GMT_MSG_INFORMATION,
 					"Highpass requires us to resample the lowpass result at original registration via grdsample %s\n", cmd);
 			GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Calling grdsample with args %s\n", cmd);

@@ -797,7 +797,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDBLEND_CTRL *Ctrl, struct GMT_O
 					GMT_Report (API, GMT_MSG_COMPAT, "Option -N is deprecated; use GMT common option -di<nodata> instead.\n");
 					if (opt->arg[0]) {
 						char arg[GMT_LEN64] = {""};
-						sprintf (arg, "i%s", opt->arg);
+						snprintf(arg, sizeof(arg), "i%s", opt->arg);
 						n_errors += gmt_parse_d_option (GMT, arg);
 					}
 					else {
@@ -896,7 +896,7 @@ EXTERN_MSC int GMT_grdblend (void *V_API, int mode, void *args) {
 			char test_file[PATH_MAX] = {""};
 			int ret_code;
 			struct GMT_GRID_HEADER *h_test = gmt_get_header (GMT);
-			strncpy (test_file, Ctrl->In.file[0], PATH_MAX);
+			gmt_strcpy_n(test_file, sizeof(test_file), Ctrl->In.file[0]);
 			if ((ret_code = gmt_grd_get_format (GMT, test_file, h_test, true)) == GMT_NOERROR) {
 				GMT_Report (API, GMT_MSG_ERROR, "Only a single grid found; no blending can take place\n");
 				gmt_free_header (API->GMT, &h_test);
@@ -1174,7 +1174,7 @@ EXTERN_MSC int GMT_grdblend (void *V_API, int mode, void *args) {
 	if (reformat) {	/* Must reformat the output grid to the non-supported format */
 		int status;
 		char cmd[GMT_LEN256] = {""}, *V_level = GMT_VERBOSE_CODES;
-		sprintf (cmd, "%s %s -V%c --GMT_HISTORY=readonly", outfile, Ctrl->G.file, V_level[GMT->current.setting.verbose]);
+		snprintf(cmd, sizeof(cmd), "%s %s -V%c --GMT_HISTORY=readonly", outfile, Ctrl->G.file, V_level[GMT->current.setting.verbose]);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Reformat %s via grdconvert %s\n", outfile, cmd);
 		if ((status = GMT_Call_Module (GMT->parent, "grdconvert", GMT_MODULE_CMD, cmd))) {	/* Resample the file */
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to resample file %s.\n", outfile);

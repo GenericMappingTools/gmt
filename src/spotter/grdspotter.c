@@ -836,9 +836,9 @@ EXTERN_MSC int GMT_grdspotter (void *V_API, int mode, void *args) {
 		GMT_Report (API, GMT_MSG_INFORMATION, "Start z-slice CVA calculations\n");
 		for (len = strlen (Ctrl->G.file); len > 0 && Ctrl->G.file[len] != '.'; len--);
 		if (Ctrl->G.file[len] == '.') {	/* Make a filename template from the CVA filename using the period as delimiter */
-			strncpy (format, Ctrl->G.file, len);	/* Should keep the prefix from a file called prefix.ext */
+			gmt_substr_n(format, sizeof(format), Ctrl->G.file, len);	/* Should keep the prefix from a file called prefix.ext */
 			strcat (format, "_%%d");		/* Make filenames like prefix_#.ext */
-			strncat (format, &Ctrl->G.file[len], PATH_MAX-1);	/* Should add the extension from said file */
+			gmt_strcat_n(format, sizeof(format), &Ctrl->G.file[len]);	/* Should add the extension from said file */
 		}
 		CVA_inc = gmt_M_memory (GMT, NULL, G->header->size, gmt_grdfloat);
 		nz = urint ((Ctrl->Z.max - Ctrl->Z.min) / Ctrl->Z.inc);
@@ -870,7 +870,7 @@ EXTERN_MSC int GMT_grdspotter (void *V_API, int mode, void *args) {
 				grdspotter_normalize_grid (GMT, G, CVA_inc);
 			}
 			snprintf (G->header->remark, GMT_GRID_REMARK_LEN160, "CVA for z-range %g - %g only", z0, z1);
-			sprintf (file, format, layer);
+			snprintf(file, sizeof(file), format, layer);
 			G->data = CVA_inc;	/* Temporarily change the array pointer */
 			GMT_Report (API, GMT_MSG_INFORMATION, "Save z-slice CVA to file %s\n", file);
 			if (GMT_Set_Comment (API, GMT_IS_GRID, GMT_COMMENT_IS_OPTION | GMT_COMMENT_IS_COMMAND, options, G)) {

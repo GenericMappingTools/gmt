@@ -130,13 +130,13 @@ GMT_LOCAL void gpsgridder_set_filename (char *name, unsigned int k, unsigned int
 	while (name[s] != '.') s--;	/* Wind backwards to start of extension */
 	name[s] = '\0';	/* Temporarily chop off extension */
 	if (strchr (name, '%'))
-		sprintf (tmp, name, uv[comp]);	/* Place the u or v in a name with a format */
+		snprintf(tmp, sizeof(tmp), name, uv[comp]);	/* Place the u or v in a name with a format */
 	else
-		sprintf (tmp, "%s_%s", name, uv[comp]);	/* Append the _u or _v to the name */
+		snprintf(tmp, sizeof(tmp), "%s_%s", name, uv[comp]);	/* Append the _u or _v to the name */
 	if (width)
-		sprintf (file, "%s_%s_%*.*d.%s", tmp, type[mode], width, width, k, &name[s+1]);
+		snprintf(file, PATH_MAX, "%s_%s_%*.*d.%s", tmp, type[mode], width, width, k, &name[s+1]);
 	else
-		sprintf (file, "%s.%s", tmp, &name[s+1]);
+		snprintf(file, PATH_MAX, "%s.%s", tmp, &name[s+1]);
 	name[s] = '.';	/* Restore original name */
 }
 

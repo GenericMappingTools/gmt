@@ -294,7 +294,7 @@ EXTERN_MSC int GMT_gshhg (void *V_API, int mode, void *args) {
 		D->table[0]->segment = gmt_M_memory (GMT, NULL, n_alloc, struct GMT_DATASEGMENT *);
 		T = D->table[0]->segment;	/* There is only one output table with one or many segments */
 	}
-	sprintf (header, "# Data extracted from GSHHG file %s", Ctrl->In.file);
+	snprintf(header, sizeof(header), "# Data extracted from GSHHG file %s", Ctrl->In.file);
 	D->table[0]->header = gmt_M_memory (GMT, NULL, 1, char *);
 	D->table[0]->header[0] = strdup (header);
 	D->table[0]->n_headers = 1;
@@ -365,11 +365,11 @@ EXTERN_MSC int GMT_gshhg (void *V_API, int mode, void *args) {
 
 		/* Create the segment/polygon header record */
 		if (is_line) {	/* River or border line-segment */
-			sprintf (header, "%6d%8d%3d%2c %s %s %s %s", h.id, h.n, level, source, west, east, south, north);
+			snprintf(header, sizeof(header), "%6d%8d%3d%2c %s %s %s %s", h.id, h.n, level, source, west, east, south, north);
 			max_east = 180000000;	/* For line segments we always use -180/+180  */
 		}
 		else		/* Island or lake polygon */
-			sprintf (header, "%6d%8d%2d%2c %.12g %.12g %s %s %s %s %6d %6d", h.id, h.n, level, source, area, f_area, west, east, south, north, h.container, h.ancestor);
+			snprintf(header, sizeof(header), "%6d%8d%2d%2c %.12g %.12g %s %s %s %s %6d %6d", h.id, h.n, level, source, area, f_area, west, east, south, north, h.container, h.ancestor);
 
 		if (Ctrl->L.active) {	/* Skip data, only wanted the headers */
 			T[0]->text[seg_no] = strdup (header);

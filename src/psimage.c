@@ -152,16 +152,16 @@ static int parse (struct GMT_CTRL *GMT, struct PSIMAGE_CTRL *Ctrl, struct GMT_OP
 		if (opt->option == 'C') { /* Deprecated */
 			GMT_Report (API, GMT_MSG_COMPAT, "-C option is deprecated, use -Dx instead.\n");
 			n = sscanf (opt->arg, "%[^/]/%[^/]/%2s", txt_a, txt_b, txt_c);
-			sprintf (cstring, "x%s/%s", txt_a, txt_b);	/* Build +x modifier* for -D */
+			snprintf(cstring, sizeof(cstring), "x%s/%s", txt_a, txt_b);	/* Build +x modifier* for -D */
 			if (n == 3) {	/* Append modifier +j with given argument */
-				strcat (cstring, "+j");
-				strcat (cstring, txt_c);
+				gmt_strcat_n(cstring, sizeof(cstring), "+j");
+				gmt_strcat_n(cstring, sizeof(cstring), txt_c);
 			}
 		}
 		else if (opt->option == 'F') {	/* Check for deprecated version of -F<pen> */
 			if (gmt_M_compat_check (GMT, 5) && opt->arg[0] != '+') { /* Warn but process old -F<pen> */
 				GMT_Report (API, GMT_MSG_COMPAT, "The -F<pen> option is deprecated but was accepted. Use -F modifier +p<pen> instead\n");
-				sprintf (fstring, "+c0+p%s", opt->arg);	/* Reformat using new syntax */
+				snprintf(fstring, sizeof(fstring), "+c0+p%s", opt->arg);	/* Reformat using new syntax */
 			}
 			else	/* Expected syntax given (we hope) */
 				strncpy (fstring, opt->arg, GMT_LEN256-1);
@@ -640,7 +640,7 @@ EXTERN_MSC int GMT_psimage (void *V_API, int mode, void *args) {
 	}
 	else {	/* First use current projection, project, then use fake projection */
 		gmt_M_memcpy (Rwesn, GMT->common.R.wesn, 4U, double);
-		strncpy (Jarg, GMT->common.J.string, GMT_LEN128);
+		gmt_strcpy_n(Jarg, sizeof(Jarg), GMT->common.J.string);
 		if (gmt_map_setup (GMT, GMT->common.R.wesn)) {
 			if (free_GMT)
 				gmt_M_free (GMT, picture);

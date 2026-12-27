@@ -1416,31 +1416,31 @@ EXTERN_MSC int GMT_gmtflexure (void *V_API, int mode, void *args) {
 			rigidity = E->table[tbl]->segment[seg]->data[GMT_Y];	/* Current rigidities */
 			gmt_M_memcpy (W->table[tbl]->segment[seg]->data[GMT_X], S->data[GMT_X], S->n_rows, double);
 			sprintf (msg, "BCs > ");
-			if (Ctrl->A.bc[LEFT] == BC_INFINITY) strcat (msg, "infinity at left edge + ");
-			else if (Ctrl->A.bc[LEFT] == BC_PERIODIC) strcat (msg, "periodic at left edge + ");
+			if (Ctrl->A.bc[LEFT] == BC_INFINITY) gmt_strcat_n(msg, sizeof(msg), "infinity at left edge + ");
+			else if (Ctrl->A.bc[LEFT] == BC_PERIODIC) gmt_strcat_n(msg, sizeof(msg), "periodic at left edge + ");
 			else if (Ctrl->A.bc[LEFT] == BC_CLAMPED) {
 				deflection[0] = Ctrl->A.deflection[LEFT];
 				sprintf (txt, "plate clamped with deflection = %g at left edge + ", Ctrl->A.deflection[LEFT]);
-				strcat (msg, txt);
+				gmt_strcat_n(msg, sizeof(msg), txt);
 			}
 			else if (Ctrl->A.bc[LEFT] == BC_FREE) {
 				deflection[0] =  -Ctrl->A.moment[LEFT];	/* Minus-sign because of the +ve gives +ve convention */
 				deflection[1] = Ctrl->A.force[LEFT];
 				sprintf (txt, "plate free with Moment = %g and Force = %g at left edge + ", Ctrl->A.moment[LEFT], Ctrl->A.force[LEFT]);
-				strcat (msg, txt);
+				gmt_strcat_n(msg, sizeof(msg), txt);
 			}
-			if (Ctrl->A.bc[RIGHT] == BC_INFINITY) strcat (msg, "infinity at right edge.\n");
-			else if (Ctrl->A.bc[RIGHT] == BC_PERIODIC) strcat (msg, "periodic at right edge.\n");
+			if (Ctrl->A.bc[RIGHT] == BC_INFINITY) gmt_strcat_n(msg, sizeof(msg), "infinity at right edge.\n");
+			else if (Ctrl->A.bc[RIGHT] == BC_PERIODIC) gmt_strcat_n(msg, sizeof(msg), "periodic at right edge.\n");
 			else if (Ctrl->A.bc[RIGHT] == BC_CLAMPED) {
 				deflection[S->n_rows-1] = Ctrl->A.deflection[RIGHT];
 				sprintf (txt, "plate clamped with deflection = %g at right edge.\n", Ctrl->A.deflection[RIGHT]);
-				strcat (msg, txt);
+				gmt_strcat_n(msg, sizeof(msg), txt);
 			}
 			else if (Ctrl->A.bc[RIGHT] == BC_FREE) {
 				deflection[S->n_rows-2] = -Ctrl->A.moment[RIGHT];	/* Minus-sign because of the +ve gives +ve convention */
 				deflection[S->n_rows-1] = Ctrl->A.force[RIGHT];
 				sprintf (txt, "plate free with Moment = %g and Force = %g at right edge.\n", Ctrl->A.moment[RIGHT], Ctrl->A.force[RIGHT]);
-				strcat (msg, txt);
+				gmt_strcat_n(msg, sizeof(msg), txt);
 			}
 			GMT_Report (API, GMT_MSG_INFORMATION, msg);
 			for (row = 0, airy = true; airy && row < S->n_rows; row++)

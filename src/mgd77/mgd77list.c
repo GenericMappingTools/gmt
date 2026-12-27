@@ -549,41 +549,41 @@ static int parse (struct GMT_CTRL *GMT, struct MGD77LIST_CTRL *Ctrl, struct GMT_
 			case 'F':	/* Selected output fields */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->F.active);
 				strncpy (buffer, opt->arg, GMT_BUFSIZ-1);
-				if (!strcmp (buffer, "mgd77")) strncpy (buffer, MGD77_FMT, GMT_BUFSIZ);
+				if (!strcmp (buffer, "mgd77")) gmt_strcpy_n(buffer, sizeof(buffer), MGD77_FMT);
 				if (!strcmp (buffer, "mgd77+")) {
 					strncpy (buffer, MGD77_FMT, GMT_BUFSIZ-1);
-					strcat (buffer, ",");
-					strcat (buffer, MGD77_AUX);
+					gmt_strcat_n(buffer, sizeof(buffer), ",");
+					gmt_strcat_n(buffer, sizeof(buffer), MGD77_AUX);
 				}
-				if (!strcmp (buffer, "mgd77t")) strncpy (buffer, MGD77T_FMT, GMT_BUFSIZ);
+				if (!strcmp (buffer, "mgd77t")) gmt_strcpy_n(buffer, sizeof(buffer), MGD77T_FMT);
 				if (!strcmp (buffer, "mgd77t+")) {
 					strncpy (buffer, MGD77T_FMT, GMT_BUFSIZ-1);
-					strcat (buffer, ",");
-					strcat (buffer, MGD77_AUX);
+					gmt_strcat_n(buffer, sizeof(buffer), ",");
+					gmt_strcat_n(buffer, sizeof(buffer), MGD77_AUX);
 				}
-				if (!strcmp (buffer, "all")) strncpy (buffer, MGD77_ALL, GMT_BUFSIZ);
+				if (!strcmp (buffer, "all")) gmt_strcpy_n(buffer, sizeof(buffer), MGD77_ALL);
 				if (!strcmp (buffer, "all+")) {
 					strncpy (buffer, MGD77_ALL, GMT_BUFSIZ-1);
-					strcat (buffer, ",");
-					strcat (buffer, MGD77_AUX);
+					gmt_strcat_n(buffer, sizeof(buffer), ",");
+					gmt_strcat_n(buffer, sizeof(buffer), MGD77_AUX);
 				}
-				if (!strcmp (buffer, "allt")) strncpy (buffer, MGD77T_ALL, GMT_BUFSIZ);
+				if (!strcmp (buffer, "allt")) gmt_strcpy_n(buffer, sizeof(buffer), MGD77T_ALL);
 				if (!strcmp (buffer, "allt+")) {
 					strncpy (buffer, MGD77T_ALL, GMT_BUFSIZ-1);
-					strcat (buffer, ",");
-					strcat (buffer, MGD77_AUX);
+					gmt_strcat_n(buffer, sizeof(buffer), ",");
+					gmt_strcat_n(buffer, sizeof(buffer), MGD77_AUX);
 				}
-				if (!strcmp (buffer, "geo")) strncpy (buffer, MGD77_GEO, GMT_BUFSIZ);
+				if (!strcmp (buffer, "geo")) gmt_strcpy_n(buffer, sizeof(buffer), MGD77_GEO);
 				if (!strcmp (buffer, "geo+")) {
 					strncpy (buffer, MGD77_GEO, GMT_BUFSIZ-1);
-					strcat (buffer, ",");
-					strcat (buffer, MGD77_AUX);
+					gmt_strcat_n(buffer, sizeof(buffer), ",");
+					gmt_strcat_n(buffer, sizeof(buffer), MGD77_AUX);
 				}
-				if (!strcmp (buffer, "dat")) strncpy (buffer, MGD77_DAT, GMT_BUFSIZ);
+				if (!strcmp (buffer, "dat")) gmt_strcpy_n(buffer, sizeof(buffer), MGD77_DAT);
 				if (!strcmp (buffer, "dat+")) {
 					strncpy (buffer, MGD77_DAT, GMT_BUFSIZ-1);
-					strcat (buffer, ",");
-					strcat (buffer, MGD77_AUX);
+					gmt_strcat_n(buffer, sizeof(buffer), ",");
+					gmt_strcat_n(buffer, sizeof(buffer), MGD77_AUX);
 				}
 				Ctrl->F.flags = strdup (buffer);
 				break;
@@ -766,8 +766,8 @@ GMT_LOCAL int mgd77list_separate_aux_columns (struct MGD77_CONTROL *F, char *fx_
 		for (j = 0, this_aux = MGD77_NOT_SET; j < N_MGD77_AUX && this_aux == MGD77_NOT_SET; j++)
 			if (!strcmp (auxlist[j].name, F->desired_column[i])) this_aux = j;
 		if (this_aux == MGD77_NOT_SET) {	/* Just pass other columns through */
-			if (k) strcat (fx_setting, ",");
-			strcat (fx_setting, F->desired_column[i]);
+			if (k) gmt_strcat_n(fx_setting, GMT_BUFSIZ, ",");
+			gmt_strcat_n(fx_setting, GMT_BUFSIZ, F->desired_column[i]);
 			k++;
 		}
 		else
@@ -917,7 +917,7 @@ EXTERN_MSC int GMT_mgd77list (void *V_API, int mode, void *args) {
 	if (Ctrl->L.active) {	/* Scan the ephemeral correction table for needed auxiliary columns */
 		char path[PATH_MAX] = {""};
 		if (!Ctrl->L.file) {	/* Try default correction table */
-			sprintf (path, "%s/mgd77_corrections.txt", M.MGD77_HOME);
+			snprintf(path, sizeof(path), "%s/mgd77_corrections.txt", M.MGD77_HOME);
 			if (access (path, R_OK)) {
 				GMT_Report (API, GMT_MSG_ERROR, "No default MGD77 Correction table (%s) found!\n", path);
 				MGD77_Path_Free (GMT, (uint64_t)n_paths, list);
@@ -965,51 +965,51 @@ EXTERN_MSC int GMT_mgd77list (void *V_API, int mode, void *args) {
 	n_sub = 0;	/* This value will hold the number of columns that we will NOT printout (they are only needed to calculate auxiliary values) */
 	if (need_distances || need_lonlat) {	/* Must make sure we get lon,lat if they are not already requested */
 		 if (MGD77_Get_Column (GMT, "lat", &M) == MGD77_NOT_SET)
-		 	strcat (fx_setting, ",lat"), n_sub++;	/* Append lat to requested list */
+		 	gmt_strcat_n(fx_setting, sizeof(fx_setting), ",lat"), n_sub++;	/* Append lat to requested list */
 		 if (MGD77_Get_Column (GMT, "lon", &M) == MGD77_NOT_SET)
-		 	strcat (fx_setting, ",lon"), n_sub++;	/* Append lon to requested list */
+		 	gmt_strcat_n(fx_setting, sizeof(fx_setting), ",lon"), n_sub++;	/* Append lon to requested list */
 	}
-	if ((Ctrl->D.active[0] || Ctrl->D.active[1] || need_time || auxlist[MGD77_AUX_SP].requested) && MGD77_Get_Column (GMT, "time", &M) == MGD77_NOT_SET) strcat (fx_setting, ",time"), n_sub++;	/* Append time to requested list */
+	if ((Ctrl->D.active[0] || Ctrl->D.active[1] || need_time || auxlist[MGD77_AUX_SP].requested) && MGD77_Get_Column (GMT, "time", &M) == MGD77_NOT_SET) gmt_strcat_n(fx_setting, sizeof(fx_setting), ",time"), n_sub++;	/* Append time to requested list */
 	need_twt = (auxlist[MGD77_AUX_CT].requested || (Ctrl->A.code[ADJ_CT] > 0 && Ctrl->A.code[ADJ_CT] <= CT_U_MINUS_CARTER) ||
 	            (Ctrl->A.code[ADJ_DP] > DP_DEPTH_STORED));
 	if (need_twt) {	/* Want to estimate Carter corrections */
 		 if (MGD77_Get_Column (GMT, "twt", &M) == MGD77_NOT_SET)
-		 	strcat (fx_setting, ",twt"), n_sub++;	/* Must append twt to requested list */
+		 	gmt_strcat_n(fx_setting, sizeof(fx_setting), ",twt"), n_sub++;	/* Must append twt to requested list */
 		MGD77_carter_init (GMT, &Carter);	/* Initialize Carter machinery */
 	}
 	need_depth = ((Ctrl->A.code[ADJ_CT] & (CT_U_MINUS_DEPTH | CT_UCORR_MINUS_CARTER_TU | CT_UCORR_CARTER_TU_MINUS_DEPTH)) ||
 	              (Ctrl->A.code[ADJ_DP] & DP_DEPTH_STORED));
 	if (need_depth) {                   /* Need depth*/
 		if (MGD77_Get_Column (GMT, "depth", &M) == MGD77_NOT_SET)
-		 	strcat (fx_setting, ",depth"), n_sub++;	/* Must append depth to requested list */
+		 	gmt_strcat_n(fx_setting, sizeof(fx_setting), ",depth"), n_sub++;	/* Must append depth to requested list */
 	}
 	if (Ctrl->A.code[ADJ_GR] > GR_FAA_STORED) {     /* Need gobs */
 		if (MGD77_Get_Column (GMT, "gobs", &M) == MGD77_NOT_SET)
-		 	strcat (fx_setting, ",gobs"), n_sub++;	/* Must append gobs to requested list */
+		 	gmt_strcat_n(fx_setting, sizeof(fx_setting), ",gobs"), n_sub++;	/* Must append gobs to requested list */
 	}
 	if (Ctrl->A.code[ADJ_GR] & GR_OBS_PLUS_EOT_MINUS_NGRAV) {    /* Need stored eot */
-		if (MGD77_Get_Column (GMT, "eot", &M) == MGD77_NOT_SET) strcat (fx_setting, ",eot"), n_sub++;	/* Must append eot to requested list */
+		if (MGD77_Get_Column (GMT, "eot", &M) == MGD77_NOT_SET) gmt_strcat_n(fx_setting, sizeof(fx_setting), ",eot"), n_sub++;	/* Must append eot to requested list */
 	}
 	if (Ctrl->A.code[ADJ_MG] > MG_MAG_STORED) {     /* Need mtf1,2, and msens */
 		if (MGD77_Get_Column (GMT, "mtf1", &M) == MGD77_NOT_SET)
-		 	strcat (fx_setting, ",mtf1"), n_sub++;	/* Must append mtf1 to requested list */
+		 	gmt_strcat_n(fx_setting, sizeof(fx_setting), ",mtf1"), n_sub++;	/* Must append mtf1 to requested list */
 		if (MGD77_Get_Column (GMT, "mtf2", &M) == MGD77_NOT_SET)
-		 	strcat (fx_setting, ",mtf2"), n_sub++;	/* Must append mtf2 to requested list */
+		 	gmt_strcat_n(fx_setting, sizeof(fx_setting), ",mtf2"), n_sub++;	/* Must append mtf2 to requested list */
 		if (MGD77_Get_Column (GMT, "msens", &M) == MGD77_NOT_SET)
-		 	strcat (fx_setting, ",msens"), n_sub++;	/* Must append msens to requested list */
+		 	gmt_strcat_n(fx_setting, sizeof(fx_setting), ",msens"), n_sub++;	/* Must append msens to requested list */
 		if (Ctrl->A.code[ADJ_MG] >= 8) {     /* Need mtf1,2, msens and diur */
 			if (MGD77_Get_Column (GMT, "diur", &M) == MGD77_NOT_SET)
-		 		strcat (fx_setting, ",diur"), n_sub++;	/* Must append diur to requested list */
+		 		gmt_strcat_n(fx_setting, sizeof(fx_setting), ",diur"), n_sub++;	/* Must append diur to requested list */
 		}
 	}
 	else if (Ctrl->A.cable_adjust)
-		 if (MGD77_Get_Column (GMT, "mtf1", &M) == MGD77_NOT_SET) strcat (fx_setting, ",mtf1"), n_sub++;	/* Must append mtf1 to requested list */
+		 if (MGD77_Get_Column (GMT, "mtf1", &M) == MGD77_NOT_SET) gmt_strcat_n(fx_setting, sizeof(fx_setting), ",mtf1"), n_sub++;	/* Must append mtf1 to requested list */
 
 	/* If logical tests are specified we must make sure the required columns are included as auxiliary */
 	for (kk = 0; kk < M.n_constraints; kk++) {
 		if (MGD77_Get_Column (GMT, M.Constraint[kk].name, &M) != MGD77_NOT_SET) continue;	/* OK, already included */
-		strcat (fx_setting, ",");
-		strcat (fx_setting, M.Constraint[kk].name);	/* Must add to our list */
+		gmt_strcat_n(fx_setting, sizeof(fx_setting), ",");
+		gmt_strcat_n(fx_setting, sizeof(fx_setting), M.Constraint[kk].name);	/* Must add to our list */
 		n_sub++;
 	}
 	need_sound = (((Ctrl->A.code[ADJ_CT] & (CT_U_MINUS_DEPTH | CT_U_MINUS_CARTER | CT_UCORR_CARTER_TU_MINUS_DEPTH)) || Ctrl->A.code[ADJ_DP] & DP_TWT_X_V) && Ctrl->A.sound_speed == 0.0);
@@ -1076,7 +1076,7 @@ EXTERN_MSC int GMT_mgd77list (void *V_API, int mode, void *args) {
 	if (Ctrl->L.active) {	/* Load an ephemeral correction table */
 		char path[PATH_MAX] = {""};
 		if (!Ctrl->L.file) {	/* Try default correction table */
-			sprintf (path, "%s/mgd77_corrections.txt", M.MGD77_HOME);
+			snprintf(path, sizeof(path), "%s/mgd77_corrections.txt", M.MGD77_HOME);
 			if (access (path, R_OK)) {
 				GMT_Report (API, GMT_MSG_ERROR, "No default MGD77 Correction table (%s) found!\n", path);
 				Return (GMT_FILE_NOT_FOUND);
@@ -1187,7 +1187,7 @@ EXTERN_MSC int GMT_mgd77list (void *V_API, int mode, void *args) {
 				c  = M.order[kk].set;
 				id = M.order[kk].item;
 				gmt_cat_to_record (GMT, record, auxlist[aux[kx].type].header, GMT_OUT, sep_flag);
-				sprintf (word, "%7s", D->H.info[c].col[id].abbrev);
+				snprintf(word, sizeof(word), "%7s", D->H.info[c].col[id].abbrev);
 				gmt_cat_to_record (GMT, record, word, GMT_OUT, sep_flag);
 				sep_flag = 1;
 			}

@@ -681,7 +681,7 @@ EXTERN_MSC int GMT_x2sys_solve (void *V_API, int mode, void *args) {
 	n_cross = gmt_M_memory (GMT, NULL, n_tracks, uint64_t);	/* Raw crossing count, before R[] is capped */
 	for (p = 0; p < n_tracks; p++) n_cross[p] = R[p];
 	for (p = n = 0; p < n_tracks; p++) {	/* For each track, determine R[track], total number of parameters, and the column offsets */
-		(GMT->common.b.active[GMT_IN]) ? sprintf (trk[0], "%" PRIu64, p) : sprintf (trk[0], "%s", trk_list[p]);
+		(GMT->common.b.active[GMT_IN]) ? snprintf(trk[0], sizeof(trk[0]), "%" PRIu64, p) : snprintf(trk[0], sizeof(trk[0]), "%s", trk_list[p]);
 		if (R[p] < n_par)	/* Came up short */
 			GMT_Report (API, GMT_MSG_WARNING, "Track %s only has %" PRIu64 " crossings so can only solve for %" PRIu64 " of the %" PRIu64 " parameters\n", trk[0], R[p], R[p], n_par);
 		else
@@ -749,7 +749,7 @@ EXTERN_MSC int GMT_x2sys_solve (void *V_API, int mode, void *args) {
 					for (p = i = 0; p < n_tracks; p++) if (cluster[p] == k) i++;
 					GMT_Report (API, GMT_MSG_INFORMATION, "===> Cluster # %" PRIu64 " [%" PRIu64 " tracks]:\n", k, i);
 					for (p = 0; p < n_tracks; p++) if (cluster[p] == k) {
-						(GMT->common.b.active[GMT_IN]) ? sprintf (trk[0], "%" PRIu64, p) : sprintf (trk[0], "%s", trk_list[p]);
+						(GMT->common.b.active[GMT_IN]) ? snprintf(trk[0], sizeof(trk[0]), "%" PRIu64, p) : snprintf(trk[0], sizeof(trk[0]), "%s", trk_list[p]);
 						GMT_Report (API, GMT_MSG_INFORMATION, "\tTrack %s\n", trk[0]);
 					}
 				}
@@ -887,13 +887,13 @@ EXTERN_MSC int GMT_x2sys_solve (void *V_API, int mode, void *args) {
 
 	for (p = 0; p < n_tracks; p++) {
 		if (normalize && R[p] > 1) a[col_off[p]+1] /= range;	/* Unnormalize slopes; a track short of crossings has no slope, and +1 would be the next track's offset */
-		(GMT->common.b.active[GMT_IN]) ? sprintf (line, "%" PRIu64, p) : sprintf (line, frmt_name, trk_list[p]);
-		strcat (line, "\t");
-		strcat (line, Ctrl->C.col);
+		(GMT->common.b.active[GMT_IN]) ? snprintf(line, sizeof(line), "%" PRIu64, p) : snprintf(line, sizeof(line), frmt_name, trk_list[p]);
+		gmt_strcat_n(line, sizeof(line), "\t");
+		gmt_strcat_n(line, sizeof(line), Ctrl->C.col);
 		gmt_M_memset (var, N_BASIS, double);	/* Reset all parameters to zero */
 		for (r = 0; r < R[p]; r++) var[r] = a[col_off[p]+r];	/* Just get the first R(p) items; the rest are set to 0 */
 		if (Ctrl->E.mode != F_IS_CONSTANT && Ctrl->E.mode != F_IS_SCALE && old_stdev > 0.0 && fabs (var[0]) > X2SYS_SOLVE_UNSTABLE_RATIO * old_stdev) {
-			(GMT->common.b.active[GMT_IN]) ? sprintf (trk[0], "%" PRIu64, p) : sprintf (trk[0], "%s", trk_list[p]);
+			(GMT->common.b.active[GMT_IN]) ? snprintf(trk[0], sizeof(trk[0]), "%" PRIu64, p) : snprintf(trk[0], sizeof(trk[0]), "%s", trk_list[p]);
 			GMT_Report (API, GMT_MSG_WARNING,
 				"Track %s: solved offset %.4g is %.0fx the pre-correction COE st.dev. (%.4g), based on %" PRIu64 " crossing(s); "
 				"check their along-track distribution; the estimate may be unstable. %s\n",
@@ -921,13 +921,13 @@ EXTERN_MSC int GMT_x2sys_solve (void *V_API, int mode, void *args) {
 				sprintf (text, "\t%g\t%g*cos((azim))\t%g*cos(2*(azim))\t%g*sin((azim))\t%g*sin(2*(azim))", var[0], var[1], var[2], var[3], var[4]);
 				break;
 			case F_IS_SCALE:
-				sprintf (text, "\t%g*((%s))", 1.0 - var[0], Ctrl->C.col);
+				snprintf(text, sizeof(text), "\t%g*((%s))", 1.0 - var[0], Ctrl->C.col);
 				break;
 			case F_IS_SCALE_OFF:
-				sprintf (text, "\t%g\t%g*((%s))", var[0], 1.0 - var[1], Ctrl->C.col);
+				snprintf(text, sizeof(text), "\t%g\t%g*((%s))", var[0], 1.0 - var[1], Ctrl->C.col);
 				break;
 		}
-		strcat (line, text);
+		gmt_strcat_n(line, sizeof(line), text);
 		GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 	}
 

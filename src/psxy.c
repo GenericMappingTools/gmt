@@ -388,7 +388,7 @@ GMT_LOCAL int psxy_plot_decorations (struct GMT_CTRL *GMT, struct GMT_DATASET *D
 			struct GMT_DATASEGMENT *S = NULL;
 			if (psxy_convert_eps_to_def (GMT, &symbol_code[1], path))
 				return GMT_RUNTIME_ERROR;
-			sprintf (name, "k%s", path);	name[strlen(name)-4] = '\0';	/* Chop off extension in temp symbol file name */
+			snprintf(name, sizeof(name), "k%s", path);	name[strlen(name)-4] = '\0';	/* Chop off extension in temp symbol file name */
 			for (seg = 0; seg < D->n_segments; seg++) {
 				S = D->table[0]->segment[seg];
 				for (row = 0; row < S->n_rows; row++) {
@@ -403,9 +403,9 @@ GMT_LOCAL int psxy_plot_decorations (struct GMT_CTRL *GMT, struct GMT_DATASET *D
 	if (G->debug) psxy_decorate_debug (GMT, GMT->PSL, G);		/* Debugging lines and points */
 
 	if (GMT->parent->tmp_dir)	/* Make unique file in temp dir */
-		sprintf (tmp_file, "%s/GMT_symbol%d.def", GMT->parent->tmp_dir, (int)getpid());
+		snprintf(tmp_file, sizeof(tmp_file), "%s/GMT_symbol%d.def", GMT->parent->tmp_dir, (int)getpid());
 	else	/* Make unique file in current dir */
-		sprintf (tmp_file, "GMT_symbol%d.def", (int)getpid());
+		snprintf(tmp_file, sizeof(tmp_file), "GMT_symbol%d.def", (int)getpid());
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Number of decorated line symbols: %d\n", (int)D->n_records);
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Temporary decorated line symbol .def file created: %s\n", tmp_file);
 	if ((fp = fopen (tmp_file, "w")) == NULL) {	/* Disaster */
@@ -436,7 +436,7 @@ GMT_LOCAL int psxy_plot_decorations (struct GMT_CTRL *GMT, struct GMT_DATASET *D
 	len = strlen (tmp_file) - 4;	/* Position of the '.' since we know extension is .def */
 	tmp_file[len] = '\0';	/* Temporarily hide the ".def" extension */
 	/* Use -Sk for custom; otherwise -SK since our kustom symbol has a variable standard symbol ? that we must get from each data records */
-	sprintf (buffer, "-R%g/%g/%g/%g -Jx1i -O -K -S%c%s %s --GMT_HISTORY=readonly", GMT->current.proj.rect[XLO], GMT->current.proj.rect[XHI],
+	snprintf(buffer, sizeof(buffer), "-R%g/%g/%g/%g -Jx1i -O -K -S%c%s %s --GMT_HISTORY=readonly", GMT->current.proj.rect[XLO], GMT->current.proj.rect[XHI],
 		GMT->current.proj.rect[YLO], GMT->current.proj.rect[YHI], kode[decorate_custom], tmp_file, string);
 	GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Calling psxy with args %s\n", buffer);
 	if (GMT_Call_Module (GMT->parent, "psxy", GMT_MODULE_CMD, buffer) != GMT_NOERROR)	/* Plot all the symbols */
@@ -449,10 +449,10 @@ GMT_LOCAL int psxy_plot_decorations (struct GMT_CTRL *GMT, struct GMT_DATASET *D
 		bool was = GMT->current.setting.io_header[GMT_OUT];	/* Save current setting */
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Temporary symbol file for decorated lines saved: %s\n", tmp_file);
 		if (GMT->parent->tmp_dir)	/* Make unique file in tmp dir */
-			sprintf (tmp_file2, "%s/GMT_symbol%d.txt", GMT->parent->tmp_dir, (int)getpid());
+			snprintf(tmp_file2, sizeof(tmp_file2), "%s/GMT_symbol%d.txt", GMT->parent->tmp_dir, (int)getpid());
 		else	/* Make unique file in current dir */
-			sprintf (tmp_file2, "GMT_symbol%d.txt", (int)getpid());
-		sprintf (buffer, "-R -J -O -K -SK%s %s", tmp_file, tmp_file2);
+			snprintf(tmp_file2, sizeof(tmp_file2), "GMT_symbol%d.txt", (int)getpid());
+		snprintf(buffer, sizeof(buffer), "-R -J -O -K -SK%s %s", tmp_file, tmp_file2);
 		GMT_Set_Comment (GMT->parent, GMT_IS_DATASET, GMT_COMMENT_IS_TEXT | GMT_COMMENT_IS_COMMAND, buffer, D);
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Temporary data file for decorated lines saved: %s\n", tmp_file2);
 		gmt_set_tableheader (GMT, GMT_OUT, true);	/* We need to ensure we write the header here */
@@ -748,7 +748,7 @@ GMT_LOCAL unsigned int psxy_old_E_parser (struct GMTAPI_CTRL *API, struct PSXY_C
 				if (j == 0) Ctrl->E.xbar = Ctrl->E.ybar = EBAR_ASYMMETRICAL;
 				break;
 			default:	/* Get error 'cap' width */
-				strncpy (txt_a, &text[j], GMT_LEN256);
+				gmt_strcpy_n(txt_a, sizeof(txt_a), &text[j]);
 				j0 = 0;
 				while (txt_a[j0] && txt_a[j0] != '/') j0++;
 				txt_a[j0] = 0;
@@ -2817,10 +2817,10 @@ EXTERN_MSC int GMT_psxy (void *V_API, int mode, void *args) {
 				}
 				if (S.symbol == GMT_SYMBOL_DECORATED_LINE) {
 					s_args[0] = '\0';	/* Recycle this string for this purpose */
-					strcat (s_args, " -G");
-					if (S.D.fill[0]) strcat (s_args, S.D.fill);	/* Set specific fill */
-					strcat (s_args, " -W");
-					if (S.D.pen[0])  strcat (s_args, S.D.pen);	/* Set specific outline */
+					gmt_strcat_n(s_args, sizeof(s_args), " -G");
+					if (S.D.fill[0]) gmt_strcat_n(s_args, sizeof(s_args), S.D.fill);	/* Set specific fill */
+					gmt_strcat_n(s_args, sizeof(s_args), " -W");
+					if (S.D.pen[0])  gmt_strcat_n(s_args, sizeof(s_args), S.D.pen);	/* Set specific outline */
 					Decorate->table[0]->segment[seg_out]->header = strdup (s_args);
 					if (change & 1) change -= 1;	/* Don't want polygon to be true if -G was found */
 				}

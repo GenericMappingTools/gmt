@@ -187,22 +187,22 @@ GMT_LOCAL void batch_set_product_prefix (struct GMT_CTRL *GMT, struct GMT_DATASE
 	gmt_M_unused (GMT);
 	if (D->type == GMT_READ_DATA) {	/* No trailing text used */
 		switch (n_fmts) {	/* May use 1-5 numerical columns */
-			case 1:	sprintf (custom_name, template, S->data[0][row]);	break;
-			case 2:	sprintf (custom_name, template, S->data[0][row], S->data[1][row]);	break;
-			case 3:	sprintf (custom_name, template, S->data[0][row], S->data[1][row], S->data[2][row]);	break;
-			case 4:	sprintf (custom_name, template, S->data[0][row], S->data[1][row], S->data[2][row], S->data[3][row]);	break;
-			case 5:	sprintf (custom_name, template, S->data[0][row], S->data[1][row], S->data[2][row], S->data[3][row], S->data[4][row]);	break;
+			case 1:	snprintf(custom_name, GMT_LEN512, template, S->data[0][row]);	break;
+			case 2:	snprintf(custom_name, GMT_LEN512, template, S->data[0][row], S->data[1][row]);	break;
+			case 3:	snprintf(custom_name, GMT_LEN512, template, S->data[0][row], S->data[1][row], S->data[2][row]);	break;
+			case 4:	snprintf(custom_name, GMT_LEN512, template, S->data[0][row], S->data[1][row], S->data[2][row], S->data[3][row]);	break;
+			case 5:	snprintf(custom_name, GMT_LEN512, template, S->data[0][row], S->data[1][row], S->data[2][row], S->data[3][row], S->data[4][row]);	break;
 			default: break;	/* We have checked it is no more than 5 */
 		}
 	}
 	else {	/* Use the trailing text as well */
 		switch (n_fmts) {	/* May use 0-5 numerical columns since trailing text is also used */
-			case 0:	sprintf (custom_name, template, S->text[row]);	break;
-			case 1:	sprintf (custom_name, template, S->data[0][row], S->text[row]);	break;
-			case 2:	sprintf (custom_name, template, S->data[0][row], S->data[1][row], S->text[row]);	break;
-			case 3:	sprintf (custom_name, template, S->data[0][row], S->data[1][row], S->data[2][row], S->text[row]);	break;
-			case 4:	sprintf (custom_name, template, S->data[0][row], S->data[1][row], S->data[2][row], S->data[3][row], S->text[row]);	break;
-			case 5:	sprintf (custom_name, template, S->data[0][row], S->data[1][row], S->data[2][row], S->data[3][row], S->data[4][row], S->text[row]);	break;
+			case 0:	snprintf(custom_name, GMT_LEN512, template, S->text[row]);	break;
+			case 1:	snprintf(custom_name, GMT_LEN512, template, S->data[0][row], S->text[row]);	break;
+			case 2:	snprintf(custom_name, GMT_LEN512, template, S->data[0][row], S->data[1][row], S->text[row]);	break;
+			case 3:	snprintf(custom_name, GMT_LEN512, template, S->data[0][row], S->data[1][row], S->data[2][row], S->text[row]);	break;
+			case 4:	snprintf(custom_name, GMT_LEN512, template, S->data[0][row], S->data[1][row], S->data[2][row], S->data[3][row], S->text[row]);	break;
+			case 5:	snprintf(custom_name, GMT_LEN512, template, S->data[0][row], S->data[1][row], S->data[2][row], S->data[3][row], S->data[4][row], S->text[row]);	break;
 			default: break;	/* We have checked it is no more than 5 */
 		}
 	}
@@ -570,19 +570,19 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 #else
 			if (Ctrl->W.dir[0] == '/')	/* Absolute path under *nix|macOS */
 #endif
-				strcpy (workdir, Ctrl->W.dir);	/* Use exactly as given */
+				gmt_strcpy_n(workdir, sizeof(workdir), Ctrl->W.dir);	/* Use exactly as given */
 			else	/* Gave a relative path */
-				sprintf (workdir, "%s/%s", topdir, Ctrl->W.dir);
+				snprintf(workdir, sizeof(workdir), "%s/%s", topdir, Ctrl->W.dir);
 		}
 		else 	/* Make one in the official temp directory based on N.prefix */
-			sprintf (workdir, "%s/%s", API->tmp_dir, Ctrl->N.prefix);
+			snprintf(workdir, sizeof(workdir), "%s/%s", API->tmp_dir, Ctrl->N.prefix);
 	}
 	else	/* Use a subdirectory of the current directory */
-		sprintf (workdir, "%s/%s", topdir, Ctrl->N.prefix);
+		snprintf(workdir, sizeof(workdir), "%s/%s", topdir, Ctrl->N.prefix);
 
 	if (!access ("gmt.conf", R_OK)) {	/* User has a gmt.conf file in the top directory that needs to be shared with the jobs */
 		has_conf = true;
-		sprintf (conf_file, "%s/gmt.conf", topdir);
+		snprintf(conf_file, sizeof(conf_file), "%s/gmt.conf", topdir);
 		gmt_replace_backslash_in_path (conf_file);
 		if (Ctrl->In.mode == GMT_DOS_MODE)	/* Make it suitable for DOS command line copying */
 			gmt_strrepc (conf_file, '/', '\\');
@@ -611,22 +611,22 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 	/* We use DATADIR to include the top and working directory so any files we supply or create can be found while inside job directory */
 
 	if (GMT->session.DATADIR)	/* Prepend initial and subdir as new datadirs to the existing search list */
-		sprintf (datadir, "%s,%s,%s", topdir, cwd, GMT->session.DATADIR);	/* Start with topdir */
+		snprintf(datadir, sizeof(datadir), "%s,%s,%s", topdir, cwd, GMT->session.DATADIR);	/* Start with topdir */
 	else	/* Set the initial and prefix subdirectory as data dirs */
-		sprintf (datadir, "%s,%s", topdir, cwd);
+		snprintf(datadir, sizeof(datadir), "%s,%s", topdir, cwd);
 
 	gmt_replace_backslash_in_path (datadir);	/* Since we will be fprintf-ing the path we must use // for a slash */
 	gmt_replace_backslash_in_path (workdir);
 
 	/* Make a path to workdir that works on current architecture (for command line calls) */
-	strncpy (tmpwpath, workdir, PATH_MAX);
+	gmt_strcpy_n(tmpwpath, sizeof(tmpwpath), workdir);
 	if (Ctrl->In.mode == GMT_DOS_MODE)	/* On Windows to do remove a file in a subdir one need to use back slashes */
 		gmt_strrepc (tmpwpath, '/', '\\');
 
 	/* Create the initialization file with settings common to all jobs */
 
 	n_written = (n_jobs > 0);	/* Know the number of jobs already */
-	sprintf (init_file, "batch_init.%s", extension[Ctrl->In.mode]);
+	snprintf(init_file, sizeof(init_file), "batch_init.%s", extension[Ctrl->In.mode]);
 	GMT_Report (API, GMT_MSG_INFORMATION, "Create parameter initiation script %s\n", init_file);
 	if ((fp = fopen (init_file, "w")) == NULL) {
 		GMT_Report (API, GMT_MSG_ERROR, "Unable to create file %s - exiting\n", init_file);
@@ -634,7 +634,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 		Return (GMT_ERROR_ON_FOPEN);
 	}
 
-	sprintf (string, "Static parameters set for processing sequence %s", Ctrl->N.prefix);
+	snprintf(string, sizeof(string), "Static parameters set for processing sequence %s", Ctrl->N.prefix);
 	gmt_set_comment (fp, Ctrl->In.mode, string);
 	gmt_set_tvalue (fp, Ctrl->In.mode, true, "BATCH_PREFIX", Ctrl->N.prefix);
 	if (n_written) gmt_set_ivalue (fp, Ctrl->In.mode, false, "BATCH_NJOBS", n_jobs);	/* Total jobs (write to init since known) */
@@ -644,7 +644,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 			if (gmt_is_gmtmodule (line, "begin")) continue;		/* Skip gmt begin */
 			if (gmt_is_gmtmodule (line, "end")) continue;		/* Skip gmt end */
 			if (strstr (line, "#!/")) continue;			/* Skip any leading shell incantation */
-			if (strchr (line, '\n') == NULL) strcat (line, "\n");	/* In case the last line misses a newline */
+			if (strchr (line, '\n') == NULL) gmt_strcat_n(line, sizeof(line), "\n");	/* In case the last line misses a newline */
 			fprintf (fp, "%s", line);				/* Just copy the line as is */
 		}
 		/* Not closing the include script as we may need to recreate init_file after njobs has been determined */
@@ -653,7 +653,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 
 	if (Ctrl->S[BATCH_PREFLIGHT].active) {	/* Create the preflight script from the user's -Sf script */
 		/* The preflight script must be modern mode */
-		sprintf (pre_file, "batch_preflight.%s", extension[Ctrl->In.mode]);
+		snprintf(pre_file, sizeof(pre_file), "batch_preflight.%s", extension[Ctrl->In.mode]);
 		is_classic = gmt_script_is_classic (GMT, Ctrl->S[BATCH_PREFLIGHT].fp);
 		if (is_classic) {
 			GMT_Report (API, GMT_MSG_ERROR, "Your preflight file %s is not in GMT modern node - exiting\n", pre_file);
@@ -681,7 +681,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 				fprintf (fp, "\tgmt set DIR_DATA \"%s\"\n", datadir);
 			}
 			else if (!strstr (line, "#!/"))	 {	/* Skip any leading shell incantation since already placed by gmt_set_script */
-				if (strchr (line, '\n') == NULL) strcat (line, "\n");	/* In case the last line misses a newline */
+				if (strchr (line, '\n') == NULL) gmt_strcat_n(line, sizeof(line), "\n");	/* In case the last line misses a newline */
 				fprintf (fp, "%s", line);	/* Just copy the line as is */
 			}
 		}
@@ -695,8 +695,8 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 		}
 #endif
 		/* Run the pre-flight now which may or may not create a <timefile> needed later via -T, as well as needed data files */
-		sprintf (cmd, "%s %s", sys_cmd_wait[Ctrl->In.mode], pre_file);
-		if ((error = system (cmd))) {
+		snprintf(cmd, sizeof(cmd), "%s %s", sys_cmd_wait[Ctrl->In.mode], pre_file);
+		if ((error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd)))) {
 			GMT_Report (API, GMT_MSG_ERROR, "Running preflight script %s returned error %d - exiting.\n", pre_file, error);
 			fclose (Ctrl->In.fp);
 			Return (GMT_RUNTIME_ERROR);
@@ -729,9 +729,9 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 				Return (API->error);
 			}
 			if (GMT->common.f.active[GMT_IN])
-				sprintf (cmd, "-T%s -o1 -f%s --GMT_HISTORY=readonly T = %s", Ctrl->T.file, GMT->common.f.string, output);
+				snprintf(cmd, sizeof(cmd), "-T%s -o1 -f%s --GMT_HISTORY=readonly T = %s", Ctrl->T.file, GMT->common.f.string, output);
 			else
-				sprintf (cmd, "-T%s -o1 --GMT_HISTORY=readonly T = %s", Ctrl->T.file, output);
+				snprintf(cmd, sizeof(cmd), "-T%s -o1 --GMT_HISTORY=readonly T = %s", Ctrl->T.file, output);
 			GMT_Report (API, GMT_MSG_INFORMATION, "Calling gmtmath with args %s\n", cmd);
 			GMT->current.setting.verbose = GMT_MSG_ERROR;	/* So we don't get unwanted verbosity from gmtmath */
   			if (GMT_Call_Module (API, "gmtmath", GMT_MODULE_CMD, cmd)) {
@@ -793,7 +793,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 			Return (GMT_ERROR_ON_FOPEN);
 		}
 
-		sprintf (string, "Static parameters set for processing sequence %s", Ctrl->N.prefix);
+		snprintf(string, sizeof(string), "Static parameters set for processing sequence %s", Ctrl->N.prefix);
 		gmt_set_comment (fp, Ctrl->In.mode, string);
 		gmt_set_tvalue (fp, Ctrl->In.mode, true, "BATCH_PREFIX", Ctrl->N.prefix);
 		gmt_set_ivalue (fp, Ctrl->In.mode, false, "BATCH_NJOBS", n_jobs);	/* Total jobs (write to init since known) */
@@ -804,7 +804,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 				if (gmt_is_gmtmodule (line, "begin")) continue;		/* Skip gmt begin */
 				if (gmt_is_gmtmodule (line, "end")) continue;		/* Skip gmt end */
 				if (strstr (line, "#!/")) continue;			/* Skip any leading shell incantation */
-				if (strchr (line, '\n') == NULL) strcat (line, "\n");	/* In case the last line misses a newline */
+				if (strchr (line, '\n') == NULL) gmt_strcat_n(line, sizeof(line), "\n");	/* In case the last line misses a newline */
 				fprintf (fp, "%s", line);				/* Just copy the line as is */
 			}
 		}
@@ -827,16 +827,16 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 		job = data_job = i_job + Ctrl->T.start_job;	/* The job is normally same as data_job number */
 		if (Ctrl->M.active && job != Ctrl->M.job) continue;	/* Just doing a single job for debugging */
 		sprintf (state_tag, "%*.*d", precision, precision, job);
-		sprintf (state_prefix, "batch_params_%s", state_tag);
-		sprintf (param_file, "%s.%s", state_prefix, extension[Ctrl->In.mode]);
+		snprintf(state_prefix, sizeof(state_prefix), "batch_params_%s", state_tag);
+		snprintf(param_file, sizeof(param_file), "%s.%s", state_prefix, extension[Ctrl->In.mode]);
 		if ((fp = fopen (param_file, "w")) == NULL) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to create job parameter file %s - exiting\n", param_file);
 			fclose (Ctrl->In.fp);
 			Return (GMT_ERROR_ON_FOPEN);
 		}
-		sprintf (state_prefix, "Parameter file for job %s", state_tag);
+		snprintf(state_prefix, sizeof(state_prefix), "Parameter file for job %s", state_tag);
 		gmt_set_comment (fp, Ctrl->In.mode, state_prefix);
-		sprintf (state_prefix, "%s_%s", Ctrl->N.prefix, state_tag);
+		snprintf(state_prefix, sizeof(state_prefix), "%s_%s", Ctrl->N.prefix, state_tag);
 		gmt_set_tvalue (fp, Ctrl->In.mode, false, "BATCH_DIR", state_prefix);	/* Current directory name for the job (e.g., my_job_0003) */
 		if (Ctrl->F.active) {	/* Build product name from input table and template */
 			char custom_name[GMT_LEN512] = {""};
@@ -848,7 +848,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 		gmt_set_ivalue (fp, Ctrl->In.mode, false, "BATCH_JOB", data_job);		/* Current job number (e.g., 3) */
 		gmt_set_tvalue (fp, Ctrl->In.mode, false, "BATCH_ITEM", state_tag);		/* Current job tag (formatted job number, e.g, 0003) */
 		for (col = 0; col < n_values; col++) {	/* Derive job variables from this row in <timefile> and copy to each parameter file  as script variables */
-			sprintf (string, "BATCH_COL%u", col);
+			snprintf(string, sizeof(string), "BATCH_COL%u", col);
 			gmt_set_value (GMT, fp, Ctrl->In.mode, col, string, D->table[0]->segment[0]->data[col][data_job]);
 		}
 		if (issue_col0_par) gmt_set_ivalue (fp, Ctrl->In.mode, false, "BATCH_COL0", data_job);	/* Same as current job number */
@@ -860,7 +860,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 				trail = orig;
 				while ((word = strsep (&trail, Ctrl->T.sep)) != NULL) {
 					if (*word != '\0') {	/* Skip empty strings */
-						sprintf (string, "BATCH_WORD%u", col++);
+						snprintf(string, sizeof(string), "BATCH_WORD%u", col++);
 						gmt_set_tvalue (fp, Ctrl->In.mode, false, string, word);
 					}
 				}
@@ -872,7 +872,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 
 	/* Now build the main loop script from the mainscript */
 
-	sprintf (main_file, "batch_job.%s", extension[Ctrl->In.mode]);
+	snprintf(main_file, sizeof(main_file), "batch_job.%s", extension[Ctrl->In.mode]);
 	GMT_Report (API, GMT_MSG_INFORMATION, "Create main batch job script %s\n", main_file);
 	if ((fp = fopen (main_file, "w")) == NULL) {
 		GMT_Report (API, GMT_MSG_ERROR, "Unable to create loop job script file %s - exiting\n", main_file);
@@ -898,7 +898,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 			fprintf (fp, "\tgmt set DIR_DATA \"%s\"\n", datadir);
 		}
 		else if (!strstr (line, "#!/")) {		/* Skip any leading shell incantation since already placed */
-			if (strchr (line, '\n') == NULL) strcat (line, "\n");	/* In case the last line misses a newline */
+			if (strchr (line, '\n') == NULL) gmt_strcat_n(line, sizeof(line), "\n");	/* In case the last line misses a newline */
 			fprintf (fp, "%s", line);	/* Just copy the line as is */
 		}
 	}
@@ -933,7 +933,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 	}
 
 	if (Ctrl->M.active) {	/* Just run that one job */
-		sprintf (cmd, "%s %s %s", sys_cmd_wait[Ctrl->In.mode], main_file, state_tag);
+		snprintf(cmd, sizeof(cmd), "%s %s %s", sys_cmd_wait[Ctrl->In.mode], main_file, state_tag);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Run master script %s %s\n", main_file, state_tag);
 		if ((error = run_script (cmd))) {
 			GMT_Report (API, GMT_MSG_ERROR, "Running master script %s for argument %s returned error %d - exiting.\n", main_file, state_tag, error);
@@ -955,15 +955,15 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 		while (n_jobs_not_started && n_cores_unused) {	/* Launch new jobs if possible */
 #ifdef WIN32
 			if (Ctrl->In.mode < GMT_DOS_MODE)	/* A bash or csh run from Windows. Need to call via "start" to get parallel */
-				sprintf (cmd, "start /B %s %s %*.*d", sys_cmd_nowait[Ctrl->In.mode], main_file, precision, precision, job);
+				snprintf(cmd, sizeof(cmd), "start /B %s %s %*.*d", sys_cmd_nowait[Ctrl->In.mode], main_file, precision, precision, job);
 			else						/* Running batch, so no need for the above trick */
-				sprintf (cmd, "%s %s %*.*d &", sys_cmd_nowait[Ctrl->In.mode], main_file, precision, precision, job);
+				snprintf(cmd, sizeof(cmd), "%s %s %*.*d &", sys_cmd_nowait[Ctrl->In.mode], main_file, precision, precision, job);
 #else
-			sprintf (cmd, "%s %s %*.*d &", sys_cmd_nowait[Ctrl->In.mode], main_file, precision, precision, job);
+			snprintf(cmd, sizeof(cmd), "%s %s %*.*d &", sys_cmd_nowait[Ctrl->In.mode], main_file, precision, precision, job);
 #endif
 
 			GMT_Report (API, GMT_MSG_DEBUG, "Launch script for job %*.*d\n", precision, precision, job);
-			if ((error = system (cmd))) {
+			if ((error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd)))) {
 				GMT_Report (API, GMT_MSG_ERROR, "Running script %s returned error %d - aborting.\n", cmd, error);
 				Return (GMT_RUNTIME_ERROR);
 			}
@@ -978,7 +978,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 			if (status[k].completed) continue;	/* Already finished with this job */
 			if (!status[k].started) continue;	/* Not started this job yet */
 			/* Here we can check if the job job has completed by looking for the completion file */
-			sprintf (completion_file, "%s_%*.*d.___", Ctrl->N.prefix, precision, precision, Ctrl->T.start_job+k);
+			snprintf(completion_file, sizeof(completion_file), "%s_%*.*d.___", Ctrl->N.prefix, precision, precision, Ctrl->T.start_job+k);
 			if (access (completion_file, F_OK)) continue;	/* Not found yet */
 			n_jobs_completed++;		/* One more job completed */
 			status[k].completed = true;	/* Flag this job as completed */
@@ -998,7 +998,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 	P_len = strlen (Ctrl->N.prefix);	/* Length of the prefix */
 
 	if (Ctrl->S[BATCH_POSTFLIGHT].active) {	/* Prepare the temporary postflight script */
-		sprintf (post_file, "batch_postflight.%s", extension[Ctrl->In.mode]);
+		snprintf(post_file, sizeof(post_file), "batch_postflight.%s", extension[Ctrl->In.mode]);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Create postflight script %s\n", post_file);
 		if ((fp = fopen (post_file, "w")) == NULL) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to create postflight file %s - exiting\n", post_file);
@@ -1020,7 +1020,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 				fprintf (fp, "\tgmt set DIR_DATA \"%s\"\n", datadir);
 			}
 			else if (!strstr (line, "#!/"))	{	/* Skip any leading shell incantation since already placed */
-				if (strchr (line, '\n') == NULL) strcat (line, "\n");	/* In case the last line misses a newline */
+				if (strchr (line, '\n') == NULL) gmt_strcat_n(line, sizeof(line), "\n");	/* In case the last line misses a newline */
 				fprintf (fp, "%s", line);	/* Just copy the line as is */
 			}
 		}
@@ -1034,7 +1034,7 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 		}
 #endif
 		/* Run post-flight now since all processing has completed */
-		sprintf (cmd, "%s %s", sys_cmd_wait[Ctrl->In.mode], post_file);
+		snprintf(cmd, sizeof(cmd), "%s %s", sys_cmd_wait[Ctrl->In.mode], post_file);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Run postflight script %s\n", post_file);
 		if ((error = run_script (cmd))) {
 			GMT_Report (API, GMT_MSG_ERROR, "Running postflight script %s returned error %d - exiting.\n", post_file, error);
@@ -1047,8 +1047,8 @@ EXTERN_MSC int GMT_batch (void *V_API, int mode, void *args) {
 		while (work_files[k]) {	/* Keep looking until we hit NULL */
 			/* A product file leads with the BATCH_PREFIX and not the BATCH_NAME */
 			if (batch_is_product (work_files[k], Ctrl->N.prefix, P_len, precision)) {	/* Found a product we wish to keep */
-				sprintf (line, "%s %s %s", mvfile[Ctrl->In.mode], work_files[k], topdir);
-				if ((error = system (line))) {
+				snprintf(line, sizeof(line), "%s %s %s", mvfile[Ctrl->In.mode], work_files[k], topdir);
+				if ((error = (gmt_strfull(line, sizeof(line)) ? GMT_RUNTIME_ERROR : system(line)))) {
 					GMT_Report (API, GMT_MSG_ERROR, "Running command %s returned error %d - aborting.\n", line, error);
 					Return (GMT_RUNTIME_ERROR);
 				}

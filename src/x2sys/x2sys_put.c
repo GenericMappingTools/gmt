@@ -201,7 +201,7 @@ EXTERN_MSC int GMT_x2sys_put (void *V_API, int mode, void *args) {
 	struct X2SYS_BIX_TRACK_INFO *this_info = NULL, *new_info = NULL;
 	struct X2SYS_BIX_TRACK *this_track = NULL;
 
-	char track[GMT_LEN64] = {""}, line[PATH_MAX] = {""};
+	char track[GMT_LEN64] = {""}, line[GMT_BUFSIZ] = {""};
 	char track_file[PATH_MAX] = {""}, index_file[PATH_MAX] = {""}, old_track_file[PATH_MAX] = {""}, old_index_file[PATH_MAX] = {""};
 	char track_path[PATH_MAX] = {""}, index_path[PATH_MAX] = {""}, old_track_path[PATH_MAX] = {""}, old_index_path[PATH_MAX] = {""};
 
@@ -369,8 +369,8 @@ EXTERN_MSC int GMT_x2sys_put (void *V_API, int mode, void *args) {
 
 	/* Done, now we must rewrite the <ID>_index.b and <ID>_tracks.d files */
 
-	sprintf (track_file, "%s/%s_tracks.d", Ctrl->T.TAG, Ctrl->T.TAG);
-	sprintf (index_file, "%s/%s_index.b",  Ctrl->T.TAG, Ctrl->T.TAG);
+	snprintf(track_file, sizeof(track_file), "%s/%s_tracks.d", Ctrl->T.TAG, Ctrl->T.TAG);
+	snprintf(index_file, sizeof(index_file), "%s/%s_index.b",  Ctrl->T.TAG, Ctrl->T.TAG);
 	x2sys_path (GMT, track_file, track_path);
 	x2sys_path (GMT, index_file, index_path);
 

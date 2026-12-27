@@ -190,12 +190,12 @@ GMT_LOCAL int gmtremote_remove_item (struct GMTAPI_CTRL *API, char *path, bool d
 #ifdef _WIN32
 		char *t = gmt_strrep (path, "/", "\\");	/* DOS rmdir needs paths with back-slashes */
 		strcpy (del_cmd, "rmdir /s /q ");
-		strncat (del_cmd, t, PATH_MAX-1);
+		gmt_strcat_n(del_cmd, sizeof(del_cmd), t);
 		gmt_M_str_free (t);
 #else
-		sprintf (del_cmd, "rm -rf %s", path);
+		snprintf(del_cmd, sizeof(del_cmd), "rm -rf %s", path);
 #endif
-		if ((error = system (del_cmd))) {
+		if ((error = (gmt_strfull(del_cmd, sizeof(del_cmd)) ? GMT_RUNTIME_ERROR : system(del_cmd)))) {
 			GMT_Report (API, GMT_MSG_ERROR, "Failed to remove %s [error = %d]\n", path, error);
 			error = GMT_RUNTIME_ERROR;
 		}
@@ -292,7 +292,7 @@ GMT_LOCAL struct GMT_DATA_INFO *gmtremote_data_load (struct GMTAPI_CTRL *API, in
 		if (unit == 'm') I[k].d_inc *= GMT_MIN2DEG;		/* E.g., 30m becomes 0.5 */
 		else if (unit == 's') I[k].d_inc *= GMT_SEC2DEG;	/* E.g., 30s becomes 0.00833333333333 */
 		if ((c = strchr (I[k].file, '.')))	/* Get the file extension */
-			strcpy (I[k].ext, c);
+			gmt_strcpy_n(I[k].ext, sizeof(I[k].ext), c);
 		if (I[k].tile_size > 0.0) {	/* A tiled dataset */
 			size_t len = strlen (I[k].file);
 			strncpy (I[k].tag, I[k].file, len-1);	/* Remote trailing slash */
@@ -445,7 +445,7 @@ struct GMT_RESOLUTION *gmt_remote_resolutions (struct GMTAPI_CTRL *API, const ch
 		p++;	/* Skip past the slash */
 		if (!strcmp (p, file) && (reg == GMT_NOTSET || registration[reg] == API->remote_info[k].reg)) {	/* Got one to keep */
 			R[id].resolution = urint (1.0 / API->remote_info[k].d_inc);	/* Number of nodes per degree */
-			strncpy (R[id].inc, API->remote_info[k].inc, GMT_LEN32);	/* Copy the formatted inc string */
+			gmt_strcpy_n(R[id].inc, sizeof(R[id].inc), API->remote_info[k].inc);	/* Copy the formatted inc string */
 			R[id].reg = API->remote_info[k].reg;	/* Copy the registration */
 			id++;
 		}
@@ -548,7 +548,7 @@ int gmt_set_unspecified_remote_registration (struct GMTAPI_CTRL *API, char **fil
 	}
 	for (k = kstart; k != kstop; k += kinc) {
 		/* First see if this _<reg> version exists of this dataset */
-		sprintf (newfile, "%s_%c", infile, reg[k]);
+		snprintf(newfile, sizeof(newfile), "%s_%c", infile, reg[k]);
 		if ((k_data = gmt_remote_dataset_id (API, newfile)) != GMT_NOTSET) {
 			/* Found, replace given file name with this */
 			if (c) {	/* Restore the modifiers */
@@ -556,7 +556,7 @@ int gmt_set_unspecified_remote_registration (struct GMTAPI_CTRL *API, char **fil
 				if (gmt_found_modifier (API->GMT, c, "os"))
 					GMT_Report (API, GMT_MSG_WARNING, "Cannot append +s<scl> and/or +o<offset> to the remote global grid %s - ignored\n", newfile);
 				else
-					strcat (newfile, c);
+					gmt_strcat_n(newfile, sizeof(newfile), c);
 			}
 			gmt_M_str_free (*file_ptr);
 			*file_ptr = strdup (newfile);
@@ -584,7 +584,7 @@ GMT_LOCAL void gmtremote_display_attribution (struct GMTAPI_CTRL *API, int key, 
 	char *c = NULL, name[GMT_LEN128] = {""};
 	if (key != GMT_NOTSET && !API->server_announced && !strchr (file, ':')) {	/* Server file has no http:// here */
 		if ((c = strrchr (API->GMT->session.DATASERVER, '/')))	/* Found last slash in http:// */
-			strcpy (name, ++c);
+			gmt_strcpy_n(name, sizeof(name), ++c);
 		else /* Just in case */
 			strncpy (name, gmt_dataserver_url (API), GMT_LEN128-1);
 		if ((c = strchr (name, '.'))) c[0] = '\0';	/* Chop off stuff after the initial name */
@@ -642,7 +642,7 @@ GMT_LOCAL char *gmtremote_lockfile (struct GMT_CTRL *GMT, char *file) {
 	else	/* No path, just point to file */
 		c = file;
 	if (c[0] == '@') c++;	/* Skip any leading @ sign */
-	sprintf (Lfile, "%s/%s.download", GMT->parent->tmp_dir, c);
+	snprintf(Lfile, sizeof(Lfile), "%s/%s.download", GMT->parent->tmp_dir, c);
 	return (strdup (Lfile));
 }
 
@@ -722,7 +722,7 @@ GMT_LOCAL size_t gmtremote_skip_large_files (struct GMT_CTRL *GMT, char * URL, s
 	if ((curl = curl_easy_init ())) {
 		curl_easy_setopt (curl, CURLOPT_URL, URL);
 		/* Set the user agent */
-		sprintf (curl_useragent, "GMT/%s", GMT_STRING);
+		snprintf(curl_useragent, sizeof(curl_useragent), "GMT/%s", GMT_STRING);
 		curl_easy_setopt(curl, CURLOPT_USERAGENT, curl_useragent);
 		/* Do not download the file */
 		curl_easy_setopt (curl, CURLOPT_NOBODY, 1L);
@@ -765,7 +765,7 @@ CURL * gmtremote_setup_curl (struct GMTAPI_CTRL *API, char *url, char *local_fil
 		GMT_Report (API, GMT_MSG_ERROR, "Failed to initiate curl - cannot obtain %s\n", url);
 		return NULL;
 	}
-	sprintf (curl_useragent, "GMT/%s", GMT_STRING);
+	snprintf(curl_useragent, sizeof(curl_useragent), "GMT/%s", GMT_STRING);
 	if (curl_easy_setopt(Curl, CURLOPT_USERAGENT, curl_useragent)) {	/* Set the user agent */
 		GMT_Report (API, GMT_MSG_ERROR, "Failed to set curl user agent\n");
 		return NULL;
@@ -1059,10 +1059,10 @@ GMT_LOCAL int gmtremote_refresh (struct GMTAPI_CTRL *API, unsigned int index) {
 
 	if ((right_now - mod_time) > (GMT_DAY2SEC_I * GMT->current.setting.refresh_time)) {	/* Older than selected number of days; Time to get a new index file */
 		GMT_Report (API, GMT_MSG_DEBUG, "File %s older than 24 hours, get latest from server.\n", indexpath);
-		strcpy (new_indexpath, indexpath);	/* Duplicate path name */
-		strcat (new_indexpath, ".new");		/* Append .new to the copied path */
-		strcpy (old_indexpath, indexpath);	/* Duplicate path name */
-		strcat (old_indexpath, ".old");		/* Append .old to the copied path */
+		gmt_strcpy_n(new_indexpath, sizeof(new_indexpath), indexpath);	/* Duplicate path name */
+		gmt_strcat_n(new_indexpath, sizeof(new_indexpath), ".new");		/* Append .new to the copied path */
+		gmt_strcpy_n(old_indexpath, sizeof(old_indexpath), indexpath);	/* Duplicate path name */
+		gmt_strcat_n(old_indexpath, sizeof(old_indexpath), ".old");		/* Append .old to the copied path */
 		snprintf (url, PATH_MAX, "%s/%s", gmt_dataserver_url (API), index_file);	/* Set remote path to new index file */
 
 		/* Here we will try to download a file */
@@ -1211,7 +1211,7 @@ GMT_LOCAL char * gmtremote_get_jp2_tilename (char *file, bool srtm) {
 		/* Found one of the SRTM tile families, now replace the tag with SRTMGL1|3 */
 		char remote_name[GMT_LEN64] = {""};
 		c[0] = '\0';	/* Temporarily chop off tag and beyond */
-		sprintf (remote_name, "%s.SRTMGL%c.%s", &file[1], res, GMT_TILE_EXTENSION_REMOTE);
+		snprintf(remote_name, sizeof(remote_name), "%s.SRTMGL%c.%s", &file[1], res, GMT_TILE_EXTENSION_REMOTE);
 		c[0] = '.';	/* Restore period */
 		new_file = strdup (remote_name);
 	}
@@ -1228,7 +1228,7 @@ bool gmt_use_srtm_coverage (struct GMTAPI_CTRL *API, char **file, int *k, unsign
 	c = gmtremote_switch_to_srtm (*file, &c_res, true);	/* Set the resolution */
 	*res = c_res - '0';	/* Convert character digit to number */
 	c[0] = '\0';	/* Chop off the rest */
-	sprintf (newfile, "%s.earth_relief_0%cs_g.nc", *file, c_res);
+	snprintf(newfile, sizeof(newfile), "%s.earth_relief_0%cs_g.nc", *file, c_res);
 	c[0] = '.';	/* Restore the original file name */
 	gmt_M_str_free (*file);	/* Free the original name */
 	*file = strdup (newfile);	/* Replace with the new name */
@@ -1255,11 +1255,11 @@ GMT_LOCAL int gmtremote_convert_jp2_to_nc (struct GMTAPI_CTRL *API, char *localf
 		 * pre-scale and change the sign of the offset here to get the translation we want */
 		char extra[GMT_LEN64] = {""};
 		sprintf (extra, "+s%g+o%g", API->remote_info[k_data].scale, API->remote_info[k_data].offset);
-		strcat (cmd, extra);	/* This will embed the scale and offset in the netCDF file so we can use the full range */
+		gmt_strcat_n(cmd, sizeof(cmd), extra);	/* This will embed the scale and offset in the netCDF file so we can use the full range */
 		sprintf (extra, " -Z+s%g+o%g", API->remote_info[k_data].scale, -API->remote_info[k_data].offset / API->remote_info[k_data].scale);
-		strcat (cmd, extra);	/* This converts the integers we got back to Myr before we let netCDF do the offset/scaling above */
+		gmt_strcat_n(cmd, sizeof(cmd), extra);	/* This converts the integers we got back to Myr before we let netCDF do the offset/scaling above */
 	}
-	strcat (cmd, args);	/* Append the common arguments */
+	gmt_strcat_n(cmd, sizeof(cmd), args);	/* Append the common arguments */
 	GMT_Report (API, GMT_MSG_INFORMATION, "Convert SRTM tile from JPEG2000 to netCDF grid [%s]\n", ncfile);
 	GMT_Report (API, GMT_MSG_DEBUG, "Running: grdconvert %s\n", cmd);
 	API->GMT->common.V.active = false;	/* Since we will parse again below */
@@ -1349,8 +1349,8 @@ int gmt_set_remote_and_local_filenames (struct GMT_CTRL *GMT, const char * file,
 			}
 			snprintf (local_path, PATH_MAX, "%s", GMT->session.USERDIR);
 			if (access (local_path, R_OK)) goto not_local;	/* Have not made a user directory yet, so cannot have the file yet either */
-			strcat (local_path, GMT->parent->remote_info[k_data].dir);	/* Append the subdir (/ or /server/earth/earth_relief/, etc) */
-			strcat (local_path, GMT->parent->remote_info[k_data].file);	/* Append filename */
+			gmt_strcat_n(local_path, PATH_MAX, GMT->parent->remote_info[k_data].dir);	/* Append the subdir (/ or /server/earth/earth_relief/, etc) */
+			gmt_strcat_n(local_path, PATH_MAX, GMT->parent->remote_info[k_data].file);	/* Append filename */
 			if (access (local_path, R_OK)) goto not_local;	/* No such file yet */
 		}
 		else if ((t_data = gmt_file_is_a_tile (API, file, GMT_LOCAL_DIR)) != GMT_NOTSET) {	/* Got a remote tile */
@@ -1361,9 +1361,9 @@ int gmt_set_remote_and_local_filenames (struct GMT_CTRL *GMT, const char * file,
 			}
 			snprintf (local_path, PATH_MAX, "%s", GMT->session.USERDIR);
 			if (access (local_path, R_OK)) goto not_local;	/* Have not made a user directory yet, so cannot have the file yet either */
-			strcat (local_path, GMT->parent->remote_info[t_data].dir);	/* Append the subdir (/ or /server/earth/earth_relief/, etc) */
-			strcat (local_path, GMT->parent->remote_info[t_data].file);	/* Append the tiledir to get full path to dir for this type of tiles */
-			strcat (local_path, &file[1]);	/* Append filename */
+			gmt_strcat_n(local_path, PATH_MAX, GMT->parent->remote_info[t_data].dir);	/* Append the subdir (/ or /server/earth/earth_relief/, etc) */
+			gmt_strcat_n(local_path, PATH_MAX, GMT->parent->remote_info[t_data].file);	/* Append the tiledir to get full path to dir for this type of tiles */
+			gmt_strcat_n(local_path, PATH_MAX, &file[1]);	/* Append filename */
 			is_tile = true;
 			srtm_switch = !strcmp (GMT->parent->remote_info[t_data].coverage, "srtm_tiles.nc");	/* true if this dataset switches to SRTM tiles for this resolutions */
 			if (access (local_path, R_OK)) {	/* A local tile in netCDF format was not found.  See if it exists as compressed JP2000 */
@@ -1386,7 +1386,7 @@ int gmt_set_remote_and_local_filenames (struct GMT_CTRL *GMT, const char * file,
 		}
 		else {	/* Must be cache file */
 			if (GMT->session.CACHEDIR == NULL) {	/* Create the needed path now */
-				sprintf (cache_dir, "%s/cache", GMT->session.USERDIR);
+				snprintf(cache_dir, sizeof(cache_dir), "%s/cache", GMT->session.USERDIR);
 				GMT->session.CACHEDIR = gmt_strdup_noquote (cache_dir);
 			}
 			clean_file = gmt_get_filename (API, file, gmtlib_valid_filemodifiers (GMT));	/* Strip off any file modifier or netCDF directives */
@@ -1457,7 +1457,7 @@ not_local:	/* Get here if we failed to find a remote file already on disk */
 
 						if (access (local_path, R_OK) && gmt_mkdir (local_path))	/* Have or just made a server/tile subdirectory */
 							GMT_Report (API, GMT_MSG_ERROR, "Unable to create GMT data directory : %s\n", local_path);
-						strcat (local_path, jp2_file);
+						gmt_strcat_n(local_path, PATH_MAX, jp2_file);
 					}
 					else if (!strcmp (API->remote_info[k_data].dir, "/"))	/* One of the symbolic links in server */
 						snprintf (local_path, PATH_MAX, "%s/%s", GMT->session.USERDIR, API->remote_info[k_data].file);
@@ -1465,7 +1465,7 @@ not_local:	/* Get here if we failed to find a remote file already on disk */
 						snprintf (local_path, PATH_MAX, "%s%s", GMT->session.USERDIR, API->remote_info[k_data].dir);
 						if (access (local_path, R_OK) && gmt_mkdir (local_path))	/* Have or just made a subdirectory under server */
 							GMT_Report (API, GMT_MSG_ERROR, "Unable to create GMT data directory : %s\n", local_path);
-						strcat (local_path, API->remote_info[k_data].file);
+						gmt_strcat_n(local_path, PATH_MAX, API->remote_info[k_data].file);
 					}
 				}
 				break;
@@ -1524,7 +1524,7 @@ not_local:	/* Get here if we failed to find a remote file already on disk */
 		/* Return full path */
 		if (c &&!is_query) {	/* We need to pass the ?var[]() or [id][+mods]stuff as part of the filename */
 			c[0] = was;
-			strcpy (local_path, file);
+			snprintf(local_path, PATH_MAX, "%s", file);
 		}
 		GMT_Report (API, GMT_MSG_DEBUG, "Replace file %s with path %s\n", file, local_path);
 		gmt_M_str_free (clean_file);
@@ -1543,9 +1543,9 @@ int gmtlib_file_is_jpeg2000_tile (struct GMTAPI_CTRL *API, char *file) {
 	char *c, tmp[PATH_MAX] = {""};
 	if (file == NULL || file[0] == '\0') return GMT_NOTSET;	/* Bad argument */
 	if ((c = strrchr (file, '/')) == NULL)	/* Get place of the last slash */
-		sprintf (tmp, "@%s", file);	/* Now should have something like @N22W160.earth_relief_01m_p.jp2 */
+		snprintf(tmp, sizeof(tmp), "@%s", file);	/* Now should have something like @N22W160.earth_relief_01m_p.jp2 */
 	else
-		sprintf (tmp, "@%s", &c[1]);	/* Now should have something like @N22W160.earth_relief_01m_p.jp2 */
+		snprintf(tmp, sizeof(tmp), "@%s", &c[1]);	/* Now should have something like @N22W160.earth_relief_01m_p.jp2 */
 	return (gmt_file_is_a_tile (API, tmp, GMT_REMOTE_DIR));
 }
 
@@ -1802,17 +1802,17 @@ char ** gmt_get_dataset_tiles (struct GMTAPI_CTRL *API, double wesn_in[], int k_
 
 	if (gmt_M_is_zero (I->tile_size)) return NULL;
 
-	strncpy (tag, I->tag, GMT_LEN64);	/* Initialize tag since it may change below */
+	gmt_strcpy_n(tag, sizeof(tag), I->tag);	/* Initialize tag since it may change below */
 	if (strcmp (I->coverage, "-")) {	/* This primary tiled dataset has limited coverage as described by a named hit grid */
 		char coverage_file[GMT_LEN64] = {""};
-		sprintf (coverage_file, "@%s", I->coverage);	/* Prepend the remote flag since we may need to download the file */
+		snprintf(coverage_file, sizeof(coverage_file), "@%s", I->coverage);	/* Prepend the remote flag since we may need to download the file */
 		if ((Coverage = GMT_Read_Data (API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_AND_DATA, NULL, coverage_file, NULL)) == NULL) {
 			GMT_Report (API, GMT_MSG_ERROR, "gmt_get_dataset_tiles: Unable to obtain coverage grid %s of available tiles.\n", I->coverage);
 			API->error = GMT_RUNTIME_ERROR;
 			return NULL;
 		}
 		if (gmtremote_is_earth_dem (I))	/* Dataset shares SRTM1|3 tiles with @earth_relief */
-			sprintf (tag, "earth_relief_%s_%c", I->inc, I->reg);
+			snprintf(tag, sizeof(tag), "earth_relief_%s_%c", I->inc, I->reg);
 	}
 
 	if ((list = gmt_M_memory (API->GMT, NULL, n_alloc, char *)) == NULL) {
@@ -1865,7 +1865,7 @@ char ** gmt_get_dataset_tiles (struct GMTAPI_CTRL *API, double wesn_in[], int k_
 					return NULL;
 				}
 			}
-			sprintf (file, "@%c%2.2d%c%3.3d.%s.%s", YS, abs(clat), XS, abs(lon), tag, GMT_TILE_EXTENSION_LOCAL);
+			snprintf(file, sizeof(file), "@%c%2.2d%c%3.3d.%s.%s", YS, abs(clat), XS, abs(lon), tag, GMT_TILE_EXTENSION_LOCAL);
 			list[n++] = strdup (file);
 		}
 	}

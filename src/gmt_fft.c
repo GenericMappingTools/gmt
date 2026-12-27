@@ -381,11 +381,11 @@ GMT_LOCAL char *gmtfft_fftwf_wisdom_filename (struct GMT_CTRL *GMT) {
 		else {
 			/* create wisdom file in CACHEDIR */
 			strncpy (wisdom_file, GMT->session.CACHEDIR, PATH_MAX);
-			strcat (wisdom_file, "/" FFTWF_WISDOM_FILENAME "_");
+			gmt_strcat_n(wisdom_file, sizeof(wisdom_file), "/" FFTWF_WISDOM_FILENAME "_");
 			/* cat hostname */
 			memset (hostname, '\0', 257); /* in case gethostname does not null-terminate string */
 			gethostname (hostname, 256);
-			strcat (wisdom_file, hostname);
+			gmt_strcat_n(wisdom_file, sizeof(wisdom_file), hostname);
 		}
 	}
 	return wisdom_file;

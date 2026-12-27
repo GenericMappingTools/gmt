@@ -462,11 +462,11 @@ EXTERN_MSC int GMT_grdgradient (void *V_API, int mode, void *args) {
 		char sfile[PATH_MAX] = {""};
 		FILE *fp = NULL;
 		if (Ctrl->Q.file)
-			sprintf (sfile, "%s", Ctrl->Q.file);
+			snprintf(sfile, sizeof(sfile), "%s", Ctrl->Q.file);
 		else if (GMT->session.TMPDIR)
-			sprintf (sfile, "%s/grdgradient.stat", GMT->session.TMPDIR);
+			snprintf(sfile, sizeof(sfile), "%s/grdgradient.stat", GMT->session.TMPDIR);
 		else if (API->tmp_dir)
-			sprintf (sfile, "%s/grdgradient.stat", API->tmp_dir);
+			snprintf(sfile, sizeof(sfile), "%s/grdgradient.stat", API->tmp_dir);
 		else
 			sprintf (sfile, "grdgradient.stat");
 		GMT_Report (API, GMT_MSG_DEBUG, "Read statistics file [%s] with offset and sigma\n", sfile);
@@ -827,7 +827,7 @@ EXTERN_MSC int GMT_grdgradient (void *V_API, int mode, void *args) {
 				strcpy (buffer, "Normalized directional derivative(s)");
 			else
 				strcpy (buffer, "Directional derivative(s)");
-			sprintf (format, "\t%s\t%s\t%s\t%s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+			snprintf(format, sizeof(format), "\t%s\t%s\t%s\t%s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 			GMT_Report (API, GMT_MSG_INFORMATION, " Min Mean Max sigma intensities:");
 			GMT_Report (API, GMT_MSG_INFORMATION, format, min_gradient, ave_gradient, max_gradient, Ctrl->N.sigma);
 		}
@@ -859,11 +859,11 @@ EXTERN_MSC int GMT_grdgradient (void *V_API, int mode, void *args) {
 		char sfile[PATH_MAX] = {""};
 		FILE *fp = NULL;
 		if (Ctrl->Q.file)
-			sprintf (sfile, "%s", Ctrl->Q.file);
+			snprintf(sfile, sizeof(sfile), "%s", Ctrl->Q.file);
 		else if (GMT->session.TMPDIR)
-			sprintf (sfile, "%s/grdgradient.stat", GMT->session.TMPDIR);
+			snprintf(sfile, sizeof(sfile), "%s/grdgradient.stat", GMT->session.TMPDIR);
 		else if (API->tmp_dir)
-			sprintf (sfile, "%s/grdgradient.stat", API->tmp_dir);
+			snprintf(sfile, sizeof(sfile), "%s/grdgradient.stat", API->tmp_dir);
 		else
 			sprintf (sfile, "grdgradient.stat");
 		GMT_Report (API, GMT_MSG_DEBUG, "Create statistics file [%s] with offset and sigma\n", sfile);
