@@ -1,4 +1,19 @@
 #!/usr/bin/env bash
+#
+# Copyright (c) 1991-2026 by the GMT Team (https://www.generic-mapping-tools.org/team.html)
+# See LICENSE.TXT file for copying and redistribution conditions.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation; version 3 or any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Lesser General Public License for more details.
+#
+# Contact info: www.generic-mapping-tools.org
+# -------------------------------------------------------------------------------
 # Reproducible GMT 6 Persian Topographic Map of Iran using share/tools/gmt_persian.py
 set -euo pipefail
 
@@ -55,11 +70,11 @@ EOF
   "$FA" place "کرمان" --lon 57.08 --lat 30.80 --font "Vazirmatn Medium 8.5" --color "#0f172a" --halo-color white --halo-width 2.2 --gmt "$GMT"
   "$FA" place "بندرعباس" --lon 56.27 --lat 27.72 --font "Vazirmatn Medium 8" --color "#0f172a" --halo-color white --halo-width 2.0 --gmt "$GMT"
   "$FA" place "اهواز" --lon 48.67 --lat 31.82 --font "Vazirmatn Medium 8" --color "#0f172a" --halo-color white --halo-width 2.0 --gmt "$GMT"
-  "$FA" place "قله دماوند (۵۶۱۰ متر)" --lon 54.65 --lat 36.28 --font "Estedad Bold 7.5" --color "#5b21b6" --bg "#ffffffd8" --border "#7c3aed" --border-width 0.55 --pad-x 3 --pad-y 2 --gmt "$GMT"
-  "$FA" place "رشته‌کوه زاگرس" --lon 49.05 --lat 33.45 --angle -42 --font "Estedad Bold 8.5" --color "#3f2e1d" --halo-color "#ffffffdc" --halo-width 2.2 --gmt "$GMT"
-  "$FA" place "دریای خزر" --lon 51.5 --lat 38.6 --font "Vazirmatn Bold 10.5" --color "#0c4a6e" --halo-color "#ffffffcc" --halo-width 2.2 --gmt "$GMT"
-  "$FA" place "خلیج فارس" --lon 52.55 --lat 26.55 --angle -25 --font "Vazirmatn Bold 9.5" --color "#0c4a6e" --halo-color "#ffffffcc" --halo-width 2.2 --gmt "$GMT"
-  "$FA" place "دریای عمان" --lon 59.5 --lat 25.05 --font "Vazirmatn Bold 9.5" --color "#0c4a6e" --halo-color "#ffffffcc" --halo-width 2.2 --gmt "$GMT"
+  "$FA" place "قله دماوند (۵۶۱۰ متر)" --lon 54.65 --lat 36.28 --font "Estedad Bold 7.5" --color "#5b21b6" --bg "#ffffff" --border "#7c3aed" --border-width 0.55 --pad-x 3 --pad-y 2 --transparency 12 --gmt "$GMT"
+  "$FA" place "رشته‌کوه زاگرس" --lon 49.05 --lat 33.45 --angle -42 --font "Estedad Bold 8.5" --color "#3f2e1d" --halo-color white --halo-width 2.2 --gmt "$GMT"
+  "$FA" place "دریای خزر" --lon 51.5 --lat 38.6 --font "Vazirmatn Bold 10.5" --color "#0c4a6e" --halo-color white --halo-width 2.2 --gmt "$GMT"
+  "$FA" place "خلیج فارس" --lon 52.55 --lat 26.55 --angle -25 --font "Vazirmatn Bold 9.5" --color "#0c4a6e" --halo-color white --halo-width 2.2 --gmt "$GMT"
+  "$FA" place "دریای عمان" --lon 59.5 --lat 25.05 --font "Vazirmatn Bold 9.5" --color "#0c4a6e" --halo-color white --halo-width 2.2 --gmt "$GMT"
   "$FA" place "دریاچه ارومیه" --lon 45.2 --lat 37.1 --font "Estedad Medium 7.5" --color "#0369a1" --halo-color white --halo-width 1.8 --gmt "$GMT"
 
   "$FA" legend --spec legend_iran.json --title "راهنمای نقشه" \

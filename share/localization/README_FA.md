@@ -8,8 +8,8 @@ GMT's PostScript engine (`postscriptlight`) uses 8-bit PostScript encodings and 
 
 `share/tools/gmt_persian.py` solves this cleanly without modifying GMT's PostScript core:
 - Shapes UTF-8 Persian and mixed Persian/English strings using **Pango + HarfBuzz**.
-- Renders every glyph as resolution-independent **vector Bézier outlines** into an EPS file via **Cairo `PSSurface`**, preventing missing-font glitches in Ghostscript, PDF viewers, Inkscape, or Illustrator.
-- Places labels, titles, colorbar labels, rotated geographic names (with halos), and full RTL map legends directly inside an active GMT 6 modern-mode session via `gmt image`.
+- Renders every glyph as resolution-independent **vector Bézier outlines** into an EPS file via **Cairo `PSSurface`**, preventing missing-font glitches in Ghostscript, PDF viewers, Inkscape, or Illustrator. Because PostScript/EPS has no native alpha channel, internal alpha values are pre-composited to opaque RGB so Cairo never emits 300-ppi fallback raster images; whole-overlay translucency over a map is supported via `--transparency <0..100>` (`gmt image -t`).
+- Automatically discovers active GMT 6 modern-mode sessions across shells, subshells, wrapper launchers (`uv run`, `conda run`), and Windows Git Bash/MSYS2, placing labels, titles, colorbar labels, rotated geographic names (with halos), and full RTL map legends via `gmt image`.
 
 ## 2. Recommended Open-Source Persian Fonts (TTF & WOFF2)
 

@@ -1,34 +1,51 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
+#
+# Copyright (c) 1991-2026 by the GMT Team (https://www.generic-mapping-tools.org/team.html)
+# See LICENSE.TXT file for copying and redistribution conditions.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation; version 3 or any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Lesser General Public License for more details.
+#
+# Contact info: www.generic-mapping-tools.org
+# -------------------------------------------------------------------------------
 """
-gmt_persian.py — Publication-quality Persian/RTL/BiDi vector text & legend engine for GMT 6.
+gmt_persian.py — Persian/RTL/BiDi vector text and legend helper for GMT 6.
 
-Uses Pango + HarfBuzz + Cairo (system Python3 GI bindings) to shape Unicode Persian text
-(RTL, contextual joining, ZWNJ نیم‌فاصله, Persian numerals, mixed Persian+English/math),
-convert every glyph into crisp infinite-resolution vector Bézier curves (EPS), and
-optionally place it directly onto an active GMT 6 modern-mode map via `gmt image`.
+Shapes Unicode Persian and mixed Persian/English strings using Pango + HarfBuzz
+(right-to-left layout, contextual letter joining, ZWNJ U+200C نیم‌فاصله, optional
+Persian numerals, and bidirectional scientific units), converts glyph outlines
+into resolution-independent PostScript vector Bézier paths (EPS) via Cairo, and
+places them onto an active GMT 6 modern-mode figure via ``gmt image``.
 
-Why vector-outlined EPS?
-  GMT's PostScript engine (postscriptlight) uses 8-bit PostScript encodings and cannot
-  perform OpenType GSUB/GPOS contextual shaping or Unicode BiDi layout for Persian.
-  By rendering Pango/HarfBuzz layouts to vector paths via Cairo PSSurface (EPS), every
-  character is preserved as exact resolution-independent vector curves in PDF/EPS/PNG
-  outputs — with zero missing-font errors in Ghostscript, Illustrator, or Inkscape.
+Notes on PostScript vector output and transparency:
+  PostScript/EPS has no native alpha channel; drawing semi-transparent primitives
+  on a Cairo ``PSSurface`` causes Cairo to emit 300-ppi fallback raster images.
+  To guarantee 100% pure vector EPS output (zero fallback rasterization), any
+  alpha value in colors is pre-composited to opaque RGB against the underlying
+  box/canvas background when writing EPS (while ``--png`` output preserves full
+  RGBA alpha). To make a placed label box or legend translucent over a GMT map
+  while preserving vector paths in PDF output, pass ``--transparency <0..100>``
+  (forwarded to ``gmt image -t``).
 
 Examples:
   # 1) Render a standalone vector EPS title
-  ./gmt_persian.py render "نقشه سرعت تغییر شکل سطح زمین (Sentinel-1)" \
+  gmt_persian.py render "نقشه سرعت تغییر شکل سطح زمین (Sentinel-1)" \\
       --font "Vazirmatn Bold 13" --color "#0f172a" -o title.eps
 
-  # 2) Place directly on an active GMT 6 modern-mode figure at geographic coordinates
-  ./gmt_persian.py place "گسل شمال تبریز" --lon 46.30 --lat 38.18 \
-      --font "Vazirmatn Medium 9" --color "#7f1d1d" --halo-color white --halo-width 2.0 \
-      --gmt /raid2-gpu2/maref/Software/gmt-6.8/bin/gmt
+  # 2) Place a geographic label with a white vector halo in an active GMT session
+  gmt_persian.py place "گسل شمال تبریز" --lon 46.30 --lat 38.18 \\
+      --font "Vazirmatn Medium 9" --color "#7f1d1d" --halo-color white --halo-width 2.0
 
   # 3) Place a Persian title anchored above the map frame
-  ./gmt_persian.py place "نقشه توپوگرافی و لرزه‌خیزی فلات ایران" \
-      --anchor TC --justify BC --offset 0c/0.35c \
-      --font "Vazirmatn Bold 13" --color "#0f172a" \
-      --gmt /raid2-gpu2/maref/Software/gmt-6.8/bin/gmt
+  gmt_persian.py place "نقشه توپوگرافی و لرزه‌خیزی فلات ایران" \\
+      --anchor TC --outside --justify BC --offset 0c/0.35c \\
+      --font "Vazirmatn Bold 13" --color "#0f172a"
 """
 
 from __future__ import annotations
@@ -42,18 +59,43 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Any, Optional, Tuple
 
-import cairo
-import gi
+try:
+    import cairo
+    import gi
 
-gi.require_version("Pango", "1.0")
-gi.require_version("PangoCairo", "1.0")
-from gi.repository import Pango, PangoCairo  # noqa: E402
+    gi.require_version("Pango", "1.0")
+    gi.require_version("PangoCairo", "1.0")
+    from gi.repository import Pango, PangoCairo
+except ImportError as exc:  # pragma: no cover - environment-dependent guard
+    sys.stderr.write(
+        f"gmt_persian.py: missing Python Cairo/Pango GI bindings ({exc}).\n"
+        "Install them via one of:\n"
+        "  Conda/Mamba:   conda install -c conda-forge pygobject pycairo pango\n"
+        "  Ubuntu/Debian: sudo apt install python3-gi python3-gi-cairo gir1.2-pango-1.0\n"
+        "  macOS/Brew:    brew install pygobject3 py3cairo pango\n"
+    )
+    raise SystemExit(1) from exc
 
 PT_PER_CM = 72.0 / 2.54
 
 PERSIAN_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+
+# Contiguous token scanner used by to_persian_digits(keep_latin_tokens=True):
+# consumes URLs, hex colors, DOIs, and contiguous alphanumeric/technical tokens
+# in one left-to-right pass so regex matching can never start mid-number
+# (protecting M6.5, Sentinel-12, v6.8.0, 1.5e-4, SRTM15+, 35.5°N, U+200C, etc.,
+# while converting standalone numbers, negative numbers like -15.4, and numeric
+# ranges like 1970-2026).
+_DIGIT_TOKEN_RE = re.compile(
+    r"https?://\S+"
+    r"|#[0-9A-Fa-f]{3,8}\b"
+    r"|\b10\.\d{4,9}/[^\s)]+"
+    r"|[A-Za-z0-9]+(?:[\-_+.:/°][A-Za-z0-9]+)*\+?"
+)
+_ASCII_LETTER_RE = re.compile(r"[A-Za-z]")
+_DECIMAL_DOT_RE = re.compile(r"^(\d+)\.(\d+)$")
 
 NAMED_COLORS = {
     "black": (0.0, 0.0, 0.0, 1.0),
@@ -70,7 +112,7 @@ NAMED_COLORS = {
 
 
 def parse_color(spec: Optional[str]) -> Optional[Tuple[float, float, float, float]]:
-    """Parse hex (#RRGGBB or #RRGGBBAA), rgb/rgba (r,g,b[,a]), or named color."""
+    """Parse hex (#RGB, #RRGGBB, #RRGGBBAA), rgb/rgba (r,g,b[,a]), or named color."""
     if spec is None:
         return None
     s = spec.strip().lower()
@@ -103,20 +145,310 @@ def parse_color(spec: Optional[str]) -> Optional[Tuple[float, float, float, floa
         a = vals[3] if len(vals) == 4 else 1.0
         if a > 1.0:
             a /= 255.0
-        return (rgb[0], rgb[1], rgb[2], a)
+        return (
+            min(1.0, max(0.0, rgb[0])),
+            min(1.0, max(0.0, rgb[1])),
+            min(1.0, max(0.0, rgb[2])),
+            min(1.0, max(0.0, a)),
+        )
     raise ValueError(f"Unsupported color specification: {spec!r}")
 
 
+def blend_over_rgb(
+    fg_rgba: Tuple[float, float, float, float],
+    bg_rgb: Tuple[float, float, float] = (1.0, 1.0, 1.0),
+) -> Tuple[float, float, float]:
+    """Alpha-composite an RGBA color over an opaque RGB background."""
+    r, g, b, a = fg_rgba
+    if a >= 1.0:
+        return (r, g, b)
+    inv = 1.0 - max(0.0, a)
+    return (
+        r * a + bg_rgb[0] * inv,
+        g * a + bg_rgb[1] * inv,
+        b * a + bg_rgb[2] * inv,
+    )
+
+
+def _set_source_color(
+    ctx: cairo.Context,
+    rgba: Tuple[float, float, float, float],
+    for_ps: bool,
+    bg_rgb: Tuple[float, float, float] = (1.0, 1.0, 1.0),
+) -> Tuple[float, float, float]:
+    """
+    Set Cairo source color without triggering PostScript fallback rasterization.
+    On PSSurface (for_ps=True), pre-composites alpha against bg_rgb and emits
+    opaque set_source_rgb; on ImageSurface (for_ps=False), preserves full RGBA.
+    """
+    rgb = blend_over_rgb(rgba, bg_rgb)
+    if for_ps:
+        ctx.set_source_rgb(*rgb)
+    else:
+        ctx.set_source_rgba(*rgba)
+    return rgb
+
+
 def to_persian_digits(text: str, keep_latin_tokens: bool = True) -> str:
-    """Convert ASCII digits to Persian digits (۰-۹), optionally preserving digits inside Latin words (e.g., Sentinel-1)."""
+    """
+    Convert ASCII digits to Persian digits (۰-۹).
+    When keep_latin_tokens=True (default), preserves technical tokens containing
+    ASCII letters, URLs, DOIs, or hex color codes (e.g. M6.5, Sentinel-12,
+    v6.8.0, 1.5e-4, SRTM15+, #0f172a) completely intact.
+    """
     if not keep_latin_tokens:
         return text.translate(PERSIAN_DIGITS)
-    # Replace digits not immediately attached to ASCII letters/hyphens like Sentinel-1, GMT6, M6.5
-    return re.sub(
-        r"(?<![A-Za-z\-_])(\d+(?:[.,]\d+)?)(?![A-Za-z])",
-        lambda m: m.group(1).translate(PERSIAN_DIGITS).replace(".", "٫"),
-        text,
-    )
+
+    def _replace_token(match: re.Match[str]) -> str:
+        tok = match.group(0)
+        if tok.startswith(("#", "http://", "https://")) or tok.startswith("10.") and "/" in tok:
+            return tok
+        if _ASCII_LETTER_RE.search(tok):
+            return tok
+        dec = _DECIMAL_DOT_RE.match(tok)
+        if dec:
+            return f"{dec.group(1).translate(PERSIAN_DIGITS)}٫{dec.group(2).translate(PERSIAN_DIGITS)}"
+        # Handle hyphen/slash-separated numeric compounds where segments may have decimals (e.g. 6.5-7.2)
+        parts = re.split(r"([\-_+/°:])", tok)
+        converted = []
+        for part in parts:
+            d_sub = _DECIMAL_DOT_RE.match(part)
+            if d_sub:
+                converted.append(
+                    f"{d_sub.group(1).translate(PERSIAN_DIGITS)}٫{d_sub.group(2).translate(PERSIAN_DIGITS)}"
+                )
+            else:
+                converted.append(part.translate(PERSIAN_DIGITS))
+        return "".join(converted)
+
+    return _DIGIT_TOKEN_RE.sub(_replace_token, text)
+
+
+def load_legend_spec(spec: str) -> list[dict[str, Any]]:
+    """
+    Load a legend specification from inline JSON, '-' (stdin), or a JSON file path.
+    Avoids calling Path.exists() on inline JSON strings (which raises OSError
+    ENAMETOOLONG on >255-byte strings on Linux/macOS or EINVAL on Windows).
+    """
+    stripped = spec.strip()
+    if not stripped:
+        raise ValueError("Empty legend --spec provided.")
+
+    raw_json: Optional[str] = None
+    if stripped == "-":
+        raw_json = sys.stdin.read()
+    elif stripped.startswith(("[", "{")):
+        raw_json = stripped
+    else:
+        is_existing_file = False
+        try:
+            candidate = Path(spec)
+            is_existing_file = candidate.is_file()
+        except (OSError, ValueError):
+            is_existing_file = False
+
+        if is_existing_file:
+            raw_json = Path(spec).read_text(encoding="utf-8")
+        else:
+            raw_json = stripped
+
+    try:
+        parsed = json.loads(raw_json)
+    except json.JSONDecodeError as exc:
+        preview = stripped[:80] + ("..." if len(stripped) > 80 else "")
+        raise ValueError(
+            f"Legend --spec is neither an existing JSON file nor valid inline JSON ({preview!r}): {exc}"
+        ) from exc
+
+    if isinstance(parsed, dict) and isinstance(parsed.get("items"), list):
+        items = parsed["items"]
+    elif isinstance(parsed, list):
+        items = parsed
+    else:
+        raise ValueError("Legend --spec JSON must be a list of item objects (or {'items': [...]}).")
+
+    for idx, item in enumerate(items):
+        if not isinstance(item, dict) or "label" not in item:
+            raise ValueError(f"Legend item at index {idx} must be an object containing a 'label' key.")
+    return items
+
+
+def _parent_pid_of(pid: int) -> Optional[int]:
+    """Return the parent PID of `pid`, or None if unavailable."""
+    if pid <= 0:
+        return None
+    # Fast path on Linux: /proc/<pid>/stat
+    proc_stat = Path(f"/proc/{pid}/stat")
+    try:
+        if proc_stat.is_file():
+            content = proc_stat.read_text(encoding="utf-8", errors="replace")
+            # Comm field is enclosed in parentheses and may itself contain spaces/parens
+            after_comm = content.rsplit(")", 1)[1].split()
+            ppid = int(after_comm[1])
+            return ppid if ppid > 0 and ppid != pid else None
+    except (OSError, IndexError, ValueError):
+        pass
+
+    if sys.platform == "win32":
+        return _win32_parent_map().get(pid)
+
+    # POSIX fallback (macOS, FreeBSD, etc.)
+    try:
+        res = subprocess.run(
+            ["ps", "-o", "ppid=", "-p", str(pid)],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            ppid = int(res.stdout.strip())
+            return ppid if ppid > 0 and ppid != pid else None
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    return None
+
+
+def _win32_parent_map() -> dict[int, int]:
+    """Build {pid: ppid} snapshot on Windows using stdlib ctypes Toolhelp32."""
+    if sys.platform != "win32":
+        return {}
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        TH32CS_SNAPPROCESS = 0x00000002
+        INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+
+        class PROCESSENTRY32(ctypes.Structure):
+            _fields_ = [
+                ("dwSize", wintypes.DWORD),
+                ("cntUsage", wintypes.DWORD),
+                ("th32ProcessID", wintypes.DWORD),
+                ("th32DefaultHeapID", ctypes.POINTER(ctypes.c_ulong)),
+                ("th32ModuleID", wintypes.DWORD),
+                ("cntThreads", wintypes.DWORD),
+                ("th32ParentProcessID", wintypes.DWORD),
+                ("pcPriClassBase", ctypes.c_long),
+                ("dwFlags", wintypes.DWORD),
+                ("szExeFile", ctypes.c_char * 260),
+            ]
+
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        snap = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+        if snap == INVALID_HANDLE_VALUE:
+            return {}
+        try:
+            entry = PROCESSENTRY32()
+            entry.dwSize = ctypes.sizeof(PROCESSENTRY32)
+            parents: dict[int, int] = {}
+            if kernel32.Process32First(snap, ctypes.byref(entry)):
+                while True:
+                    parents[int(entry.th32ProcessID)] = int(entry.th32ParentProcessID)
+                    if not kernel32.Process32Next(snap, ctypes.byref(entry)):
+                        break
+            return parents
+        finally:
+            kernel32.CloseHandle(snap)
+    except Exception:
+        return {}
+
+
+def get_ancestor_pids(start_pid: Optional[int] = None, max_depth: int = 16) -> list[int]:
+    """Return ordered list of ancestor PIDs [ppid, pppid, ...] from nearest upward."""
+    ancestors: list[int] = []
+    seen: set[int] = set()
+    if start_pid is None:
+        ppid = os.getppid()
+        if ppid > 0:
+            ancestors.append(ppid)
+            seen.add(ppid)
+        cur = ppid
+    else:
+        cur = start_pid
+        seen.add(cur)
+
+    win_map = _win32_parent_map() if sys.platform == "win32" else None
+
+    while cur and cur > 1 and len(ancestors) < max_depth:
+        nxt = win_map.get(cur) if win_map is not None else _parent_pid_of(cur)
+        if nxt is None or nxt <= 0 or nxt in seen:
+            break
+        ancestors.append(nxt)
+        seen.add(nxt)
+        cur = nxt
+    return ancestors
+
+
+def _gmt_session_dirs(gmt_bin: str = "gmt") -> list[Path]:
+    """
+    Return candidate GMT modern-mode session directories in priority order,
+    mirroring GMT's gmt_init.c (GMT_SESSIONDIR -> GMT_USERDIR/sessions -> ~/.gmt/sessions -> tmpdir).
+    """
+    dirs: list[Path] = []
+    env_sdir = os.environ.get("GMT_SESSIONDIR")
+    if env_sdir:
+        dirs.append(Path(env_sdir))
+
+    env_udir = os.environ.get("GMT_USERDIR")
+    if env_udir:
+        dirs.append(Path(env_udir) / "sessions")
+
+    dirs.append(Path.home() / ".gmt" / "sessions")
+    dirs.append(Path(tempfile.gettempdir()))
+
+    existing = [d for d in dirs if d.is_dir()]
+    if existing:
+        return existing
+
+    # Fallback: ask GMT directly for its configured userdir
+    try:
+        res = subprocess.run(
+            [gmt_bin, "--show-userdir"],
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=False,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            udir_sessions = Path(res.stdout.strip()) / "sessions"
+            if udir_sessions.is_dir():
+                return [udir_sessions]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return []
+
+
+def resolve_gmt_session_name(
+    gmt_bin: str = "gmt",
+    session_name: Optional[str] = None,
+    session_dirs: Optional[list[Path]] = None,
+    ancestors: Optional[list[int]] = None,
+) -> str:
+    """
+    Resolve the active GMT 6 modern-mode session name reliably across shells,
+    subshells, wrapper launchers (uv run, conda run), and Windows Git Bash/MSYS2.
+    """
+    if session_name:
+        return session_name
+    env_name = os.environ.get("GMT_SESSION_NAME")
+    if env_name:
+        return env_name
+
+    anc_list = ancestors if ancestors is not None else get_ancestor_pids()
+    sdirs = session_dirs if session_dirs is not None else _gmt_session_dirs(gmt_bin)
+
+    for pid in anc_list:
+        target = f"gmt_session.{pid}"
+        for sdir in sdirs:
+            if (sdir / target).is_dir():
+                return str(pid)
+
+    # Mirror gmt_api.c fallback on Windows bash where GMT uses grandparent PID (PPPID)
+    if sys.platform == "win32" and os.environ.get("SHELL") and len(anc_list) >= 2:
+        return str(anc_list[1])
+
+    return str(anc_list[0]) if anc_list else str(os.getppid())
 
 
 def rounded_rect(ctx: cairo.Context, x: float, y: float, w: float, h: float, r: float) -> None:
@@ -162,7 +494,7 @@ def _configure_layout(
         layout.set_width(int(round(max_width_pt * Pango.SCALE)))
         layout.set_wrap(Pango.WrapMode.WORD_CHAR)
 
-    # Prepend RLE/RLM for reliable RTL base direction in mixed Persian/English strings
+    # Prepend RLE..PDF for deterministic RTL base direction in mixed Persian/English strings
     prepared = text
     if rtl and not markup:
         prepared = "\u202b" + text + "\u202c"
@@ -197,7 +529,7 @@ def render_text_eps(
     png_dpi: int = 300,
 ) -> Tuple[float, float]:
     """
-    Render shaped Persian/BiDi text to a vector-outlined EPS file.
+    Render shaped Persian/BiDi text to a 100% vector-outlined EPS file.
     Returns (width_cm, height_cm).
     """
     if farsi_digits:
@@ -239,14 +571,14 @@ def render_text_eps(
     bd_rgba = parse_color(border)
     hl_rgba = parse_color(halo_color)
 
-    def draw(ctx: cairo.Context) -> None:
+    def draw(ctx: cairo.Context, for_ps: bool) -> None:
         ctx.save()
         ctx.translate(canvas_w / 2.0, canvas_h / 2.0)
         if angle != 0.0:
             ctx.rotate(rad)
         ctx.translate(-box_w / 2.0, -box_h / 2.0)
 
-        # Optional background + border box
+        backdrop_rgb = (1.0, 1.0, 1.0)
         if bg_rgba or bd_rgba:
             bx = extra / 2.0
             by = extra / 2.0
@@ -254,10 +586,10 @@ def render_text_eps(
             bh = box_h - extra
             rounded_rect(ctx, bx, by, bw, bh, radius)
             if bg_rgba:
-                ctx.set_source_rgba(*bg_rgba)
+                backdrop_rgb = _set_source_color(ctx, bg_rgba, for_ps=for_ps, bg_rgb=backdrop_rgb)
                 ctx.fill_preserve()
             if bd_rgba:
-                ctx.set_source_rgba(*bd_rgba)
+                _set_source_color(ctx, bd_rgba, for_ps=for_ps, bg_rgb=backdrop_rgb)
                 ctx.set_line_width(border_width)
                 ctx.stroke()
             else:
@@ -269,12 +601,13 @@ def render_text_eps(
         PangoCairo.layout_path(ctx, lay)
 
         if hl_rgba and halo_width > 0:
-            ctx.set_source_rgba(*hl_rgba)
+            halo_rgb = _set_source_color(ctx, hl_rgba, for_ps=for_ps, bg_rgb=backdrop_rgb)
             ctx.set_line_width(halo_width)
             ctx.set_line_join(cairo.LINE_JOIN_ROUND)
             ctx.stroke_preserve()
+            backdrop_rgb = halo_rgb
 
-        ctx.set_source_rgba(*fg_rgba)
+        _set_source_color(ctx, fg_rgba, for_ps=for_ps, bg_rgb=backdrop_rgb)
         ctx.fill()
         ctx.restore()
 
@@ -283,7 +616,7 @@ def render_text_eps(
     ps_surf = cairo.PSSurface(str(out_eps), canvas_w, canvas_h)
     ps_surf.set_eps(True)
     ps_ctx = cairo.Context(ps_surf)
-    draw(ps_ctx)
+    draw(ps_ctx, for_ps=True)
     ps_surf.show_page()
     ps_surf.finish()
 
@@ -294,7 +627,7 @@ def render_text_eps(
         img_surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, img_w, img_h)
         img_ctx = cairo.Context(img_surf)
         img_ctx.scale(scale, scale)
-        draw(img_ctx)
+        draw(img_ctx, for_ps=False)
         Path(output_png).parent.mkdir(parents=True, exist_ok=True)
         img_surf.write_to_png(str(output_png))
 
@@ -302,12 +635,12 @@ def render_text_eps(
 
 
 def render_legend_eps(
-    items: list[dict],
+    items: list[dict[str, Any]],
     output_eps: str | Path,
     title: Optional[str] = None,
     font: str = "Estedad Regular 9",
     title_font: str = "Vazirmatn Bold 10",
-    bg: str = "#fffffff0",
+    bg: str = "#ffffff",
     border: str = "#334155",
     border_width: float = 0.75,
     pad: float = 8.0,
@@ -317,7 +650,9 @@ def render_legend_eps(
     farsi_digits: bool = False,
 ) -> Tuple[float, float]:
     """
-    Render a clean RTL Persian map legend box as pure vector EPS.
+    Render a clean RTL Persian map legend box as 100% pure vector EPS
+    (all internal colors pre-composited to opaque RGB so Cairo never emits
+    fallback raster images).
     Each item dict supports:
       {"label": "گسل فعال", "type": "line"|"dashed"|"circle"|"triangle"|"square"|"box",
        "color": "#dc2626", "stroke": "#111827", "width": 1.6}
@@ -325,7 +660,6 @@ def render_legend_eps(
     scratch = cairo.RecordingSurface(cairo.CONTENT_COLOR_ALPHA, None)
     sctx = cairo.Context(scratch)
 
-    title_layout = None
     title_h = 0.0
     max_label_w = 0.0
 
@@ -338,11 +672,11 @@ def render_legend_eps(
 
     row_metrics = []
     for it in items:
-        lbl = to_persian_digits(it["label"]) if farsi_digits else it["label"]
+        lbl = to_persian_digits(str(it["label"])) if farsi_digits else str(it["label"])
         lay = _configure_layout(sctx, lbl, font, align="right", rtl=True)
         _, log = lay.get_extents()
         lw = log.width / Pango.SCALE
-        lh = max(12.0, log.height / Pango.SCALE)
+        lh = max(8.5, log.height / Pango.SCALE)
         max_label_w = max(max_label_w, lw)
         row_metrics.append((it, lbl, lw, lh))
 
@@ -358,12 +692,14 @@ def render_legend_eps(
 
     bg_rgba = parse_color(bg)
     bd_rgba = parse_color(border)
+    backdrop_rgb = (1.0, 1.0, 1.0)
+
     rounded_rect(ctx, 1.0, 1.0, box_w - 2.0, box_h - 2.0, radius)
     if bg_rgba:
-        ctx.set_source_rgba(*bg_rgba)
+        backdrop_rgb = _set_source_color(ctx, bg_rgba, for_ps=True, bg_rgb=backdrop_rgb)
         ctx.fill_preserve()
     if bd_rgba:
-        ctx.set_source_rgba(*bd_rgba)
+        _set_source_color(ctx, bd_rgba, for_ps=True, bg_rgb=backdrop_rgb)
         ctx.set_line_width(border_width)
         ctx.stroke()
     else:
@@ -378,12 +714,12 @@ def render_legend_eps(
         ctx.save()
         ctx.translate(box_w - pad - tw, y)
         PangoCairo.layout_path(ctx, t_lay)
-        ctx.set_source_rgba(0.06, 0.09, 0.16, 1.0)
+        ctx.set_source_rgb(0.06, 0.09, 0.16)
         ctx.fill()
         ctx.restore()
         y += t_log.height / Pango.SCALE + 2.0
-        # Subtle divider under title
-        ctx.set_source_rgba(0.58, 0.64, 0.72, 0.55)
+        # Opaque divider under title (avoids PostScript alpha fallback rasterization)
+        _set_source_color(ctx, (0.58, 0.64, 0.72, 0.55), for_ps=True, bg_rgb=backdrop_rgb)
         ctx.set_line_width(0.5)
         ctx.move_to(pad, y)
         ctx.line_to(box_w - pad, y)
@@ -403,7 +739,7 @@ def render_legend_eps(
 
         ctx.save()
         if kind in ("line", "dashed"):
-            ctx.set_source_rgba(*col)
+            _set_source_color(ctx, col, for_ps=True, bg_rgb=backdrop_rgb)
             ctx.set_line_width(sw)
             if kind == "dashed":
                 ctx.set_dash([4.0, 2.5])
@@ -414,10 +750,10 @@ def render_legend_eps(
             cx = (swatch_x_left + swatch_x_right) / 2.0
             r = float(it.get("size", 3.6))
             ctx.arc(cx, cy, r, 0, 2 * math.pi)
-            ctx.set_source_rgba(*col)
+            swatch_rgb = _set_source_color(ctx, col, for_ps=True, bg_rgb=backdrop_rgb)
             ctx.fill_preserve()
             if stk:
-                ctx.set_source_rgba(*stk)
+                _set_source_color(ctx, stk, for_ps=True, bg_rgb=swatch_rgb)
                 ctx.set_line_width(0.7)
                 ctx.stroke()
             else:
@@ -429,10 +765,10 @@ def render_legend_eps(
             ctx.line_to(cx + r, cy + r * 0.8)
             ctx.line_to(cx - r, cy + r * 0.8)
             ctx.close_path()
-            ctx.set_source_rgba(*col)
+            swatch_rgb = _set_source_color(ctx, col, for_ps=True, bg_rgb=backdrop_rgb)
             ctx.fill_preserve()
             if stk:
-                ctx.set_source_rgba(*stk)
+                _set_source_color(ctx, stk, for_ps=True, bg_rgb=swatch_rgb)
                 ctx.set_line_width(0.7)
                 ctx.stroke()
             else:
@@ -442,10 +778,10 @@ def render_legend_eps(
             bw = swatch_w * 0.65 if kind == "box" else 7.0
             bh = 7.0
             ctx.rectangle(cx - bw / 2.0, cy - bh / 2.0, bw, bh)
-            ctx.set_source_rgba(*col)
+            swatch_rgb = _set_source_color(ctx, col, for_ps=True, bg_rgb=backdrop_rgb)
             ctx.fill_preserve()
             if stk:
-                ctx.set_source_rgba(*stk)
+                _set_source_color(ctx, stk, for_ps=True, bg_rgb=swatch_rgb)
                 ctx.set_line_width(0.7)
                 ctx.stroke()
             else:
@@ -456,7 +792,7 @@ def render_legend_eps(
         ctx.save()
         ctx.translate(swatch_x_left - gap_swatch - lw, y)
         PangoCairo.layout_path(ctx, lay)
-        ctx.set_source_rgba(0.06, 0.09, 0.16, 1.0)
+        ctx.set_source_rgb(0.06, 0.09, 0.16)
         ctx.fill()
         ctx.restore()
 
@@ -478,8 +814,13 @@ def place_eps_in_gmt(
     paper_xy: Optional[str] = None,
     justify: str = "MC",
     offset: Optional[str] = None,
+    transparency: float = 0.0,
+    session_name: Optional[str] = None,
 ) -> None:
-    """Place a rendered EPS onto the active GMT 6 modern-mode session using `gmt image`."""
+    """Place a rendered EPS onto the active GMT 6 modern-mode session using ``gmt image``."""
+    if (lon is None) != (lat is None):
+        raise ValueError("Both --lon and --lat must be provided together.")
+
     if lon is not None and lat is not None:
         d_arg = f"-Dg{lon}/{lat}+j{justify}+w{width_cm:.4f}c"
     elif anchor:
@@ -488,28 +829,34 @@ def place_eps_in_gmt(
     elif paper_xy:
         d_arg = f"-Dx{paper_xy}+j{justify}+w{width_cm:.4f}c"
     else:
-        raise ValueError("Provide either (--lon & --lat), --anchor (e.g. TL/TC/BR), or --paper-xy (e.g. 5c/10c)")
+        raise ValueError(
+            "Provide either (--lon & --lat), --anchor (e.g. TL/TC/BR), or --paper-xy (e.g. 5c/10c)."
+        )
 
     if offset:
         d_arg += f"+o{offset}"
 
     cmd = [gmt_bin, "image", str(eps_path), d_arg]
+    if transparency and transparency > 0.0:
+        if not (0.0 <= transparency <= 100.0):
+            raise ValueError(f"--transparency must be between 0 and 100 (got {transparency}).")
+        cmd.append(f"-t{transparency:g}")
+
     env = os.environ.copy()
-    # Attach to the calling shell's GMT 6 modern-mode session (keyed by parent PID unless overridden)
-    env.setdefault("GMT_SESSION_NAME", str(os.getppid()))
+    env["GMT_SESSION_NAME"] = resolve_gmt_session_name(gmt_bin=gmt_bin, session_name=session_name)
     subprocess.run(cmd, check=True, env=env)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Render shaped Persian/RTL vector text & legends for GMT 6."
+        description="Render shaped Persian/RTL vector text and legends for GMT 6."
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     def add_style_args(p: argparse.ArgumentParser) -> None:
         p.add_argument("--font", default="Vazirmatn Bold 12", help='Pango font spec, e.g. "Vazirmatn Bold 12"')
         p.add_argument("--color", default="#0f172a", help="Text color (hex, r,g,b, or name)")
-        p.add_argument("--bg", default=None, help="Background box fill color (e.g. #ffffffdd)")
+        p.add_argument("--bg", default=None, help="Background box fill color (e.g. #ffffff)")
         p.add_argument("--border", default=None, help="Background box border color")
         p.add_argument("--border-width", type=float, default=0.75, help="Box border width in pt")
         p.add_argument("--halo-color", default=None, help="Text halo/stroke color (e.g. white)")
@@ -540,22 +887,40 @@ def main() -> int:
     p_plc.add_argument("--paper-xy", default=None, help="Paper coordinates x/y (e.g. 6c/12c)")
     p_plc.add_argument("--justify", default="MC", help="GMT justification code (default: MC)")
     p_plc.add_argument("--offset", default=None, help="GMT offset dx/dy (e.g. 0.2c/0.2c)")
+    p_plc.add_argument(
+        "--transparency",
+        type=float,
+        default=0.0,
+        help="Vector PDF transparency percentage (0-100) passed to gmt image -t",
+    )
+    p_plc.add_argument("--session-name", default=None, help="Explicit GMT modern-mode session name override")
     add_style_args(p_plc)
 
     p_leg = sub.add_parser("legend", help="Render a Persian vector legend from JSON and optionally place in GMT")
-    p_leg.add_argument("--spec", required=True, help="JSON string or path to JSON file with legend items")
+    p_leg.add_argument("--spec", required=True, help="Inline JSON string, '-' for stdin, or path to JSON file")
     p_leg.add_argument("--title", default=None, help="Legend title in Persian")
     p_leg.add_argument("--font", default="Estedad Regular 9")
     p_leg.add_argument("--title-font", default="Vazirmatn Bold 10")
-    p_leg.add_argument("--bg", default="#fffffff0")
+    p_leg.add_argument("--bg", default="#ffffff", help="Legend background color (default: opaque #ffffff)")
     p_leg.add_argument("--border", default="#334155")
+    p_leg.add_argument("--pad", type=float, default=8.0)
+    p_leg.add_argument("--row-gap", type=float, default=5.0)
+    p_leg.add_argument("--swatch-w", type=float, default=20.0)
     p_leg.add_argument("--farsi-digits", action="store_true")
     p_leg.add_argument("-o", "--output", default=None, help="Output .eps path (temp if placing)")
     p_leg.add_argument("--place", action="store_true", help="Directly place onto active GMT session")
     p_leg.add_argument("--gmt", default=os.environ.get("GMT_BIN", "gmt"))
     p_leg.add_argument("--anchor", default="BL")
+    p_leg.add_argument("--outside", action="store_true")
     p_leg.add_argument("--justify", default="BL")
     p_leg.add_argument("--offset", default="0.25c/0.25c")
+    p_leg.add_argument(
+        "--transparency",
+        type=float,
+        default=0.0,
+        help="Vector PDF transparency percentage (0-100) passed to gmt image -t",
+    )
+    p_leg.add_argument("--session-name", default=None, help="Explicit GMT modern-mode session name override")
 
     args = parser.parse_args()
 
@@ -618,33 +983,66 @@ def main() -> int:
                 paper_xy=args.paper_xy,
                 justify=args.justify,
                 offset=args.offset,
+                transparency=args.transparency,
+                session_name=args.session_name,
             )
         return 0
 
     if args.cmd == "legend":
-        spec_path = Path(args.spec)
-        items = json.loads(spec_path.read_text(encoding="utf-8")) if spec_path.exists() else json.loads(args.spec)
+        items = load_legend_spec(args.spec)
         if args.place and not args.output:
             with tempfile.TemporaryDirectory(prefix="gmt_fa_leg_") as tmp:
                 eps = Path(tmp) / "legend.eps"
                 w, _ = render_legend_eps(
-                    items, eps, title=args.title, font=args.font, title_font=args.title_font,
-                    bg=args.bg, border=args.border, farsi_digits=args.farsi_digits,
+                    items,
+                    eps,
+                    title=args.title,
+                    font=args.font,
+                    title_font=args.title_font,
+                    bg=args.bg,
+                    border=args.border,
+                    pad=args.pad,
+                    row_gap=args.row_gap,
+                    swatch_w=args.swatch_w,
+                    farsi_digits=args.farsi_digits,
                 )
                 place_eps_in_gmt(
-                    eps, w, gmt_bin=args.gmt, anchor=args.anchor,
-                    justify=args.justify, offset=args.offset,
+                    eps,
+                    w,
+                    gmt_bin=args.gmt,
+                    anchor=args.anchor,
+                    outside=args.outside,
+                    justify=args.justify,
+                    offset=args.offset,
+                    transparency=args.transparency,
+                    session_name=args.session_name,
                 )
         else:
             out = args.output or "legend.eps"
             w, h = render_legend_eps(
-                items, out, title=args.title, font=args.font, title_font=args.title_font,
-                bg=args.bg, border=args.border, farsi_digits=args.farsi_digits,
+                items,
+                out,
+                title=args.title,
+                font=args.font,
+                title_font=args.title_font,
+                bg=args.bg,
+                border=args.border,
+                pad=args.pad,
+                row_gap=args.row_gap,
+                swatch_w=args.swatch_w,
+                farsi_digits=args.farsi_digits,
             )
             if args.place:
                 place_eps_in_gmt(
-                    out, w, gmt_bin=args.gmt, anchor=args.anchor,
-                    justify=args.justify, offset=args.offset,
+                    out,
+                    w,
+                    gmt_bin=args.gmt,
+                    anchor=args.anchor,
+                    outside=args.outside,
+                    justify=args.justify,
+                    offset=args.offset,
+                    transparency=args.transparency,
+                    session_name=args.session_name,
                 )
             else:
                 print(f"{out} width={w:.4f}cm height={h:.4f}cm")
