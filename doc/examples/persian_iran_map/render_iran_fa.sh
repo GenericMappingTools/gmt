@@ -14,6 +14,7 @@
 #
 # Contact info: www.generic-mapping-tools.org
 # -------------------------------------------------------------------------------
+# Author:  Mohammad Mohseni Aref (mohseni.aref@gmail.com | https://github.com/mohseniaref)
 # Reproducible GMT 6 Persian Topographic Map of Iran using share/tools/gmt_persian.py
 set -euo pipefail
 

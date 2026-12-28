@@ -14,6 +14,11 @@
 #
 # Contact info: www.generic-mapping-tools.org
 # -------------------------------------------------------------------------------
+#
+# Author:  Mohammad Mohseni Aref
+# Contact: mohseni.aref@gmail.com | https://github.com/mohseniaref
+# Date:    2026-12-28
+# -------------------------------------------------------------------------------
 """
 gmt_persian.py — Persian/RTL/BiDi vector text and legend helper for GMT 6.
 
@@ -49,6 +54,9 @@ Examples:
 """
 
 from __future__ import annotations
+
+__author__ = "Mohammad Mohseni Aref"
+__email__ = "mohseni.aref@gmail.com"
 
 import argparse
 import json
