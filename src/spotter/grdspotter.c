@@ -837,7 +837,7 @@ EXTERN_MSC int GMT_grdspotter (void *V_API, int mode, void *args) {
 		for (len = strlen (Ctrl->G.file); len > 0 && Ctrl->G.file[len] != '.'; len--);
 		if (Ctrl->G.file[len] == '.') {	/* Make a filename template from the CVA filename using the period as delimiter */
 			gmt_substr_n(format, sizeof(format), Ctrl->G.file, len);	/* Should keep the prefix from a file called prefix.ext */
-			strcat (format, "_%%d");		/* Make filenames like prefix_#.ext */
+			gmt_strcat_n(format, sizeof(format), "_%%d");		/* Make filenames like prefix_#.ext */
 			gmt_strcat_n(format, sizeof(format), &Ctrl->G.file[len]);	/* Should add the extension from said file */
 		}
 		CVA_inc = gmt_M_memory (GMT, NULL, G->header->size, gmt_grdfloat);

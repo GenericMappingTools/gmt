@@ -875,7 +875,7 @@ static int parse(struct GMT_CTRL *GMT, struct PSCONVERT_CTRL *Ctrl, struct GMT_O
 				break;
 			case 'C':	/* Append extra custom GS options (repeatable) */
 				Ctrl->C.active = true;
-				if (Ctrl->C.arg[0]) strcat (Ctrl->C.arg, " ");
+				if (Ctrl->C.arg[0]) gmt_strcat_n(Ctrl->C.arg, sizeof(Ctrl->C.arg), " ");
 				gmt_strcat_n(Ctrl->C.arg, sizeof(Ctrl->C.arg), opt->arg);	/* Append to list of extra GS options */
 				break;
 			case 'D':	/* Change output directory */

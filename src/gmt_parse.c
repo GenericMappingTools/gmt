@@ -450,7 +450,7 @@ GMT_LOCAL struct GMT_OPTION *gmtparse_fix_gdal_files (struct GMT_OPTION *opt) {
 		char t[GMT_LEN256] = {""};
 		pch[0] = '\0';
 		strncpy (t, opt->arg, GMT_LEN256-1);
-		strcat (t, "=gd");
+		gmt_strcat_n(t, sizeof(t), "=gd");
 		pch[0] = '+';			/* Restore what we have erased 2 lines above */
 		gmt_strcat_n(t, sizeof(t), pch);
 		gmt_M_str_free (opt->arg);	/* free it so that we can extend it */

@@ -13959,7 +13959,7 @@ int gmt_pickdefaults (struct GMT_CTRL *GMT, bool lines, struct GMT_OPTION *optio
 			continue;		/* Skip other and empty options */
 		if (lines) record[0] = '\0';	/* Start over */
 		if (!lines && n)
-			strcat (record, " ");	/* Separate by spaces */
+			gmt_strcat_n(record, sizeof(record), " ");	/* Separate by spaces */
 		param = gmtlib_getparameter (GMT, opt->arg);
 		if (*param == '\0') {
 			/* if keyword unknown */

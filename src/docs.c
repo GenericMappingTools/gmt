@@ -159,7 +159,7 @@ EXTERN_MSC int GMT_docs (void *V_API, int mode, void *args) {
 					snprintf (view, PATH_MAX, "%s %s", (gmt_session_code[id] == 'p') ? ps_viewer : file_viewer, name);
 					got_file = true;
 #ifdef __APPLE__
-					if (!strncmp (ps_viewer, "gv", 2U)) strcat (view, " &");	/* Need to put gv in the background */
+					if (!strncmp (ps_viewer, "gv", 2U)) gmt_strcat_n(view, sizeof(view), " &");	/* Need to put gv in the background */
 #endif
 				}
 				else {	/* Append more arguments to the same open command */

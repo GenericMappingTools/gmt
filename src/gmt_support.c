@@ -19101,14 +19101,14 @@ bool gmt_run_process_get_first_line (struct GMT_CTRL *GMT, char *program, char *
 	else	/* No spaces, just copy */
 		strncpy (cmd, program, PATH_MAX-1);
 	if (arg) {	/* Append the command argument */
-		strcat (cmd, " ");
+		gmt_strcat_n(cmd, sizeof(cmd), " ");
 		gmt_strcat_n(cmd, sizeof(cmd), arg);
 	}
 	/* Finally, append redirection of errors */
 #ifdef WIN32
-	strcat (cmd, " 2> NUL");
+	gmt_strcat_n(cmd, sizeof(cmd), " 2> NUL");
 #else
-	strcat (cmd, " 2> /dev/null");
+	gmt_strcat_n(cmd, sizeof(cmd), " 2> /dev/null");
 #endif
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "gmt_run_process_get_first_line: Pass to popen: [%s]\n", cmd);
 

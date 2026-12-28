@@ -2946,8 +2946,8 @@ GMT_LOCAL void gmtio_build_segheader_from_ogr (struct GMT_CTRL *GMT, unsigned in
 	gmtio_build_text_from_ogr (GMT, S, buffer);	/* Fill in the buffer for -D, -G, Z etc */
 
 	if (gmt_polygon_is_hole (GMT, S))		/* Indicate this is a polygon hole [Default is perimeter] */
-		strcat (buffer, " -Ph");
-	if (S->header && buffer[0] && strcmp (S->header, buffer)) {strcat (buffer, " "); gmt_strcat_n(buffer, sizeof(buffer), S->header);}	/* Append rest of previous header */
+		gmt_strcat_n(buffer, sizeof(buffer), " -Ph");
+	if (S->header && buffer[0] && strcmp (S->header, buffer)) {gmt_strcat_n(buffer, sizeof(buffer), " "); gmt_strcat_n(buffer, sizeof(buffer), S->header);}	/* Append rest of previous header */
 	if (S->header) gmt_M_str_free (S->header);
 	S->header = strdup (buffer);
 }
@@ -3775,13 +3775,13 @@ GMT_LOCAL void *gmtio_ascii_input (struct GMT_CTRL *GMT, FILE *fp, uint64_t *n, 
 						gmt_fgets (GMT, &line[1], GMT_BUFSIZ-1, fp);	/* Start at position 1 since # placed already and required for gmtio_ogr_parser to work */
 						gmtio_ogr_parser (GMT, line);	/* Parsed a GMT/OGR record */
 						gmtio_build_text_from_ogr (GMT, NULL, GMT->current.io.segment_header);	/* Fill in the buffer for -D, -G, Z etc */
-						if (strstr (line, "@H")) strcat (GMT->current.io.segment_header, " -Ph");	/* Sometimes a @P or @H record instead */
+						if (strstr (line, "@H")) gmt_strcat_n(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), " -Ph");	/* Sometimes a @P or @H record instead */
 						/* May also have a second comment record with just @P or @ H so check for this case */
 						if ((c = fgetc (fp)) == '#') {	/* Possibly, this record starts with a comment character # */
 							line[0] = (char)c;	/* Since we ate the # already we place it here manually */
 							gmt_fgets (GMT, &line[1], GMT_BUFSIZ-1, fp);	/* Start at position 1 since # placed already and required for gmtio_ogr_parser to work */
 							gmtio_ogr_parser (GMT, line);	/* Parse a possible GMT/OGR record (just returns if no OGR data there) */
-							if (strstr (line, "@H")) strcat (GMT->current.io.segment_header, " -Ph");	/* Add the hole designation to the polygon option */
+							if (strstr (line, "@H")) gmt_strcat_n(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), " -Ph");	/* Add the hole designation to the polygon option */
 						}
 						else	/* Not a comment record; put that character back on the stream and move on */
 							ungetc (c, fp);
