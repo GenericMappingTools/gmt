@@ -17,6 +17,7 @@
 #
 # Author:  Mohammad Mohseni Aref
 # Contact: mohseni.aref@gmail.com | https://github.com/mohseniaref
+# ORCID:   https://orcid.org/0000-0003-3735-178X
 # Date:    2026-12-28
 # -------------------------------------------------------------------------------
 """
