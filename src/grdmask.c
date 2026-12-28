@@ -315,7 +315,7 @@ EXTERN_MSC int GMT_grdmask (void *V_API, int mode, void *args) {
 	openmp_int *d_col = NULL, d_row = 0, max_d_col = 0, rowu, colu;
 	uint64_t ij, k, seg;
 
-	char text_item[GMT_LEN64] = {""}, *node_is_set = NULL;
+	char text_item[GMT_BUFSIZ] = {""}, *node_is_set = NULL;
 
 	gmt_grdfloat mask_val[3], value, z_to_set;
 

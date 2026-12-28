@@ -543,7 +543,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSMECA_CTRL *Ctrl, struct GMT_OPT
 						opt->arg[strlen(opt->arg)-1] = '\0';
 					}
 					txt[0] = txt_b[0] = txt_c[0] = '\0';
-					sscanf (&opt->arg[1], "%[^/]/%[^/]/%s", txt, txt_b, txt_c);
+					gmt_sscanf_n(&opt->arg[1], "%[^/]/%[^/]/%s", txt, sizeof(txt), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 					if (txt[0]) Ctrl->S.scale = gmt_M_to_inch (GMT, txt);
 					if (txt_b[0]) Ctrl->S.font.size = gmt_convert_units (GMT, txt_b, GMT_PT, GMT_PT);
 					if (txt_c[0]) Ctrl->S.offset[1] = gmt_convert_units (GMT, txt_c, GMT_PT, GMT_INCH);
@@ -846,7 +846,8 @@ EXTERN_MSC int GMT_psmeca (void *V_API, int mode, void *args) {
 					strncpy (tmp_buffer, S->text[row], GMT_LEN256);
 					if (n_comma == 2)	/* CSV file so we must handle that first */
 						gmt_strrepc (tmp_buffer, ',', ' ');
-					n_scanned = sscanf (tmp_buffer, "%s %s %[^\n]s\n", Xstring, Ystring, event_title);
+					n_scanned = gmt_sscanf_n(tmp_buffer, "%s %s %[^\n]s\n", Xstring, sizeof(Xstring), Ystring, sizeof(Ystring),
+						event_title, sizeof(event_title));
 					if (n_scanned >= 2) { /* Got new x,y coordinates and possibly event title */
 						unsigned int type;
 						if (Ctrl->A.mode == SEIS_CART_OFFSET) {	/* Cartesian dx and dy in plot units */

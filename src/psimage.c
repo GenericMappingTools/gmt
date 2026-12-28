@@ -151,7 +151,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSIMAGE_CTRL *Ctrl, struct GMT_OP
 	for (opt = options; opt; opt = opt->next) {	/* Process all the options given */
 		if (opt->option == 'C') { /* Deprecated */
 			GMT_Report (API, GMT_MSG_COMPAT, "-C option is deprecated, use -Dx instead.\n");
-			n = sscanf (opt->arg, "%[^/]/%[^/]/%2s", txt_a, txt_b, txt_c);
+			n = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%2s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 			sprintf (cstring, "x%s/%s", txt_a, txt_b);	/* Build +x modifier* for -D */
 			if (n == 3) {	/* Append modifier +j with given argument */
 				strcat (cstring, "+j");

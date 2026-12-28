@@ -748,7 +748,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFILTER_CTRL *Ctrl, struct GMT_
 				}
 				else {
 					Ctrl->A.mode = opt->arg[0];
-					sscanf (&opt->arg[1], "%[^/]/%s", a, b);
+					gmt_sscanf_n(&opt->arg[1], "%[^/]/%s", a, sizeof(a), b, sizeof(b));
 					Ctrl->A.x = atof (a);
 					Ctrl->A.y = atof (b);
 				}
@@ -795,7 +795,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFILTER_CTRL *Ctrl, struct GMT_
 							if ((p = strstr (c, "+c"))) Ctrl->F.center = true;
 							c[0] = '\0';	/* Hide modifiers */
 						}
-						if (sscanf (&txt[1], "%[^/]/%s", a, b) != 2) {	/* Get filter width and bin width */
+						if (gmt_sscanf_n(&txt[1], "%[^/]/%s", a, sizeof(a), b, sizeof(b)) != 2) {	/* Get filter width and bin width */
 							GMT_Report (API, GMT_MSG_ERROR, "Option -Fh: Must supply <filterwidth>/<binwidth>\n");
 							n_errors++;
 						}
@@ -822,7 +822,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFILTER_CTRL *Ctrl, struct GMT_
 						if (c) c[0] = '+';	/* Restore modifiers */
 					}
 					else if (strchr (txt, '/')) {	/* Gave xwidth/ywidth for rectangular Cartesian filtering */
-						sscanf (&txt[1], "%[^/]/%s", a, b);
+						gmt_sscanf_n(&txt[1], "%[^/]/%s", a, sizeof(a), b, sizeof(b));
 						Ctrl->F.width  = grdfilter_get_filter_width (API, Ctrl, a);
 						Ctrl->F.width2 = grdfilter_get_filter_width (API, Ctrl, b);
 						Ctrl->F.rect = true;

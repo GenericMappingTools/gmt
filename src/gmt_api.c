@@ -16165,7 +16165,7 @@ int GMT_Extract_Region (void *V_API, char *file, double wesn[]) {
 
 	while (!found && gmt_fgets (API->GMT, line, GMT_LEN256, fp)) {
 		if (!strncmp (&line[2], "PROJ", 4)) {	/* Search for the PROJ tag in the ps file */
-			sscanf (&line[8], "%*s %s %s %s %s", xx1, xx2, yy1, yy2);
+			gmt_sscanf_n(&line[8], "%*s %s %s %s %s", xx1, sizeof(xx1), xx2, sizeof(xx2), yy1, sizeof(yy1), yy2, sizeof(yy2));
 			wesn[XLO] = atof (xx1);		wesn[XHI] = atof (xx2);
 			wesn[YLO] = atof (yy1);		wesn[YHI] = atof (yy2);
 			if (wesn[XLO] > 180.0 && wesn[XHI] > 180.0) {

@@ -223,7 +223,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSEGYZ_CTRL *Ctrl, struct GMT_OP
 			case 'D':	/* trace scaling */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->D.active);
 				if (strchr (opt->arg, '/')) {
-					sscanf (opt->arg, "%[^/]/%lf", txt_a, &Ctrl->D.value[GMT_Y]);
+					gmt_sscanf_n(opt->arg, "%[^/]/%lf", txt_a, sizeof(txt_a), &Ctrl->D.value[GMT_Y]);
 					Ctrl->D.value[GMT_X] = atof (txt_a);
 				}
 				else
@@ -282,7 +282,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSEGYZ_CTRL *Ctrl, struct GMT_OP
 				break;
 			case 'S':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->S.active);
-				if (sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b) == 2) {
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) == 2) {
 					txt[0] = txt_a;	txt[1] = txt_b;
 					for (k = 0; k < 2; k++) {
 						switch (txt[k][0]) {

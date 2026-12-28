@@ -487,7 +487,7 @@ EXTERN_MSC int GMT_xyz2grd (void *V_API, int mode, void *args) {
 		}
 		/* ESRI grids are scanline oriented (top to bottom), as are the GMT grids */
 		row = col = 0;
-		if (fscanf (fp, "%s", line) != 1) {
+		if (gmt_fscanf_n(fp, "%s", line, sizeof(line)) != 1) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to read nodata-flag or first data record from ESRI file\n");
 			Return (GMT_DATA_READ_ERROR);
 		}

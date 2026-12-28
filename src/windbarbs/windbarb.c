@@ -266,7 +266,8 @@ int gmt_parse_barb (struct GMT_CTRL *GMT, char *text, struct GMT_BARB_ATTR *B, u
 	if (gmt_M_compat_check (GMT, 4) && (strchr (text, '/') && !strchr (text, '+'))) {	/* Old-style args */
 		GMT_Report (GMT->parent, GMT_MSG_COMPAT, "Warning: Barb barbwidth/barblength/barbangle/barbscale is deprecated; see -Q documentation.\n");
 		if (text[0]) {	/* We specified the four parameters */
-			if (sscanf (text, "%[^/]/%[^/]/%[^/]/%s", txt_a, txt_b, txt_c, txt_d) != 4) {
+			if (gmt_sscanf_n(text, "%[^/]/%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c),
+				txt_d, sizeof(txt_d)) != 4) {
 				GMT_Report (GMT->parent, GMT_MSG_NORMAL, "Syntax error -Q option: Could not decode barbwidth/barblength/barbangle/barbscale\n");
 				error++;
 			}
@@ -284,7 +285,7 @@ int gmt_parse_barb (struct GMT_CTRL *GMT, char *text, struct GMT_BARB_ATTR *B, u
 			error += gmt_parse_barb_v5 (GMT, text, B, mode);
 		}
 		else {	/* Size, plus possible attributes */
-			j = sscanf (text, "%[^+]%s", txt_a, txt_b);	/* txt_a should be symbols size with any +<modifiers> in txt_b */
+			j = gmt_sscanf_n(text, "%[^+]%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));	/* txt_a should be symbols size with any +<modifiers> in txt_b */
 			if (j == 1) txt_b[0] = 0;	/* No modifiers present, set txt_b to empty */
 			if (j >= 1) B->length = gmt_M_to_inch (GMT, txt_a);	/* Length of barb */
 			error += gmt_parse_barb_v5 (GMT, txt_b, B, mode);

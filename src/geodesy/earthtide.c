@@ -1373,7 +1373,7 @@ static int parse(struct GMT_CTRL *GMT, struct EARTHTIDE_CTRL *Ctrl, struct GMT_O
 				break;
 			case 'L':	/* Location for time-series */
 				n_errors += gmt_M_repeated_module_option(API, Ctrl->L.active);
-				if (sscanf(opt->arg, "%[^/]/%s", txt_a, txt_b) != 2) {
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) != 2) {
 					GMT_Report(API, GMT_MSG_ERROR, "Option -C: Expected -C<lon>/<lat>\n");
 					n_errors++;
 				}

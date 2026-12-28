@@ -265,7 +265,7 @@ static int parse (struct GMT_CTRL *GMT, struct GPSGRIDDER_CTRL *Ctrl, struct GMT
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
 				if (strchr (opt->arg, '/') && strstr (opt->arg, "+f") == NULL) {	/* Old-style file deprecated specification */
 					if (gmt_M_compat_check (API->GMT, 5)) {	/* OK */
-						sscanf (&opt->arg[k], "%lf/%s", &Ctrl->C.value, p);
+						gmt_sscanf_n(&opt->arg[k], "%lf/%s", &Ctrl->C.value, p, sizeof(p));
 						Ctrl->C.file = strdup (p);
 					}
 					else {

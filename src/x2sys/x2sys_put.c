@@ -289,7 +289,7 @@ EXTERN_MSC int GMT_x2sys_put (void *V_API, int mode, void *args) {
 		Return (GMT_DATA_READ_ERROR);
 	}
 	while (line[0] == '>') {	/* Next segment */
-		sscanf (line, "> %s", track);
+		gmt_sscanf_n(line, "> %s", track, sizeof(track));
 
 		/* Determine if this track is already in the data base */
 

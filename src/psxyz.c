@@ -453,7 +453,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSXYZ_CTRL *Ctrl, struct GMT_OPTI
 				break;
 			case 'D':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->D.active);
-				if ((n = sscanf (opt->arg, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c)) < 2) {
+				if ((n = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c))) < 2) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -D: Give x and y [and z] offsets\n");
 					n_errors++;
 				}
@@ -2161,8 +2161,11 @@ EXTERN_MSC int GMT_psxyz (void *V_API, int mode, void *args) {
 				SH = gmt_get_DS_hidden (L);
 
 				if (seq_legend && seq_n_legends >= 0 && (seq_frequency == GMT_COLOR_AUTO_SEGMENT || seg == 0)) {
-					if (GMT->common.l.item.label_type == GMT_LEGEND_LABEL_HEADER && L->header)	/* Use a segment label if found in header */
-						gmt_extract_label (GMT, L->header, GMT->common.l.item.label, SH->ogr);
+					if (GMT->common.l.item.label_type == GMT_LEGEND_LABEL_HEADER && L->header) {	/* Use a segment label if found in header */
+						char seg_label[GMT_BUFSIZ] = {""};
+						gmt_extract_label(GMT, L->header, seg_label, SH->ogr);
+						strncpy(GMT->common.l.item.label, seg_label, GMT_LEN128-1);
+					}
 					if (polygon || conf_line) {	/* Place a rectangle in the legend */
 						int symbol = S.symbol;
 						struct GMT_PEN *cpen = (Ctrl->L.outline) ? &(Ctrl->L.pen) : NULL;

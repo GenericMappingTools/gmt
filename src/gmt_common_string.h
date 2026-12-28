@@ -44,6 +44,7 @@ extern "C" {
 #include <stdbool.h>
 
 #include <limits.h> /* defines PATH_MAX */
+#include <stdio.h>
 #include <stdlib.h> /* defines _MAX_PATH on WIN32 */
 #ifndef PATH_MAX
 #	define PATH_MAX 1024
@@ -63,6 +64,8 @@ EXTERN_MSC char *gmt_strrep(const char *s1, const char *s2, const char *s3);
 EXTERN_MSC size_t gmt_strlcmp (char *str1, char *str2);
 EXTERN_MSC char *gmt_strdup_noquote(const char *string);
 EXTERN_MSC char *gmt_strrstr (const char *s, const char *m);
+EXTERN_MSC int gmt_sscanf_n(const char *string, const char *format, ...);
+EXTERN_MSC int gmt_fscanf_n(FILE *fp, const char *format, ...);
 
 #ifdef WIN32
 EXTERN_MSC void gmt_dos_path_fix (char *dir);

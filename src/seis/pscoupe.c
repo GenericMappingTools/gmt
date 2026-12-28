@@ -648,7 +648,8 @@ static int parse (struct GMT_CTRL *GMT, struct PSCOUPE_CTRL *Ctrl, struct GMT_OP
 						p[0] = '\0';	/* Chop off modifiers */
 					}
 					/* Process the first 4 args */
-					if (sscanf (&opt->arg[1], "%[^/]/%[^/]/%[^/]/%s", txt_a, txt_b, txt_c, txt_d) != 4) {
+					if (gmt_sscanf_n(&opt->arg[1], "%[^/]/%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b),
+						txt_c, sizeof(txt_c), txt_d, sizeof(txt_d)) != 4) {
 						GMT_Report (API, GMT_MSG_ERROR, "-A requires 4 arguments before modifiers.\n");
 						n_errors++;
 					}
@@ -820,7 +821,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSCOUPE_CTRL *Ctrl, struct GMT_OP
 								opt->arg[strlen(opt->arg)-1] = '\0';
 							}
 							txt_a[0] = txt_b[0] = txt_c[0] = '\0';
-							sscanf (&opt->arg[2], "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+							gmt_sscanf_n(&opt->arg[2], "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 							if (txt_a[0]) Ctrl->S.scale = gmt_M_to_inch (GMT, txt_a);
 							if (txt_b[0]) Ctrl->S.font.size = gmt_convert_units (GMT, txt_b, GMT_PT, GMT_PT);
 							if (txt_c[0]) Ctrl->S.offset[1] = gmt_convert_units (GMT, txt_c, GMT_PT, GMT_INCH);
@@ -977,7 +978,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSCOUPE_CTRL *Ctrl, struct GMT_OP
 						opt->arg[strlen(opt->arg)-1] = '\0';
 					}
 					txt_a[0] = txt_b[0] = txt_c[0] = '\0';
-					sscanf (&opt->arg[1], "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+					gmt_sscanf_n(&opt->arg[1], "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 					if (txt_a[0]) Ctrl->S.scale = gmt_M_to_inch (GMT, txt_a);
 					if (txt_b[0]) Ctrl->S.font.size = gmt_convert_units (GMT, txt_b, GMT_PT, GMT_PT);
 					if (txt_c[0]) Ctrl->S.offset[1] = gmt_convert_units (GMT, txt_c, GMT_PT, GMT_INCH);
@@ -1300,7 +1301,8 @@ EXTERN_MSC int GMT_pscoupe (void *V_API, int mode, void *args) {
 					strncpy (tmp_buffer, S->text[row], GMT_LEN256);
 					if (n_comma == 2)	/* CSV file so we must handle that */
 						gmt_strrepc (tmp_buffer, ',', ' ');
-					n_scanned = sscanf (tmp_buffer, "%s %s %[^\n]s\n", Xstring, Ystring, event_title);
+					n_scanned = gmt_sscanf_n(tmp_buffer, "%s %s %[^\n]s\n", Xstring, sizeof(Xstring), Ystring, sizeof(Ystring),
+						event_title, sizeof(event_title));
 					if (n_scanned >= 2) { /* Got new x,y coordinates and possibly event title */
 						unsigned int type;
 						if (Ctrl->D.mode == SEIS_CART_OFFSET) {	/* Cartesian dx and dy in plot units */

@@ -199,7 +199,7 @@ static int parse (struct GMT_CTRL *GMT, struct POLESPOTTER_CTRL *Ctrl, struct GM
 							Ctrl->S.midpoint = true;
 							c[0] = '\0';	/* Chop off modifier */
 						}
-						if ((n = sscanf (&opt->arg[1], "%[^/]/%s", txt_a, txt_b)) != 2) {
+						if ((n = gmt_sscanf_n(&opt->arg[1], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b))) != 2) {
 							GMT_Report (API, GMT_MSG_ERROR, "Option -Sp: No pole given\n");
 							n_errors++;
 						}
@@ -292,7 +292,7 @@ EXTERN_MSC int GMT_polespotter (void *V_API, int mode, void *args) {
 	unsigned int d, n_steps, k;
 	uint64_t node, tbl, seg, row, ng = 0;
 	size_t n_alloc = 0;
-	char header[GMT_LEN128] = {""}, *code = NULL;
+	char header[GMT_BUFSIZ] = {""}, *code = NULL;
 	const char *label[2] = {"AH", "FZ"};
 	gmt_grdfloat *layer = NULL;
 	double weight, seg_weight, angle_radians, d_angle_radians, mlon, mlat, glon, glat, L, in[2];

@@ -616,7 +616,7 @@ GMT_LOCAL unsigned int movie_parse_common_item_attributes (struct GMT_CTRL *GMT,
 		}
 		else if (string[0]) {	/* Gave an argument to +h */
 			char txt_a[GMT_LEN64] = {""}, txt_b[GMT_LEN64] = {""}, txt_c[GMT_LEN64] = {""};
-			int n = sscanf (string, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+			int n = gmt_sscanf_n(string, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 			if (n == 1)	/* Just got a new fill */
 				strcpy (I->sfill, txt_a);
 			else if (n == 2) {	/* Just got a new offset */
@@ -824,7 +824,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 					else if ((c = strstr (arg, "+i")))	/* Got dimensions in dpi units */
 						c[0] = '\0';	/* Chop off modifier */
 					if (c) {	/* Got modifier and sides in dpi or dpc -C<width>x<height>x<dpu>[+c|i] */
-						if ((n = sscanf (arg, "%[^x]x%[^x]x%lg", txt_a, txt_b, &Ctrl->C.dim[GMT_Z])) != 3) {
+						if ((n = gmt_sscanf_n(arg, "%[^x]x%[^x]x%lg", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), &Ctrl->C.dim[GMT_Z])) != 3) {
 							GMT_Report (API, GMT_MSG_ERROR, "Option -C: Requires dimensions in pixels and either +c or +i for dots per unit\n");
 							n_errors++;
 						}
@@ -838,7 +838,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 						Ctrl->C.dim[GMT_Y] = atof (txt_b) / Ctrl->C.dim[GMT_Z];
 						Ctrl->C.unit = c[1];	/* Save inch or cm unit */
 					}
-					else if ((n = sscanf (arg, "%[^x]x%[^x]x%lg", txt_a, txt_b, &Ctrl->C.dim[GMT_Z])) != 3) {
+					else if ((n = gmt_sscanf_n(arg, "%[^x]x%[^x]x%lg", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), &Ctrl->C.dim[GMT_Z])) != 3) {
 						GMT_Report (API, GMT_MSG_ERROR, "Option -C: Requires name of a known format or give width x height x dpu string\n");
 						n_errors++;
 					}
@@ -1532,7 +1532,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 
 		if (Ctrl->F.active[MOVIE_GIF]) {	/* Ensure we have the GraphicsMagick executable "gm" installed in the path */
 			if (gmt_check_executable (GMT, "gm", "version", "www.GraphicsMagick.org", line)) {
-				sscanf (line, "%*s %s %*s", version);
+				gmt_sscanf_n(line, "%*s %s %*s", version, sizeof(version));
 				GMT_Report (API, GMT_MSG_INFORMATION, "GraphicsMagick %s found.\n", version);
 			}
 			else {
@@ -1543,7 +1543,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		}
 		if (Ctrl->F.active[MOVIE_MP4] || Ctrl->F.active[MOVIE_WEBM]) {	/* Ensure we have FFmpeg installed */
 			if (gmt_check_executable (GMT, "ffmpeg", "-version", "FFmpeg developers", line)) {
-				sscanf (line, "%*s %*s %s %*s", version);
+				gmt_sscanf_n(line, "%*s %*s %s %*s", version, sizeof(version));
 				GMT_Report (API, GMT_MSG_INFORMATION, "FFmpeg %s found.\n", version);
 			}
 			else {
