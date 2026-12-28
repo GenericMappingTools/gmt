@@ -200,7 +200,7 @@ static int parse (struct GMT_CTRL *GMT, struct ROTSMOOTHER_CTRL *Ctrl, struct GM
 					break;
 				}
 				/* Not a file */
-				k = sscanf (opt->arg, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+				k = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 				if (k == 3) {	/* Gave -Ttstart/tstop/tinc[+n] */
 					double min, max, inc;
 					char *c = NULL;

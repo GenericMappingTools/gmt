@@ -258,7 +258,7 @@ GMT_LOCAL int grdtrack_process_one (struct GMT_CTRL *GMT, char *record, struct G
 	char line[GMT_BUFSIZ] = {""};
 	Ctrl->G.scale[ng] = 1.0;
 	if (strchr (record, ',') && !strchr (record, '?')) {	/* IMG grid file with required parameters */
-		if ((j = sscanf (record, "%[^,],%lf,%d,%lf", line, &Ctrl->G.scale[ng], &Ctrl->G.mode[ng], &Ctrl->G.lat[ng])) < 3) {
+		if ((j = gmt_sscanf_n(record, "%[^,],%lf,%d,%lf", line, sizeof(line), &Ctrl->G.scale[ng], &Ctrl->G.mode[ng], &Ctrl->G.lat[ng])) < 3) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -G: Give imgfile, scale, mode [and optionally max_lat]\n");
 			return (0);
 		}
@@ -273,7 +273,7 @@ GMT_LOCAL int grdtrack_process_one (struct GMT_CTRL *GMT, char *record, struct G
 		if (n_errors) return (0);
 	}
 	else {	/* Regular grid file */
-		sscanf (record, "%s", line);	/* Since we may have more than one word in the line */
+		gmt_sscanf_n(record, "%s", line, sizeof(line));	/* Since we may have more than one word in the line */
 		if (line[0]) Ctrl->G.file[ng] = strdup (line);
 		if (GMT_Get_FilePath (GMT->parent, GMT_IS_GRID, GMT_IN, GMT_FILE_REMOTE, &(Ctrl->G.file[ng])))
 			return (0);
@@ -338,7 +338,12 @@ static int parse (struct GMT_CTRL *GMT, struct GRDTRACK_CTRL *Ctrl, struct GMT_O
 					}
 					c[0] = '\0';
 				}
-				j = sscanf (opt->arg, "%[^/]/%[^/]/%s", ta, tb, tc);
+				j = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", ta, sizeof(ta), tb, sizeof(tb), tc, sizeof(tc));
+				if (j < 2) {	/* Need both <length> and <ds> */
+					GMT_Report(API, GMT_MSG_ERROR, "Option -C: Expected -C<length>/<ds>[/<spacing>]\n");
+					n_errors++;
+					break;
+				}
 				Ctrl->C.dist_mode = gmt_get_distance (GMT, ta, &(Ctrl->C.length), &(Ctrl->C.unit));
 				mode = gmt_get_distance (GMT, tb, &(Ctrl->C.ds), &X);
 				if (X != 'X' && X != Ctrl->C.unit) n_units++;
@@ -413,7 +418,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDTRACK_CTRL *Ctrl, struct GMT_O
 					S = L->table[0]->segment[0];	/* Shorthand to the single segment expected */
 					for (row = 0; row < S->n_rows; row++) {
 						if (S->text == NULL || S->text[0] == NULL) continue;	/* Skip all blank trailing text */
-						sscanf (S->text[row], "%s", file);	/* Get the first word */
+						gmt_sscanf_n(S->text[row], "%s", file, sizeof(file));	/* Get the first word */
 						if (grdtrack_process_one (GMT, file, Ctrl, ng) == 0)
 							n_errors++;
 						else

@@ -485,7 +485,7 @@ static int parse (struct GMT_CTRL *GMT, struct MGD77TRACK_CTRL *Ctrl, struct GMT
 				}
 				strncpy (comment, &opt->arg[1], GMT_BUFSIZ-1);
 				for (j = 0; j < (int)strlen (comment); j++) if (comment[j] == ',') comment[j] = ' ';	/* Replace commas with spaces */
-				j = sscanf (comment, "%s %s %s %s %s", ms, mc, mfs, mf, mfc);
+				j = gmt_sscanf_n(comment, "%s %s %s %s %s", ms, sizeof(ms), mc, sizeof(mc), mfs, sizeof(mfs), mf, sizeof(mf), mfc, sizeof(mfc));
 				if (j != 5) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -TT|t|d takes 5 arguments\n");
 					n_errors++;

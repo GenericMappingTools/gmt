@@ -717,7 +717,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDVIEW_CTRL *Ctrl, struct GMT_OP
 				if (n_commas == 2) {	/* Old-style -Ga,b,c option */
 					/* Three r,g,b grids for draping */
 					char A[GMT_LEN256] = {""}, B[GMT_LEN256] = {""}, C[GMT_LEN256] = {""};
-					sscanf (opt->arg, "%[^,],%[^,],%s", A, B, C);
+					gmt_sscanf_n(opt->arg, "%[^,],%[^,],%s", A, sizeof(A), B, sizeof(B), C, sizeof(C));
 					n_errors += gmt_get_required_file (GMT, A, opt->option, 0, GMT_IS_GRID, GMT_IN, GMT_FILE_REMOTE, &(Ctrl->G.file[0]));
 					n_errors += gmt_get_required_file (GMT, B, opt->option, 0, GMT_IS_GRID, GMT_IN, GMT_FILE_REMOTE, &(Ctrl->G.file[1]));
 					n_errors += gmt_get_required_file (GMT, C, opt->option, 0, GMT_IS_GRID, GMT_IN, GMT_FILE_REMOTE, &(Ctrl->G.file[2]));
@@ -807,7 +807,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDVIEW_CTRL *Ctrl, struct GMT_OP
 						GMT_Report (API, GMT_MSG_COMPAT,
 						            "Option -N<level>[/<fill>] is deprecated; use -N[<level>][+g<fill>] in the future.\n");
 						c[0] = ' ';	/* Take out the slash for now */
-						sscanf (opt->arg, "%lf %s", &Ctrl->N.level, colors);
+						gmt_sscanf_n(opt->arg, "%lf %s", &Ctrl->N.level, colors, sizeof(colors));
 						n_errors += gmt_M_check_condition (GMT, gmt_getfill (GMT, colors, &Ctrl->N.fill),
 						                                   "Option -N: Usage is -N<level>[+g<fill>]\n");
 						Ctrl->N.facade = true;

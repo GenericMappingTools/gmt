@@ -303,11 +303,13 @@ GMT_LOCAL int pstext_get_input_format_version (struct GMT_CTRL *GMT, char *buffe
 	if (!buffer || !buffer[0]) return (-1);	/* Nothing to work with */
 
 	if (mode) {	/* Paragraph control record */
-		n = sscanf (buffer, "%s %s %s %s %s %s %s\n", size, angle, font, just, spacing, width, pjust);
+		n = gmt_sscanf_n(buffer, "%s %s %s %s %s %s %s\n", size, sizeof(size), angle, sizeof(angle), font, sizeof(font),
+			just, sizeof(just), spacing, sizeof(spacing), width, sizeof(width), pjust, sizeof(pjust));
 		if (n < 7) return (5);	/* Clearly not the old format since missing items */
 	}
 	else {		/* Regular text record */
-		n = sscanf (buffer, "%s %s %s %s %[^\n]", size, angle, font, just, txt);
+		n = gmt_sscanf_n(buffer, "%s %s %s %s %[^\n]", size, sizeof(size), angle, sizeof(angle), font, sizeof(font), just, sizeof(just),
+			txt, sizeof(txt));
 		if (n < 5) return (5);	/* Clearly not the old format since missing items */
 	}
 	if (gmt_not_numeric (GMT, angle)) return (5);	/* Since angle is not a number */
@@ -490,7 +492,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSTEXT_CTRL *Ctrl, struct GMT_OPT
 				}
 				if (opt->arg[0]) {	/* Replace default settings with user settings */
 					Ctrl->C.percent = (strchr (opt->arg, '%')) ? true : false;
-					k = sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b);
+					k = gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 					for (j = 0; txt_a[j]; j++) if (txt_a[j] == '%') txt_a[j] = '\0';	/* Remove % signs before processing values */
 					for (j = 0; k == 2 && txt_b[j]; j++) if (txt_b[j] == '%') txt_b[j] = '\0';
 					Ctrl->C.dx = (Ctrl->C.percent) ? atof (txt_a) : gmt_M_to_inch (GMT, txt_a);
@@ -530,7 +532,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSTEXT_CTRL *Ctrl, struct GMT_OPT
 					else
 						opt->arg[j] = 0;
 				}
-				j = sscanf (&opt->arg[k], "%[^/]/%s", txt_a, txt_b);
+				j = gmt_sscanf_n(&opt->arg[k], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 				if (j >= 1 && txt_a[0]) {	/* Have explicit dx[/dy] */
 					Ctrl->D.dx = gmt_M_to_inch(GMT, txt_a);
 					Ctrl->D.dy = (j == 2) ? gmt_M_to_inch(GMT, txt_b) : Ctrl->D.dx;
@@ -680,7 +682,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSTEXT_CTRL *Ctrl, struct GMT_OPT
 					/* -S[<dx>/<dy>/][>shade>]; requires -G */
 					n_errors += gmt_M_repeated_module_option (API, Ctrl->S.active);
 					if (opt->arg[0]) {
-						k = sscanf (opt->arg, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+						k = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 						if (k == 1) {	/* Just got a new fill */
 							if (gmt_getfill (GMT, txt_a, &Ctrl->S.fill)) n_errors++;
 						}
@@ -811,7 +813,7 @@ GMT_LOCAL int pstext_validate_coord_and_text (struct GMT_CTRL *GMT, struct PSTEX
 		if (GMT->common.t.variable && gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_t, sizeof(txt_t))) nscan++;	/* Returns first tcol and update pos */
 		if (GMT->common.t.n_transparencies == 2 && gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_t, sizeof(txt_t))) nscan++;	/* Returns second tcol and update pos */
 		strcpy (buffer, &record[pos]);
-		sscanf (&record[pos], "%[^\n]\n", buffer);	nscan++;	/* Since sscanf could return -1 if nothing we increment nscan always */
+		gmt_sscanf_n(&record[pos], "%[^\n]\n", buffer, (size_t)GMT_BUFSIZ);	nscan++;	/* Since sscanf could return -1 if nothing we increment nscan always */
 		if ((gmt_scanf (GMT, txt_z, gmt_M_type (GMT, GMT_IN, GMT_Z), &GMT->current.io.curr_rec[GMT_Z]) == GMT_IS_NAN)) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Record %d had bad z coordinate, skipped)\n", rec_no);
 			return (-1);
@@ -824,7 +826,7 @@ GMT_LOCAL int pstext_validate_coord_and_text (struct GMT_CTRL *GMT, struct PSTEX
 	else if (Ctrl->F.R_justify) {
 		gmt_just_to_xy (GMT, Ctrl->F.R_justify, &GMT->current.io.curr_rec[ix], &GMT->current.io.curr_rec[iy]);
 		nscan = 2;	/* Since x,y are implicit */
-		nscan += sscanf (record, "%[^\n]\n", buffer);
+		nscan += gmt_sscanf_n(record, "%[^\n]\n", buffer, (size_t)GMT_BUFSIZ);
 		GMT->current.io.curr_rec[GMT_Z] = GMT->current.proj.z_level;
 	}
 	else {
@@ -832,7 +834,7 @@ GMT_LOCAL int pstext_validate_coord_and_text (struct GMT_CTRL *GMT, struct PSTEX
 		if (gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_y, sizeof(txt_y))) nscan++;	/* Returns ycol and update pos */
 		if (GMT->common.t.variable && gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_t, sizeof(txt_t))) nscan++;	/* Returns first tcol and update pos */
 		if (GMT->common.t.n_transparencies == 2 && gmt_strtok_n(GMT, record, GMT->current.io.scan_separators, &pos, txt_t, sizeof(txt_t))) nscan++;	/* Returns first tcol and update pos */
-		sscanf (&record[pos], "%[^\n]\n", buffer);	nscan++;	/* Since sscanf could return -1 if nothing we increment nscan always */
+		gmt_sscanf_n(&record[pos], "%[^\n]\n", buffer, (size_t)GMT_BUFSIZ);	nscan++;	/* Since sscanf could return -1 if nothing we increment nscan always */
 		GMT->current.io.curr_rec[GMT_Z] = GMT->current.proj.z_level;
 		if ((gmt_scanf (GMT, txt_t, GMT_IS_FLOAT, &GMT->current.io.curr_rec[2]) == GMT_IS_NAN)) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Record %d had bad transparency, skipped)\n", rec_no);
@@ -1213,7 +1215,9 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 					if (input_format_version == GMT_NOTSET) input_format_version = pstext_get_input_format_version (GMT, buffer, 1);
 				}
 				if (input_format_version == 4) {	/* Old-style GMT 4 records */
-					nscan += sscanf (buffer, "%s %lf %s %s %s %s %s\n", this_size, &T.paragraph_angle, this_font, just_key, txt_a, txt_b, pjust_key);
+					nscan += gmt_sscanf_n(buffer, "%s %lf %s %s %s %s %s\n", this_size, sizeof(this_size),
+						&T.paragraph_angle, this_font, sizeof(this_font), just_key, sizeof(just_key), txt_a, sizeof(txt_a),
+						txt_b, sizeof(txt_b), pjust_key, sizeof(pjust_key));
 					T.block_justify = gmt_just_decode (GMT, just_key, PSL_NO_DEF);
 					T.line_spacing = gmt_M_to_inch (GMT, txt_a);
 					T.paragraph_width  = gmt_M_to_inch (GMT, txt_b);
@@ -1246,7 +1250,7 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 				}
 
 				if (in_txt) {	/* Get the remaining parameters */
-					nscan += sscanf (in_txt, "%s %s %s\n", txt_a, txt_b, pjust_key);
+					nscan += gmt_sscanf_n(in_txt, "%s %s %s\n", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), pjust_key, sizeof(pjust_key));
 					T.text_justify = (pjust_key[0] == 'j') ? PSL_JUST : gmt_just_decode (GMT, pjust_key, PSL_NONE);
 					T.line_spacing = gmt_M_to_inch (GMT, txt_a);
 					T.paragraph_width  = gmt_M_to_inch (GMT, txt_b);
@@ -1347,7 +1351,8 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 			}
 			if (input_format_version == 4) {	/* Old-style GMT 4 records */
 				nscan--; /* Since we have already counted "text" */
-				nscan += sscanf (line, "%s %lf %s %s %[^\n]\n", this_size, &T.paragraph_angle, this_font, just_key, text);
+				nscan += gmt_sscanf_n(line, "%s %lf %s %s %[^\n]\n", this_size, sizeof(this_size),
+					&T.paragraph_angle, this_font, sizeof(this_font), just_key, sizeof(just_key), text, sizeof(text));
 				T.block_justify = gmt_just_decode (GMT, just_key, PSL_NO_DEF);
 				sprintf (txt_f, "%s,%s,", this_size, this_font);	/* Merge size and font to be parsed by gmt_getfont */
 				T.font = Ctrl->F.font;

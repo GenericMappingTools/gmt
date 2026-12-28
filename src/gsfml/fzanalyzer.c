@@ -607,7 +607,7 @@ static int parse (struct GMTAPI_CTRL *API, struct FZMODELER_CTRL *Ctrl, struct G
 
 			case 'A':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->D.active);
-				j = sscanf (opt->arg, "%[^/]/%[^/]/%s", ta, tb, tc); 
+				j = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", ta, sizeof(ta), tb, sizeof(tb), tc, sizeof(tc)); 
 				Ctrl->A.min = atof (ta); 
 				Ctrl->A.max = atof (tb); 
 				Ctrl->A.inc = atof (tc);
@@ -618,7 +618,7 @@ static int parse (struct GMTAPI_CTRL *API, struct FZMODELER_CTRL *Ctrl, struct G
 				break;
 			case 'C':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
-				j = sscanf (opt->arg, "%[^/]/%[^/]/%s", ta, tb, tc); 
+				j = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", ta, sizeof(ta), tb, sizeof(tb), tc, sizeof(tc)); 
 				Ctrl->C.min = atof (ta); 
 				Ctrl->C.max = atof (tb); 
 				Ctrl->C.inc = atof (tc);
@@ -637,7 +637,7 @@ static int parse (struct GMTAPI_CTRL *API, struct FZMODELER_CTRL *Ctrl, struct G
 				break;
 			case 'I':	/* Just pick a single profile for analysis */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->I.active);
-				j = sscanf (opt->arg, "%[^/]/%s", ta, tb);
+				j = gmt_sscanf_n(opt->arg, "%[^/]/%s", ta, sizeof(ta), tb, sizeof(tb));
 				if (j == 2) {	/* Got both FZ and profile numbers */
 					Ctrl->I.fz = atoi (ta);
 					Ctrl->I.profile = atoi (tb);
@@ -656,7 +656,7 @@ static int parse (struct GMTAPI_CTRL *API, struct FZMODELER_CTRL *Ctrl, struct G
 				break;
 			case 'W':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->W.active);
-				sscanf (opt->arg, "%[^/]/%[^/]/%s", ta, tb, tc); 
+				gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", ta, sizeof(ta), tb, sizeof(tb), tc, sizeof(tc)); 
 				Ctrl->W.min = atof (ta); 
 				Ctrl->W.max = atof (tb); 
 				Ctrl->W.inc = atof (tc); 

@@ -5847,14 +5847,14 @@ unsigned int MGD77_Scan_Corrtable (struct GMT_CTRL *GMT, char *tablefile, char *
 		rec++;
 		if (line[0] == '#' || line[0] == '\0') continue;
 		gmt_chop (line);	/* Deal with CR/LF issues */
-		sscanf (line, "%s %s %[^\n]", cruise, name, arguments);
+		gmt_sscanf_n(line, "%s %s %[^\n]", cruise, sizeof(cruise), name, sizeof(name), arguments, sizeof(arguments));
 		if ((cruise_id = mgd77_find_cruise_id (GMT, cruise, cruises, n_cruises, sorted)) == MGD77_NOT_SET) continue; /* Not a cruise we are interested in at the moment */
 		if ((id = MGD77_Match_List (GMT, name, n_fields, field_names)) == MGD77_NOT_SET) continue; 		/* Not a column we are interested in at the moment */
 		pos = 0;
 		while (gmt_strtok_n(GMT, arguments, GMT_TOKEN_SEPARATORS, &pos, word, sizeof(word))) {
 			/* Each word p will be of the form factor*[cos|sin|exp]([<scale>](<name>[-<origin>]))[^<power>] */
 			if ((f = strchr (word, '*')) != NULL) {	/* No basis function, just a constant, the intercept term */
-				sscanf (word, "%[^*]*%s", factor, basis);
+				gmt_sscanf_n(word, "%[^*]*%s", factor, sizeof(factor), basis, sizeof(basis));
 				p = basis;
 				if (strchr ("CcSsEe", p[0])) p += 3;	/* Need cos, sin, or exp */
 				if (p[0] != '(') {
@@ -5873,9 +5873,9 @@ unsigned int MGD77_Scan_Corrtable (struct GMT_CTRL *GMT, char *tablefile, char *
 				}
 				p++;
 				if (strchr (p, '-'))	/* Have (value-origin) */
-					sscanf (p, "%[^-]-%[^)])", name, origin);
+					gmt_sscanf_n(p, "%[^-]-%[^)])", name, sizeof(name), origin, sizeof(origin));
 				else			/* Just (value), origin == 0.0 */
-					sscanf (p, "%[^)])", name);
+					gmt_sscanf_n(p, "%[^)])", name, sizeof(name));
 				if ((id = MGD77_Match_List (GMT, name, n_list, list)) == MGD77_NOT_SET) {	/* Not a recognized column */
 					list[n_list] = strdup (name);
 					n_list++;
@@ -5978,7 +5978,7 @@ int MGD77_Parse_Corrtable (struct GMT_CTRL *GMT, char *tablefile, char **cruises
 		rec++;
 		if (line[0] == '#' || line[0] == '\0') continue;
 		gmt_chop (line);	/* Deal with CR/LF issues */
-		sscanf (line, "%s %s %[^\n]", cruise, name, arguments);
+		gmt_sscanf_n(line, "%s %s %[^\n]", cruise, sizeof(cruise), name, sizeof(name), arguments, sizeof(arguments));
 		if ((cruise_id = mgd77_find_cruise_id (GMT, cruise, cruises, n_cruises, sorted)) == MGD77_NOT_SET) continue; /* Not a cruise we are interested in at the moment */
 		if ((id = MGD77_Match_List (GMT, name, n_fields, field_names)) == MGD77_NOT_SET) continue; 		/* Not a column we are interested in at the moment */
 		pos = 0;
@@ -5994,7 +5994,7 @@ int MGD77_Parse_Corrtable (struct GMT_CTRL *GMT, char *tablefile, char **cruises
 				c->id = -1;	/* Means it is just a constant factor - no fancy calculations needed */
 			}
 			else {	/* factor*basis */
-				sscanf (word, "%[^*]*%s", factor, basis);
+				gmt_sscanf_n(word, "%[^*]*%s", factor, sizeof(factor), basis, sizeof(basis));
 				p = basis;
 				c->factor = atof (factor);
 				if (p[0] == 'C' || p[0] == 'c') {	/* Need cosine transformation */
@@ -6027,11 +6027,11 @@ int MGD77_Parse_Corrtable (struct GMT_CTRL *GMT, char *tablefile, char **cruises
 				}
 				p++;
 				if (strchr (p, '-')) {	/* Have (value-origin) */
-					sscanf (p, "%[^-]-%[^)])", name, origin);
+					gmt_sscanf_n(p, "%[^-]-%[^)])", name, sizeof(name), origin, sizeof(origin));
 					c->origin = (origin[0] == 'T') ? GMT->session.d_NaN : atof (origin);	/* NaN means first use value in 1st record of the cruise */
 				}
 				else {			/* Just (value), origin == 0.0 */
-					sscanf (p, "%[^)])", name);
+					gmt_sscanf_n(p, "%[^)])", name, sizeof(name));
 					c->origin = 0.0;
 				}
 				if ((c->id = MGD77_Match_List (GMT, name, n_fields, field_names)) == MGD77_NOT_SET) {	/* Not a recognized column */

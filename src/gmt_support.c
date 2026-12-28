@@ -548,7 +548,7 @@ GMT_LOCAL int gmtsupport_parse_pattern_old (struct GMT_CTRL *GMT, char *line, st
 	if (!gmt_access (GMT, &line[first], F_OK))
 		return (gmtsupport_parse_pattern_new (GMT, line, fill));
 
-	n = sscanf (&line[1], "%d/%s", &fill->dpi, fill->pattern);
+	n = gmt_sscanf_n(&line[1], "%d/%s", &fill->dpi, fill->pattern, sizeof(fill->pattern));
 	if (n != 2) return (1);
 	if (!gmt_M_file_is_memory (fill->pattern) && fill->pattern[0] == '@') {	/* Must be a cache file */
 		first = gmt_download_file_if_not_found (GMT, fill->pattern, 0);
@@ -1314,11 +1314,11 @@ int gmtlib_getpenstyle (struct GMT_CTRL *GMT, char *line, struct GMT_PEN *P) {
 		if (c_pos == 0) {
 			GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Pen style %s does not contain :<phase>. <phase> set to 0\n", line);
 			P->offset = 0.0;
-			sscanf (line, "%s", P->style);
+			gmt_sscanf_n(line, "%s", P->style, sizeof(P->style));
 		}
 		else {
 			line[c_pos] = ' ';
-			sscanf (line, "%s %lf", P->style, &P->offset);
+			gmt_sscanf_n(line, "%s %lf", P->style, sizeof(P->style), &P->offset);
 			line[c_pos] = ':';
 		}
 		for (i = 0; P->style[i]; i++) if (P->style[i] == '_') P->style[i] = ' ';
@@ -4655,7 +4655,7 @@ GMT_LOCAL int gmtsupport_ensure_new_mapinset_syntax (struct GMT_CTRL *GMT, char 
 			switch (p[0]) {
 				case 'c':	/* Got inset center */
 					center = true;
-					if ((n = sscanf (&p[1], "%[^/]/%s", txt_a, txt_b)) != 2) {
+					if ((n = gmt_sscanf_n(&p[1], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b))) != 2) {
 						GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c:  Must specify +c<lon>/<lat> for center [Also note this is obsolete syntax]\n", option);
 						return (1);
 					}
@@ -4678,7 +4678,7 @@ GMT_LOCAL int gmtsupport_ensure_new_mapinset_syntax (struct GMT_CTRL *GMT, char 
 		if (center) {	/* Must extract dimensions of map inset */
 			char unit[2] = {0, 0};
 			sprintf (text, "g%s/%s/", txt_a, txt_b);	/* -Dg<lon>/<lat> is the new reference point */
-			n = sscanf (in_text, "%[^/]/%s", txt_a, txt_b);	/* Read dimensions */
+			n = gmt_sscanf_n(in_text, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));	/* Read dimensions */
 			if (strchr (GMT_LEN_UNITS2, txt_a[0])) {	/* Dimensions in allowable distance units, with unit in front of distance */
 				unit[0] = txt_a[0];		/* Extract the unit */
 				strcat (text, "+w");		/* Append width modifier */
@@ -4748,10 +4748,12 @@ GMT_LOCAL int gmtsupport_getscale_old (struct GMT_CTRL *GMT, char option, char *
 	}
 
 	if (n_slash == 4) {		/* -L[f][x]<x0>/<y0>/<lon>/<lat>/<length>[m|n|k][+l<label>][+j<just>][+p<pen>][+g<fill>][+u] */
-		k = sscanf (&text[j], "%[^/]/%[^/]/%[^/]/%[^/]/%s", txt_a, txt_b, txt_sx, txt_sy, txt_len);
+		k = gmt_sscanf_n(&text[j], "%[^/]/%[^/]/%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_sx, sizeof(txt_sx),
+			txt_sy, sizeof(txt_sy), txt_len, sizeof(txt_len));
 	}
 	else if (n_slash == 3) {	/* -L[f][x]<x0>/<y0>/<lat>/<length>[m|n|k][+l<label>][+j<just>][+p<pen>][+g<fill>][+u] */
-		k = sscanf (&text[j], "%[^/]/%[^/]/%[^/]/%s", txt_a, txt_b, txt_sy, txt_len);
+		k = gmt_sscanf_n(&text[j], "%[^/]/%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_sy, sizeof(txt_sy),
+			txt_len, sizeof(txt_len));
 	}
 	else {	/* Wrong number of slashes */
 		error++;
@@ -4956,7 +4958,8 @@ GMT_LOCAL int gmtsupport_getrose_old (struct GMT_CTRL *GMT, char option, char *t
 
 	/* -?[f][x]<x0>/<y0>/<size>[/<kind>][:label:] OR -L[m][x]<x0>/<y0>/<size>[/<dec>/<declabel>][:label:][+gint[/mint]] */
 	if (ms->type == GMT_ROSE_MAG) {	/* Magnetic rose */
-		k = sscanf (&text[j], "%[^/]/%[^/]/%[^/]/%[^/]/%[^/]", txt_a, txt_b, txt_c, txt_d, ms->dlabel);
+		k = gmt_sscanf_n(&text[j], "%[^/]/%[^/]/%[^/]/%[^/]/%[^/]", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c),
+			txt_d, sizeof(txt_d), ms->dlabel, sizeof(ms->dlabel));
 		if (! (k == 3 || k == 5)) {	/* Wrong number of parameters */
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c:  Correct syntax\n", option);
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "\t-%c[f|m][x]<x0>/<y0>/<size>[/<info>][:wesnlabels:][+<gint>[/<mint>]]\n", option);
@@ -4973,7 +4976,7 @@ GMT_LOCAL int gmtsupport_getrose_old (struct GMT_CTRL *GMT, char option, char *t
 		}
 	}
 	else {
-		k = sscanf (&text[j], "%[^/]/%[^/]/%[^/]/%d", txt_a, txt_b, txt_c, &ms->kind);
+		k = gmt_sscanf_n(&text[j], "%[^/]/%[^/]/%[^/]/%d", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c), &ms->kind);
 		if (k == 3) ms->kind = 1;
 		if (k < 3 || k > 4) {	/* Wrong number of parameters */
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c:  Correct syntax\n", option);
@@ -5361,7 +5364,7 @@ GMT_LOCAL struct GMT_CUSTOM_SYMBOL_EPS * gmtsupport_load_eps_symbol (struct GMT_
 		for (bb = 0; bb < 2; bb++) {	/* Check for both flavors of BoundingBox unless found */
 			if (!got_BB[bb] && (strstr (buffer, BB_string[bb]))) {
 				char c1[GMT_VF_LEN] = {""}, c2[GMT_VF_LEN] = {""}, c3[GMT_VF_LEN] = {""}, c4[GMT_VF_LEN] = {""};
-				sscanf (&buffer[strlen(BB_string[bb])], "%s %s %s %s", c1, c2, c3, c4);
+				gmt_sscanf_n(&buffer[strlen(BB_string[bb])], "%s %s %s %s", c1, sizeof(c1), c2, sizeof(c2), c3, sizeof(c3), c4, sizeof(c4));
 				E->BB[0] = atof (c1);	E->BB[2] = atof (c2);
 				E->BB[1] = atof (c3);	E->BB[3] = atof (c4);
 				got_BB[bb] = true;
@@ -5517,7 +5520,7 @@ GMT_LOCAL int gmtsupport_init_custom_symbol (struct GMT_CTRL *GMT, char *in_name
 		if (gmt_is_a_blank_line (buffer)) continue;	/* Skip blank lines */
 		if (buffer[0] == 'N' && buffer[1] == ':') {	/* Got extra parameter specs. This is # of data columns expected beyond the x,y[,z] stuff */
 			char flags[GMT_LEN64] = {""};
-			nc = sscanf (&buffer[2], "%d %s", &head->n_required, flags);
+			nc = gmt_sscanf_n(&buffer[2], "%d %s", &head->n_required, flags, sizeof(flags));
 			if ((head->type = gmt_M_memory (GMT, NULL, head->n_required, unsigned int)) == NULL) return GMT_MEMORY_ERROR;
 			if (nc == 2) {	/* Got optional types argument */
 				if (strlen (flags) != head->n_required) {
@@ -5552,15 +5555,19 @@ GMT_LOCAL int gmtsupport_init_custom_symbol (struct GMT_CTRL *GMT, char *in_name
 		for (k = 0; k < 8; k++) col[k][0] = '\0';	/* Reset col array */
 		if (strstr (buffer, "if $")) {	/* Parse a logical if-test or elseif here */
 			if (strstr (buffer, "} elseif $")) {	/* Actually, it is an elseif-branch [skip { elseif]; nc -=3 means we count the cols only */
-				nc = sscanf (buffer, "%*s %*s %s %s %s %*s %s %s %s %s %s %s %s %s", arg[0], OP, right, col[0], col[1], col[2], col[3], col[4], col[5], col[6], col[7]) - 3;
+				nc = gmt_sscanf_n(buffer, "%*s %*s %s %s %s %*s %s %s %s %s %s %s %s %s", arg[0], sizeof(arg[0]), OP, sizeof(OP),
+					right, sizeof(right), col[0], sizeof(col[0]), col[1], sizeof(col[1]), col[2], sizeof(col[2]), col[3], sizeof(col[3]),
+					col[4], sizeof(col[4]), col[5], sizeof(col[5]), col[6], sizeof(col[6]), col[7], sizeof(col[7])) - 3;
 				s->conditional = GMT_BEGIN_ELSEIF;	/* elseif test */
 			}
 			else {	/* Starting if-branch [skip if] */
-				nc = sscanf (buffer, "%*s %s %s %s %*s %s %s %s %s %s %s %s %s", arg[0], OP, right, col[0], col[1], col[2], col[3], col[4], col[5], col[6], col[7]) - 3;
+				nc = gmt_sscanf_n(buffer, "%*s %s %s %s %*s %s %s %s %s %s %s %s %s", arg[0], sizeof(arg[0]), OP, sizeof(OP),
+					right, sizeof(right), col[0], sizeof(col[0]), col[1], sizeof(col[1]), col[2], sizeof(col[2]), col[3], sizeof(col[3]),
+					col[4], sizeof(col[4]), col[5], sizeof(col[5]), col[6], sizeof(col[6]), col[7], sizeof(col[7])) - 3;
 				s->conditional = (col[nc-1][0] == '{') ? GMT_BEGIN_BLOCK_IF : GMT_BEGIN_SINGLE_IF;		/* If block or single if command */
 			}
 			for (k = 0; right[k]; k++) if (right[k] == ':') right[k] = ' ';	/* Remove any colon in case right side has two range values */
-			nv = sscanf (right, "%s %s", arg[1], arg[2]);	/* Get one [or two] constants or variables on right hand side */
+			nv = gmt_sscanf_n(right, "%s %s", arg[1], sizeof(arg[1]), arg[2], sizeof(arg[2]));	/* Get one [or two] constants or variables on right hand side */
 			for (k = 0; k < nv + 1; k++) {
 				if (arg[k][0] == '$') {	/* Left or right hand side value is a variable */
 					s->is_var[k] = true;
@@ -5630,7 +5637,8 @@ GMT_LOCAL int gmtsupport_init_custom_symbol (struct GMT_CTRL *GMT, char *in_name
 		else if (strchr (buffer, '}'))		/* End of if-block */
 			s->conditional = GMT_END_IF;
 		else					/* Regular command, no conditional test prepended */
-			nc = sscanf (buffer, "%s %s %s %s %s %s %s %s", col[0], col[1], col[2], col[3], col[4], col[5], col[6], col[7]);
+			nc = gmt_sscanf_n(buffer, "%s %s %s %s %s %s %s %s", col[0], sizeof(col[0]), col[1], sizeof(col[1]), col[2], sizeof(col[2]),
+				col[3], sizeof(col[3]), col[4], sizeof(col[4]), col[5], sizeof(col[5]), col[6], sizeof(col[6]), col[7], sizeof(col[7]));
 
 		last = nc - 1;	/* Index of last col argument */
 
@@ -7277,7 +7285,7 @@ int gmt_getfont (struct GMT_CTRL *GMT, char *buffer, struct GMT_FONT *F) {
 		F->set = 2;	/* Means we specified font pen */
 	}
 	for (i = 0; line[i]; i++) if (line[i] == ',') line[i] = ' ';	/* Replace , with space */
-	n = sscanf (line, "%s %s %s", size, name, fill);
+	n = gmt_sscanf_n(line, "%s %s %s", size, sizeof(size), name, sizeof(name), fill, sizeof(fill));
 	for (i = 0; line[i]; i++) if (line[i] == ' ') line[i] = ',';	/* Replace space with , */
 	if (n == 2 && i > 0) {	/* Could be size,name or size,fill or name,fill */
 		if (line[i-1] == ',') {		/* Must be size,name, so we can continue */
@@ -7462,7 +7470,7 @@ bool gmt_getpen (struct GMT_CTRL *GMT, char *buffer, struct GMT_PEN *P) {
 					break;
 				case 'o':
 					if (processed_vector) break;	/* This is the +o within +v vector specifications */
-					n = sscanf (&p[1], "%[^/]/%s", T[BEG], T[END]);
+					n = gmt_sscanf_n(&p[1], "%[^/]/%s", T[BEG], sizeof(T[BEG]), T[END], sizeof(T[END]));
 					if (n == 1) strcpy (T[END], T[BEG]);
 					for (n = 0; n < 2; n++) {
 						len = strlen (T[n]) - 1;
@@ -7486,7 +7494,7 @@ bool gmt_getpen (struct GMT_CTRL *GMT, char *buffer, struct GMT_PEN *P) {
 						if (!use[n]) continue;
 						gmt_M_free (GMT, P->end[n].V);	/* Must free previous structure first */
 						P->end[n].V = gmt_M_memory (GMT, NULL, 1, struct GMT_SYMBOL);
-						sscanf (v_args[n], "%[^+]%s", T[BEG], T[END]);
+						gmt_sscanf_n(v_args[n], "%[^+]%s", T[BEG], sizeof(T[BEG]), T[END], sizeof(T[END]));
 						P->end[n].V->size_x = gmt_M_to_inch (GMT, T[BEG]);
 						if (gmt_parse_vector (GMT, 'v', T[END], P->end[n].V)) {	/* Error decoding new vector syntax */
 							GMT_Report (GMT->parent, GMT_MSG_ERROR, "Failure parsing vector specifications %s\n", T[END]);
@@ -7541,7 +7549,7 @@ bool gmt_getpen (struct GMT_CTRL *GMT, char *buffer, struct GMT_PEN *P) {
 	else	/* Default to current pen width if pen width is not given */
 		sprintf (def_width, "%.16gp", P->width);
 	for (i = 0; line[i]; i++) if (line[i] == ',') line[i] = ' ';	/* Replace , with space */
-	n = sscanf (line, "%s %s %s", width, color, style);
+	n = gmt_sscanf_n(line, "%s %s %s", width, sizeof(width), color, sizeof(color), style, sizeof(style));
 	for (i = 0; line[i]; i++) if (line[i] == ' ') line[i] = ',';	/* Replace space with , */
 	if (n == 3)	/* width,color,style all given; user-supplied width wins */
 		set_NaN = false;
@@ -7880,10 +7888,18 @@ int gmt_get_distance (struct GMT_CTRL *GMT, char *line, double *dist, char *unit
 
 	/* Syntax:  -S<dist>[d|e|f|k|m|M|n|s|u]  */
 
-	if (!line) { GMT_Report (GMT->parent, GMT_MSG_ERROR, "No argument given to gmt_get_distance\n"); return (-1); }
-
-	strncpy (copy, line, GMT_LEN64-1);
 	*dist = GMT->session.d_NaN;
+	if (!line || !line[0]) {
+		GMT_Report(GMT->parent, GMT_MSG_ERROR, "No distance argument given\n");
+		return (-1);
+	}
+	if (strlen(line) >= sizeof(copy)) {	/* A truncated copy would lose the unit */
+		GMT_Report(GMT->parent, GMT_MSG_ERROR, "Distance is too long (%" PRIuS " characters, maximum is %" PRIuS "): %.40s...\n",
+			strlen(line), sizeof(copy) - 1, line);
+		return (-1);
+	}
+
+	strncpy(copy, line, sizeof(copy) - 1);
 
 	switch (copy[0]) {	/* Look for obsolete modifiers -/+ to set how spherical distances are computed */
 		case '-':	/* Want flat Earth calculations */
@@ -7908,7 +7924,7 @@ int gmt_get_distance (struct GMT_CTRL *GMT, char *line, double *dist, char *unit
 
 	/* Extract the distance unit, if any */
 
-	last = (int)strlen (line) - 1;
+	last = (int)strlen(copy) - 1;	/* Never negative since copy is not empty */
 	if (strchr (GMT_LEN_UNITS GMT_OPT("c"), (int)copy[last])) {	/* Got a valid distance unit */
 		*unit = copy[last];
 		if (gmt_M_compat_check (GMT, 4) && *unit == 'c') {
@@ -8513,7 +8529,7 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 		}
 		else if ((h = strstr (line, "RANGE ="))) {	/* CPT has a default range */
 			k = 7;	while (h[k] == ' ' || h[k] == '\t') k++;	/* Skip any leading spaces or tabs */
-			if (sscanf (&h[k], "%[^/]/%s", T1, T2) != 2) {
+			if (gmt_sscanf_n(&h[k], "%[^/]/%s", T1, sizeof(T1), T2, sizeof(T2)) != 2) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Could not parse RANGE [%s] in %s\n", &h[7], cpt_file);
 				if (close_file) fclose (fp);
 				if (Z) gmt_M_free (GMT, Z);
@@ -8567,7 +8583,7 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 		if (id <= GMT_NAN) {	/* Foreground, background, or nan color */
 			if (X->mode & GMT_CPT_NO_BNF) continue; /* Suppress parsing B, F, N lines when bit 0 of X->mode is set */
 			X->bfn[id].skip = false;
-			if ((nread = sscanf (&line[2], "%s %s %s %s", T1, T2, T3, T4)) < 1) error = true;
+			if ((nread = gmt_sscanf_n(&line[2], "%s %s %s %s", T1, sizeof(T1), T2, sizeof(T2), T3, sizeof(T3), T4, sizeof(T4))) < 1) error = true;
 			if (T1[0] == '-')	/* Skip this slice */
 				X->bfn[id].skip = true;
 			else if (gmtsupport_is_pattern (GMT, T1)) {	/* Gave a pattern */
@@ -8655,7 +8671,8 @@ struct GMT_PALETTE * gmtlib_read_cpt (struct GMT_CTRL *GMT, void *source, unsign
 			if (X->data[n].annot) line[strlen(line)-1] = '\0';	/* Chop off this information so it does not affect our column count below */
 		}
 
-		nread = sscanf (line, "%s %s %s %s %s %s %s %s %s %s", T0, T1, T2, T3, T4, T5, T6, T7, T8, T9);	/* Hope to read 4, 8, or 10 fields */
+		nread = gmt_sscanf_n(line, "%s %s %s %s %s %s %s %s %s %s", T0, sizeof(T0), T1, sizeof(T1), T2, sizeof(T2), T3, sizeof(T3),
+			T4, sizeof(T4), T5, sizeof(T5), T6, sizeof(T6), T7, sizeof(T7), T8, sizeof(T8), T9, sizeof(T9));	/* Hope to read 4, 8, or 10 fields */
 
 		if (nread <= 0) continue;	/* Probably a line with spaces - skip */
 		if (X->model & GMT_CMYK && nread != 10) error = true;	/* CMYK should results in 10 fields */
@@ -10790,7 +10807,7 @@ GMT_LOCAL int gmtsupport_is_cpt_file (struct GMT_CTRL *GMT, char *file) {
 		return (-1);
 	}
 	if ((c = strchr (txt, ';'))) c[0] = '\0';	/* Chop off optional CPT labels since they may have text that can trick us */
-	n = sscanf (txt, "%s %s", A, B);	/* See if we can read 2 items */
+	n = gmt_sscanf_n(txt, "%s %s", A, sizeof(A), B, sizeof(B));	/* See if we can read 2 items */
 	while (txt[k] && !(txt[k] == '\t' || txt[k] == ' ')) k++;	/* Scan to first occurrence of white space, thus skipping <cval> */
 	while (txt[k] && strchr ("AaCc", txt[k]) == NULL) k++;		/* Scan to first occurrence of one of the key letters */
 	if (n == 1 || ((k && (txt[k-1] == '\t' || txt[k-1] == ' ')) && (txt[k] && (txt[k+1] == '\t' || txt[k+1] == ' ' || txt[k+1] == '\0'))))
@@ -10922,7 +10939,7 @@ GMT_LOCAL unsigned int gmtsupport_contour_old_T_parser (struct GMT_CTRL *GMT, ch
 	unsigned int n_errors = 0;
 	char txt_a[GMT_LEN256] = {""}, txt_b[GMT_LEN256] = {""};
 	if (strchr (arg, '/')) {	/* Gave gap/length */
-		n = sscanf (arg, "%[^/]/%[^:]", txt_a, txt_b);
+		n = gmt_sscanf_n(arg, "%[^/]/%[^:]", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 		if (n == 2) {
 			I->dim[GMT_X] = gmt_M_to_inch (GMT, txt_a);
 			I->dim[GMT_Y] = gmt_M_to_inch (GMT, txt_b);
@@ -10936,7 +10953,7 @@ GMT_LOCAL unsigned int gmtsupport_contour_old_T_parser (struct GMT_CTRL *GMT, ch
 			txt_b[0] = arg[j++];	txt_b[1] = '\0';
 		}
 		else if (strchr (&(arg[j]), ',')) {	/* Found :<labellow>,<labelhigh> */
-			sscanf (&(arg[j]), "%[^,],%s", txt_a, txt_b);
+			gmt_sscanf_n(&(arg[j]), "%[^,],%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 		}
 		else {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR,
@@ -10984,7 +11001,7 @@ unsigned int gmt_contour_T_arg_parsing (struct GMT_CTRL *GMT, char *arg, struct 
 					A[0] = string[0];	I->txt[0] = strdup (A);
 					A[0] = string[1];	I->txt[1] = strdup (A);
 				}
-				else if (strchr (string, ',') && (n = sscanf (string, "%[^,],%s", txt_a, txt_b)) == 2) {	/* Found :<labellow>,<labelhigh> */
+				else if (strchr (string, ',') && (n = gmt_sscanf_n(string, "%[^,],%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b))) == 2) {	/* Found :<labellow>,<labelhigh> */
 					I->txt[0] = strdup (txt_a);
 					I->txt[1] = strdup (txt_b);
 				}
@@ -11055,7 +11072,7 @@ int gmt_contlabel_specs (struct GMT_CTRL *GMT, char *txt, struct GMT_CONTOUR *G)
 				break;
 
 			case 'c':	/* Clearance specification */
-				k = sscanf (&p[1], "%[^/]/%s", txt_a, txt_b);
+				k = gmt_sscanf_n(&p[1], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 				G->clearance_flag = ((strchr (txt_a, '%')) ? 1 : 0);
 				if (G->clearance_flag) {	/* Chop off percentage sign(s) and read as unitless values */
 					if ((L = strlen (txt_a)) && txt_a[L-1] == '%') txt_a[L-1] = '\0';
@@ -11163,7 +11180,7 @@ int gmt_contlabel_specs (struct GMT_CTRL *GMT, char *txt, struct GMT_CONTOUR *G)
 				/* Intentionally fall through - to 'N' */
 			case 'N':	/* Nudge specification; dx/dy are increments along plot axes */
 				G->nudge_flag++;
-				k = sscanf (&p[1], "%[^/]/%s", txt_a, txt_b);
+				k = gmt_sscanf_n(&p[1], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 				G->nudge[GMT_X] = gmt_M_to_inch (GMT, txt_a);
 				G->nudge[GMT_Y] = (k == 2 ) ? gmt_M_to_inch (GMT, txt_b) : G->nudge[GMT_X];
 				if (k == 0) bad++;
@@ -11223,7 +11240,7 @@ int gmt_contlabel_specs (struct GMT_CTRL *GMT, char *txt, struct GMT_CONTOUR *G)
 				else {
 					G->crossect = true;
 					if (p[1])
-						sscanf (&p[1], "%[^,],%s", G->crossect_tag[0], G->crossect_tag[1]);
+						gmt_sscanf_n(&p[1], "%[^,],%s", G->crossect_tag[0], sizeof(G->crossect_tag[0]), G->crossect_tag[1], sizeof(G->crossect_tag[1]));
 					else {	/* Default is to prime the end annotation only */
 						G->crossect_tag[0][0] = '\0';
 						strcpy (G->crossect_tag[1], "'");
@@ -11283,7 +11300,7 @@ int gmt_contlabel_info (struct GMT_CTRL *GMT, char flag, char *txt, struct GMT_C
 			/* Intentionally fall through - to 'n' */
 		case 'n':	/* Specify number of labels per segment */
 			L->number = true;
-			k = sscanf (&txt[1+j], "%d/%s", &L->n_cont, txt_a);
+			k = gmt_sscanf_n(&txt[1+j], "%d/%s", &L->n_cont, txt_a, sizeof(txt_a));
 			if (k == 2) L->min_dist = gmt_M_to_inch (GMT, txt_a);
 			if (L->n_cont == 0) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c: Number of labels must exceed zero\n", L->flag);
@@ -11296,7 +11313,7 @@ int gmt_contlabel_info (struct GMT_CTRL *GMT, char flag, char *txt, struct GMT_C
 			break;
 		case 'f':	/* Fixed points file */
 			L->fixed = true;
-			k = sscanf (&txt[1], "%[^/]/%lf", L->file, &L->slop);
+			k = gmt_sscanf_n(&txt[1], "%[^/]/%lf", L->file, sizeof(L->file), &L->slop);
 			if (k == 1) L->slop = GMT_CONV8_LIMIT;
 			if (gmt_access (GMT, L->file, R_OK)) {	/* Cannot read/find file */
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c: Cannot find/read fixed point file %s\n", L->flag, L->file);
@@ -11319,7 +11336,7 @@ int gmt_contlabel_info (struct GMT_CTRL *GMT, char flag, char *txt, struct GMT_C
 			/* Intentionally fall through - to 'd' */
 		case 'd':	/* Specify distances in plot units [cip] */
 			L->spacing = true;
-			k = sscanf (&txt[j], "%[^/]/%lf", txt_a, &L->label_dist_frac);
+			k = gmt_sscanf_n(&txt[j], "%[^/]/%lf", txt_a, sizeof(txt_a), &L->label_dist_frac);
 			if (k == 1) L->label_dist_frac = 0.25;
 			if (L->dist_kind == 1) {	/* Distance units other than xy specified */
 				k = (int)strlen (txt_a) - 1;
@@ -11428,7 +11445,7 @@ int gmtlib_decorate_specs (struct GMT_CTRL *GMT, char *txt, struct GMT_DECORATE 
 				/* Intentionally fall through - to 'N' */
 			case 'N':	/* Nudge specification; dx/dy are increments along plot axes */
 				G->nudge_flag++;
-				k = sscanf (&p[1], "%[^/]/%s", txt_a, txt_b);
+				k = gmt_sscanf_n(&p[1], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 				G->nudge[GMT_X] = gmt_M_to_inch (GMT, txt_a);
 				G->nudge[GMT_Y] = (k == 2 ) ? gmt_M_to_inch (GMT, txt_b) : G->nudge[GMT_X];
 				if (k == 0) bad++;
@@ -11539,7 +11556,7 @@ int gmtlib_decorate_info (struct GMT_CTRL *GMT, char flag, char *txt, struct GMT
 			/* Intentionally fall through - to 'n' */
 		case 'n':	/* Specify number of labels per segment */
 			L->number = true;
-			k = sscanf (&txt[1+j], "%d/%s", &L->n_cont, txt_a);
+			k = gmt_sscanf_n(&txt[1+j], "%d/%s", &L->n_cont, txt_a, sizeof(txt_a));
 			if (k == 2) L->min_dist = gmt_M_to_inch (GMT, txt_a);
 			if (L->n_cont == 0) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c: Number of symbols must exceed zero\n", L->flag);
@@ -11552,7 +11569,7 @@ int gmtlib_decorate_info (struct GMT_CTRL *GMT, char flag, char *txt, struct GMT
 			break;
 		case 'f':	/* Fixed points file */
 			L->fixed = true;
-			k = sscanf (&txt[1], "%[^/]/%lf", L->file, &L->slop);
+			k = gmt_sscanf_n(&txt[1], "%[^/]/%lf", L->file, sizeof(L->file), &L->slop);
 			if (k == 1) L->slop = GMT_CONV8_LIMIT;
 			if (gmt_access (GMT, L->file, R_OK)) {	/* Cannot read/find file */
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c: Cannot find/read fixed point file %s\n", L->file);
@@ -11575,7 +11592,7 @@ int gmtlib_decorate_info (struct GMT_CTRL *GMT, char flag, char *txt, struct GMT
 			/* Intentionally fall through - to 'd' */
 		case 'd':	/* Specify distances in plot units [cip] */
 			L->spacing = true;
-			k = sscanf (&txt[j], "%[^/]/%lf", txt_a, &L->symbol_dist_frac);
+			k = gmt_sscanf_n(&txt[j], "%[^/]/%lf", txt_a, sizeof(txt_a), &L->symbol_dist_frac);
 			if (k == 1) L->symbol_dist_frac = 0.25;
 			if (L->dist_kind == 1) {	/* Distance units other than xy specified */
 				k = (int)strlen (txt_a) - 1;
@@ -11819,7 +11836,7 @@ struct GMT_DATASET *gmt_make_profiles (struct GMT_CTRL *GMT, char option, char *
 				return (NULL);
 			}
 		}
-		n = sscanf (p, "%[^/]/%[^/]/%[^/]/%s", txt_a, txt_b, txt_c, txt_d);
+		n = gmt_sscanf_n(p, "%[^/]/%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c), txt_d, sizeof(txt_d));
 		if (n == 1) { /* Easy, got <code> for a central point */
 			error += gmtsupport_code_to_lonlat (GMT, txt_a, &S->data[GMT_X][0], &S->data[GMT_Y][0]);
 		}
@@ -14371,7 +14388,7 @@ int gmt_getinset (struct GMT_CTRL *GMT, char option, char *in_text, struct GMT_M
 				error++;
 			}
 			else {	/* Gave some arguments */
-				n = sscanf (string, "%[^/]/%s", txt_a, txt_b);
+				n = gmt_sscanf_n(string, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 				/* First deal with inset dimensions and horizontal vs vertical */
 				/* Handle either <unit><width>/<height> or <width>/<height> */
 				q[GMT_X] = txt_a;	q[GMT_Y] = txt_b;
@@ -14451,7 +14468,8 @@ int gmt_getinset (struct GMT_CTRL *GMT, char option, char *in_text, struct GMT_M
 			k = 1;
 		}
 		/* Decode the w/e/s/n part */
-		if ((n = sscanf (&text[k], "%[^/]/%[^/]/%[^/]/%s", txt_a, txt_b, txt_c, txt_d)) != 4) {
+		if ((n = gmt_sscanf_n(&text[k], "%[^/]/%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c),
+			txt_d, sizeof(txt_d))) != 4) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c:  Must specify w/e/s/n or <unit>xmin/xmax/ymin/ymax\n", option);
 			return (GMT_PARSE_ERROR);
 		}
@@ -14759,7 +14777,7 @@ int gmt_getrose (struct GMT_CTRL *GMT, char option, char *text, struct GMT_MAP_R
 		}
 		if (string[0]) {	/* Got optional arguments */
 			if (strchr (string, '/'))	/* Got both declimation and label */
-				sscanf (string, "%[^/]/%s", txt_a, ms->dlabel);
+				gmt_sscanf_n(string, "%[^/]/%s", txt_a, sizeof(txt_a), ms->dlabel, sizeof(ms->dlabel));
 			else
 				strcpy (txt_a, string);
 			error += gmt_verify_expectations (GMT, GMT_IS_LON, gmt_scanf (GMT, txt_a, GMT_IS_LON, &ms->declination), txt_a);
@@ -14939,7 +14957,7 @@ int gmt_getpanel (struct GMT_CTRL *GMT, char option, char *text, struct GMT_MAP_
 			case 'i':	/* Secondary pen info */
 				P->mode |= GMT_PANEL_INNER;
 				if (p[1]) {	/* Gave 1-2 attributes */
-					n = sscanf (&p[1], "%[^/]/%s", txt_a, txt_b);
+					n = gmt_sscanf_n(&p[1], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 					if (n == 2) {	/* Got both gap and pen */
 						P->gap = gmt_M_to_inch (GMT, txt_a);
 						if (gmt_getpen (GMT, txt_b, &P->pen2)) n_errors++;
@@ -14958,7 +14976,7 @@ int gmt_getpanel (struct GMT_CTRL *GMT, char option, char *text, struct GMT_MAP_
 				break;
 			case 's':	/* Get shade settings */
 				if (p[1]) {
-					n = sscanf (&p[1], "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+					n = gmt_sscanf_n(&p[1], "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 					if (n == 1) {	/* Just got a new fill */
 						if (gmt_getfill (GMT, txt_a, &P->sfill)) n_errors++;
 					}
@@ -16303,7 +16321,7 @@ unsigned int gmtlib_load_custom_annot(struct GMT_CTRL *GMT, struct GMT_PLOT_AXIS
 	x = gmt_M_memory (GMT, NULL, S->n_rows, double);
 	if (text) L = gmt_M_memory (GMT, NULL, S->n_rows, char *);
 	for (row = 0; row < S->n_rows; row++) {
-		nc = sscanf (S->text[row], "%s %[^\n]", type, txt);
+		nc = gmt_sscanf_n(S->text[row], "%s %[^\n]", type, sizeof(type), txt, sizeof(txt));
 		found = ((item == 'a' && (strchr (type, 'a') || strchr (type, 'i'))) || (strchr (type, item) != NULL));
 		if (!found) continue;	/* Not the type we were requesting */
 		if (gmt_M_x_is_lon (GMT, GMT_IN)) {	/* Be careful with periodic data */
@@ -16871,7 +16889,7 @@ int gmt_load_macros (struct GMT_CTRL *GMT, char *mtype, struct GMT_MATH_MACRO **
 		if ((c = strstr (line, ": ")))	/* This macro has comments */
 			c[0] = '\0';		/* Chop off the comments */
 		gmt_strstrip (line, true);	/* Remove leading and trailing whitespace */
-		sscanf (line, "%s = %[^\n]", name, args);	/* Get name and everything else */
+		gmt_sscanf_n(line, "%s = %[^\n]", name, sizeof(name), args, sizeof(args));	/* Get name and everything else */
 		if (n == n_alloc) macro = gmt_M_memory (GMT, macro, n_alloc += GMT_TINY_CHUNK, struct GMT_MATH_MACRO);
 		macro[n].name = strdup (name);
 		pos = 0;
@@ -17876,7 +17894,7 @@ struct GMT_REFPOINT * gmt_get_refpoint (struct GMT_CTRL *GMT, char *arg_in, char
 			strncpy (the_rest, &arg[n], GMT_LEN256-1);
 		}
 		else {	/* Old syntax with no +modifier and with things separated by slashes */
-			if ((n = sscanf (&arg[k], "%[^/]/%s", txt_x, the_rest)) < 1) {
+			if ((n = gmt_sscanf_n(&arg[k], "%[^/]/%s", txt_x, sizeof(txt_x), the_rest, sizeof(the_rest))) < 1) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c: Parsing of arguments (%s) failed \n", option, &arg[k]);
 				gmt_M_str_free (arg);
 				return NULL;	/* Not so good */
@@ -17904,7 +17922,7 @@ struct GMT_REFPOINT * gmt_get_refpoint (struct GMT_CTRL *GMT, char *arg_in, char
 				strcpy (txt_x, "0");	strcpy (txt_y, "0");
 				mode = GMT_REFPOINT_PLOT;
 			}
-			else if ((n2 = sscanf (&arg[k], "%[^/]/%s", txt_x, txt_y)) < 2) {
+			else if ((n2 = gmt_sscanf_n(&arg[k], "%[^/]/%s", txt_x, sizeof(txt_x), txt_y, sizeof(txt_y))) < 2) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c: Parsing of reference point (%s) failed - expected slash-separated pair of coordinates\n", option, &arg[k]);
 				arg[n] = '+';	/* Restore modifiers */
 				gmt_M_str_free (arg);
@@ -17912,7 +17930,7 @@ struct GMT_REFPOINT * gmt_get_refpoint (struct GMT_CTRL *GMT, char *arg_in, char
 			}
 		}
 		else { /* No such modifiers given, so just slashes or nothing follows */
-			if ((n = sscanf (&arg[k], "%[^/]/%[^/]/%s", txt_x, txt_y, the_rest)) < 2) {
+			if ((n = gmt_sscanf_n(&arg[k], "%[^/]/%[^/]/%s", txt_x, sizeof(txt_x), txt_y, sizeof(txt_y), the_rest, sizeof(the_rest))) < 2) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c: Parsing of arguments (%s )failed \n", option, &arg[k]);
 				gmt_M_str_free (arg);
 				return NULL;	/* Not so good */
@@ -18675,7 +18693,8 @@ unsigned int gmt_parse_array (struct GMT_CTRL *GMT, char option, char *argument,
 		return GMT_PARSE_ERROR;
 	}
 	/* 2. Dealt with the file option, now parse [<min/max/]<inc> */
-	if ((ns = sscanf (argument, "%[^/]/%[^/]/%s", txt[GMT_X], txt[GMT_Y], txt[GMT_Z])) < 1) {
+	if ((ns = gmt_sscanf_n(argument, "%[^/]/%[^/]/%s", txt[GMT_X], sizeof(txt[GMT_X]), txt[GMT_Y], sizeof(txt[GMT_Y]),
+		txt[GMT_Z], sizeof(txt[GMT_Z]))) < 1) {
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option %c: Must specify valid min[/max[/inc[<unit>|+n]]] option\n", option);
 		return GMT_PARSE_ERROR;
 	}
@@ -19174,7 +19193,7 @@ struct GMT_CONTOUR_INFO * gmt_get_contours_from_table (struct GMT_CTRL *GMT, cha
 			cont[c].angle = GMT->session.d_NaN;	/* May be overridden below */
 			pen[0] = txt[0] = '\0';
 			if (S->text && S->text[row])
-				nc = sscanf (S->text[row], "%c %s %s", &cont[c].type, txt, pen);
+				nc = gmt_sscanf_n(S->text[row], "%c %s %s", &cont[c].type, txt, sizeof(txt), pen, sizeof(pen));
 			else
 				nc = 0;
 			if (nc && strchr ("AaCc", cont[c].type) == NULL) {
@@ -19344,7 +19363,7 @@ int gmt_write_glue_function (struct GMTAPI_CTRL *API, char* library) {
 				M = gmt_M_memory (API->GMT, M, n_alloc, struct GMT_MODULEINFO);
 			}
 			/* Here we know we are looking at one of the preprocessor directives of interest */
-			sscanf (line, "%*s %*s %[^\n]\n", argument);	/* Extract the argument */
+			gmt_sscanf_n(line, "%*s %*s %[^\n]\n", argument, sizeof(argument));	/* Extract the argument */
 			if (!strncmp (line, "#define THIS_MODULE_MODERN_NAME", 31U))
 				M[n].mname = strdup (argument);
 			else if (!strncmp (line, "#define THIS_MODULE_CLASSIC_NAME", 32U))
@@ -19828,7 +19847,7 @@ unsigned int gmt_get_limits (struct GMT_CTRL *GMT, char option, char *text, unsi
 		strcpy (txt_a, text);	txt_a[L] = '\0';	/* Chop off the trailing / */
 		strcpy (txt_b, "NaN");
 	}
-	else if ((n = sscanf (text, "%[^/]/%s", txt_a, txt_b)) < 2) {	/* Got min/max (either could be NaN) */
+	else if ((n = gmt_sscanf_n(text, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b))) < 2) {	/* Got min/max (either could be NaN) */
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c: Must specify min/max\n", option);
 		return GMT_PARSE_ERROR;
 	}

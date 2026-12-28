@@ -225,7 +225,8 @@ static int parse (struct GMT_CTRL *GMT, struct PSLEGEND_CTRL *Ctrl, struct GMT_O
 					Ctrl->D.refpoint = gmt_M_memory (GMT, NULL, 1, struct GMT_REFPOINT);
 					Ctrl->D.refpoint->mode = GMT_REFPOINT_PLOT;
 					Ctrl->D.justify = PSL_TC;	/* Backwards compatible default justification */
-					n = sscanf (opt->arg, "%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%s", xx, yy, txt_a, txt_b, txt_c, txt_d, txt_e);
+					n = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%s", xx, sizeof(xx), yy, sizeof(yy),
+						txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c), txt_d, sizeof(txt_d), txt_e, sizeof(txt_e));
 					n_errors += gmt_M_check_condition (GMT, n < 3, "Old syntax is -D[x]<x0>/<y0>/<width>[/<height>][/<justify>][/<dx>/<dy>]\n");
 					if (n_errors) break;
 					if (xx[0] == 'x') {
@@ -813,7 +814,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 					switch (line[0]) {
 						case 'B':	/* Color scale Bar [Use GMT_psscale] */
 							/* B cptname offset height[+modifiers] [ Optional psscale args -B -I -L -M -N -S -Z -p ] */
-							sscanf (&line[2], "%*s %*s %s", bar_height);
+							gmt_sscanf_n(&line[2], "%*s %*s %s", bar_height, sizeof(bar_height));
 							if ((c = strchr (bar_height, '+')) != NULL) c[0] = 0;	/* Chop off any modifiers so we can compute the height */
 							height += gmt_M_to_inch (GMT, bar_height) + GMT->current.setting.map_tick_length[GMT_PRIMARY] + GMT->current.setting.map_annot_offset[GMT_PRIMARY] + FONT_HEIGHT_PRIMARY * GMT->current.setting.font_annot[GMT_PRIMARY].size / PSL_POINTS_PER_INCH;
 							column_number = 0;
@@ -828,7 +829,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 
 						case 'D':	/* Delimiter record: D offset pen [-|=|+] */
 							txt_c[0] = '\0';
-							n = sscanf (&line[2], "%s %s %s", txt_a, txt_b, txt_c);
+							n = gmt_sscanf_n(&line[2], "%s %s %s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 							if (n == 2 && strchr ("-=+", txt_b[0])) strcpy (txt_c, txt_b);	/* Offset was skipped: D pen flag */
 							if (!(txt_c[0] == '-' || txt_c[0] == '=')) height += quarter_line_spacing;
 							if (!(txt_c[0] == '+' || txt_c[0] == '=')) height += quarter_line_spacing;
@@ -836,7 +837,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							break;
 
 						case 'G':	/* Gap record */
-							if (strlen (line) < 3 || sscanf (&line[2], "%s", txt_a) != 1) {
+							if (strlen (line) < 3 || gmt_sscanf_n(&line[2], "%s", txt_a, sizeof(txt_a)) != 1) {
 								GMT_Report (API, GMT_MSG_ERROR, "Not enough arguments given to G operator\n");
 								Return (GMT_RUNTIME_ERROR);
 							}
@@ -845,9 +846,9 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							break;
 
 						case 'H':	/* Header record */
-							sscanf (&line[2], "%s %s %[^\n]", size, font, text);
+							gmt_sscanf_n(&line[2], "%s %s %[^\n]", size, sizeof(size), font, sizeof(font), text, sizeof(text));
 							if (pslegend_new_fontsyntax (GMT, size, font)) {	/* GMT5 font specification */
-								sscanf (&line[2], "%s %[^\n]", font, text);
+								gmt_sscanf_n(&line[2], "%s %[^\n]", font, sizeof(font), text, sizeof(text));
 								if (font[0] == '-')
 									sprintf (tmp, "%s", gmt_putfont (GMT, &GMT->current.setting.font_title));
 								else
@@ -870,7 +871,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							break;
 
 						case 'I':	/* Image record [use GMT_psimage] */
-							sscanf (&line[2], "%s %s %s", image, size, key);
+							gmt_sscanf_n(&line[2], "%s %s %s", image, sizeof(image), size, sizeof(size), key, sizeof(key));
 							first = gmt_download_file_if_not_found (GMT, image, GMT_CACHE_DIR);
 							if (gmt_getdatapath (GMT, &image[first], path, R_OK) == NULL) {
 								GMT_Report (API, GMT_MSG_ERROR, "Cannot find/open file %s.\n", &image[first]);
@@ -886,9 +887,9 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							break;
 
 						case 'L':	/* Label record */
-							sscanf (&line[2], "%s %s %s %[^\n]", size, font, key, text);
+							gmt_sscanf_n(&line[2], "%s %s %s %[^\n]", size, sizeof(size), font, sizeof(font), key, sizeof(key), text, sizeof(text));
 							if (pslegend_new_fontsyntax (GMT, size, font)) {	/* GMT5 font specification */
-								sscanf (&line[2], "%s %s %[^\n]", font, key, text);
+								gmt_sscanf_n(&line[2], "%s %s %[^\n]", font, sizeof(font), key, sizeof(key), text, sizeof(text));
 								if (font[0] == '-')	/* Want default font */
 									sprintf (tmp, "%s", gmt_putfont (GMT, &GMT->current.setting.font_label));
 								else
@@ -916,7 +917,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 
 						case 'M':	/* Map scale record M lon0|- lat0 length[n|m|k][+opts] f|p  [-R -J] */
 							txt_a[0] = txt_b[0] = txt_c[0] = txt_d[0] = txt_e[0] = txt_f[0] = '\0';	/* Do not inherit leftovers from previous records */
-							sscanf (&line[2], "%s %s %s %s %s %s", txt_a, txt_b, txt_c, txt_d, txt_e, txt_f);
+							gmt_sscanf_n(&line[2], "%s %s %s %s %s %s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c),
+								txt_d, sizeof(txt_d), txt_e, sizeof(txt_e), txt_f, sizeof(txt_f));
 							for (i = 0, gave_mapscale_options = false; txt_c[i] && !gave_mapscale_options; i++) if (txt_c[i] == '+') gave_mapscale_options = true;
 							/* Default assumes label is added on top */
 							just = 't';
@@ -951,7 +953,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							break;
 
 						case 'Q':	/* Focal mechanism record [use GMT_psmeca]: Q dx1 size ([format] values | type) fill[,efill] pen [dx2 text] */
-							if (sscanf (&line[2], "%*s %s", size) != 1) {
+							if (gmt_sscanf_n(&line[2], "%*s %s", size, sizeof(size)) != 1) {
 								GMT_Report (API, GMT_MSG_ERROR, "Q record needs dx1 size ([format] values | type) fill pen [dx2 text]\n");
 								Return (GMT_RUNTIME_ERROR);
 							}
@@ -997,7 +999,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 
 						case 'S':	/* Symbol record: S [dx1 symbol size fill pen [ dx2 text ]] */
 							text[0] = '\0';
-							n_scan = sscanf (line, "%*s %*s %s %s %*s %*s %s %[^\n]", symbol, size, txt_b, text);
+							n_scan = gmt_sscanf_n(line, "%*s %*s %s %s %*s %*s %s %[^\n]", symbol, sizeof(symbol), size, sizeof(size),
+								txt_b, sizeof(txt_b), text, sizeof(text));
 							if (column_number%n_columns == 0 && symbol[0] != 'L') {	/* Skip L to not count both symbols making up the confidence line */
 								height += one_line_spacing;
 								cur_row_h = row_h[n_row_h++] = one_line_spacing;	/* Height of the row, in case a later Q in this row is taller */
@@ -1007,7 +1010,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							/* Find the largest symbol size specified */
 							gmt_strrepc (size, '/', ' ');	/* Replace any slashes with spaces */
 							gmt_strrepc (size, ',', ' ');	/* Replace any commas with spaces */
-							n = sscanf (size, "%s %s %s", A, B, C);
+							n = gmt_sscanf_n(size, "%s %s %s", A, sizeof(A), B, sizeof(B), C, sizeof(C));
 							if (n > 1) {	/* Multi-arg symbol, use the last arg as size since closest to height */
 								if (strchr ("eEjJvV", symbol[0]))	/* These all has 2nd arg as size */
 									x = gmt_M_to_inch (GMT, B);
@@ -1283,7 +1286,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 						case 'B':	/* B cptname offset height[+modifiers] [ Optional psscale args -B -I -L -M -N -S -Z -p ] */
 							/* Color scale Bar [via GMT_psscale] */
 							module_options[0] = '\0';
-							sscanf (&line[2], "%s %s %s %[^\n]", bar_cpt, bar_gap, bar_height, module_options);
+							gmt_sscanf_n(&line[2], "%s %s %s %[^\n]", bar_cpt, sizeof(bar_cpt), bar_gap, sizeof(bar_gap),
+								bar_height, sizeof(bar_height), module_options, sizeof(module_options));
 							strcpy (bar_modifiers, bar_height);	/* Save the entire modifier string */
 							if ((c = strchr (bar_height, '+')) != NULL) c[0] = 0;	/* Chop off any modifiers so we can compute the height */
 							row_height = gmt_M_to_inch (GMT, bar_height) + GMT->current.setting.map_tick_length[GMT_PRIMARY] + GMT->current.setting.map_annot_offset[GMT_PRIMARY] + FONT_HEIGHT_PRIMARY * GMT->current.setting.font_annot[GMT_PRIMARY].size / PSL_POINTS_PER_INCH;
@@ -1304,7 +1308,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 
 						case 'C':	/* Font color change: C textcolor */
 							C_is_active = true;
-							sscanf (&line[2], "%[^\n]", txtcolor);
+							gmt_sscanf_n(&line[2], "%[^\n]", txtcolor, sizeof(txtcolor));
 							if (!strcmp (txtcolor, "-"))	/* Reset to default color */
 								strcpy (txtcolor, def_txtcolor);
 							else if ((API->error = gmt_get_rgbtxt_from_z (GMT, P, txtcolor)) != 0)
@@ -1316,7 +1320,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							break;
 
 						case 'D':	/* Delimiter record: D [offset] <pen>|- [-|=|+] */
-							n_scan = sscanf (&line[2], "%s %s %s", txt_a, txt_b, txt_c);
+							n_scan = gmt_sscanf_n(&line[2], "%s %s %s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 							if (n_scan < 1) {	/* Clearly a bad record */
 								GMT_Report (API, GMT_MSG_ERROR, "Not enough arguments given to D operator\n");
 								Return (GMT_RUNTIME_ERROR);
@@ -1386,7 +1390,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							break;
 
 						case 'G':	/* Gap record: G gap (will be filled with current fill[0] setting if active) */
-							if (strlen (line) < 3 || sscanf (&line[2], "%s", txt_a) != 1) {
+							if (strlen (line) < 3 || gmt_sscanf_n(&line[2], "%s", txt_a, sizeof(txt_a)) != 1) {
 								GMT_Report (API, GMT_MSG_ERROR, "Not enough arguments given to G operator\n");
 								Return (GMT_RUNTIME_ERROR);
 							}
@@ -1399,9 +1403,9 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							break;
 
 						case 'H':	/* Header record: H fontsize|- font|- header */
-							sscanf (&line[2], "%s %s %[^\n]", size, font, text);
+							gmt_sscanf_n(&line[2], "%s %s %[^\n]", size, sizeof(size), font, sizeof(font), text, sizeof(text));
 							if (pslegend_new_fontsyntax (GMT, size, font)) {	/* GMT5 font specification */
-								sscanf (&line[2], "%s %[^\n]", font, text);
+								gmt_sscanf_n(&line[2], "%s %[^\n]", font, sizeof(font), text, sizeof(text));
 								if (size[0] == '-')	/* Want the default title font */
 									sprintf (tmp, "%s", gmt_putfont (GMT, &GMT->current.setting.font_title));
 								else
@@ -1445,7 +1449,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							break;
 
 						case 'I':	/* Image record [use GMT_psimage]: I imagefile width justification */
-							sscanf (&line[2], "%s %s %s", image, size, key);
+							gmt_sscanf_n(&line[2], "%s %s %s", image, sizeof(image), size, sizeof(size), key, sizeof(key));
 							first = gmt_download_file_if_not_found (GMT, image, GMT_CACHE_DIR);
 							if (gmt_getdatapath (GMT, &image[first], path, R_OK) == NULL) {
 								GMT_Report (API, GMT_MSG_ERROR, "Cannot find/open file %s.\n", &image[first]);
@@ -1549,9 +1553,9 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 
 						case 'L':	/* Label record: L font|- justification label */
 							text[0] = '\0';
-							sscanf (&line[2], "%s %s %s %[^\n]", size, font, key, text);
+							gmt_sscanf_n(&line[2], "%s %s %s %[^\n]", size, sizeof(size), font, sizeof(font), key, sizeof(key), text, sizeof(text));
 							if (pslegend_new_fontsyntax (GMT, size, font)) {	/* GMT5 font specification */
-								sscanf (&line[2], "%s %s %[^\n]", font, key, text);
+								gmt_sscanf_n(&line[2], "%s %s %[^\n]", font, sizeof(font), key, sizeof(key), text, sizeof(text));
 								if (font[0] == '-')	/* Want the default label font */
 									sprintf (tmp, "%s", gmt_putfont (GMT, &GMT->current.setting.font_label));
 								else
@@ -1612,7 +1616,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 						case 'M':	/* Map scale record M lon0|- lat0 length[n|m|k][+mods] [-F] [-R -J] */
 							/* Was: Map scale record M lon0|- lat0 length[n|m|k][+opts] f|p  [-R -J] */
 							txt_a[0] = txt_b[0] = txt_c[0] = txt_d[0] = txt_e[0] = txt_f[0] = '\0';	/* Do not inherit leftovers from previous records */
-							n_scan = sscanf (&line[2], "%s %s %s %s %s %s", txt_a, txt_b, txt_c, txt_d, txt_e, txt_f);
+							n_scan = gmt_sscanf_n(&line[2], "%s %s %s %s %s %s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b),
+								txt_c, sizeof(txt_c), txt_d, sizeof(txt_d), txt_e, sizeof(txt_e), txt_f, sizeof(txt_f));
 							r_options[0] = module_options[0] = '\0';
 							if (txt_d[0] == 'f' || txt_d[0] == 'p') {	/* Old-style args */
 								if (n_scan == 6)	/* Gave -R -J */
@@ -1716,7 +1721,9 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 						case '>':	/* Paragraph text header */
 							if (gmt_M_compat_check (GMT, 4)) {	/* Warn and fall through on purpose */
 								GMT_Report (API, GMT_MSG_COMPAT, "Paragraph text header flag > is deprecated; use P instead\n");
-								n = sscanf (&line[1], "%s %s %s %s %s %s %s %s %s", xx, yy, size, angle, font, key, lspace, tw, jj);
+								n = gmt_sscanf_n(&line[1], "%s %s %s %s %s %s %s %s %s", xx, sizeof(xx), yy, sizeof(yy),
+									size, sizeof(size), angle, sizeof(angle), font, sizeof(font), key, sizeof(key), lspace, sizeof(lspace),
+									tw, sizeof(tw), jj, sizeof(jj));
 								if (n < 0) n = 0;	/* Since -1 is returned if no arguments */
 								if (!(n == 0 || n == 9)) {
 									GMT_Report (API, GMT_MSG_ERROR, "The > record must have 0 or 9 arguments (only %d found)\n", n);
@@ -1735,7 +1742,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							/* Intentionally fall through */
 						case 'P':	/* Paragraph text header: P paragraph-mode-header-for-text */
 							if (!did_old) {
-								n = sscanf (&line[1], "%s %s %s %s %s %s %s %s", xx, yy, tmp, angle, key, lspace, tw, jj);
+								n = gmt_sscanf_n(&line[1], "%s %s %s %s %s %s %s %s", xx, sizeof(xx), yy, sizeof(yy), tmp, sizeof(tmp),
+									angle, sizeof(angle), key, sizeof(key), lspace, sizeof(lspace), tw, sizeof(tw), jj, sizeof(jj));
 								if (n < 0) n = 0;	/* Since -1 is returned if no arguments */
 								if (!(n == 0 || n == 8)) {
 									GMT_Report (API, GMT_MSG_ERROR, "The P record must have 0 or 8 arguments (only %d found)\n", n);
@@ -1770,7 +1778,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 
 						case 'S':	/* Symbol record: S [dx1 symbol size fill pen [ dx2 text ]] */
 							if (strlen (line) > 2)
-								n_scan = sscanf (&line[2], "%s %s %s %s %s %s %[^\n]", txt_a, symbol, size, txt_c, txt_d, txt_b, text);
+								n_scan = gmt_sscanf_n(&line[2], "%s %s %s %s %s %s %[^\n]", txt_a, sizeof(txt_a), symbol, sizeof(symbol),
+									size, sizeof(size), txt_c, sizeof(txt_c), txt_d, sizeof(txt_d), txt_b, sizeof(txt_b), text, sizeof(text));
 							else	/* No args given means skip to next cell */
 								n_scan = 0;
 							orig_symbol = symbol[0];	/* Needed for L since we change it to r herein */
@@ -1814,7 +1823,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							if (strchr ("-~q", symbol[0]) && !strcmp (size, "-")) sprintf (size, "%gi", line_size);	/* If no size given then we must pick what we learned above */
 							if (symbol[0] == 'f') {	/* Front is different, must plot as a line segment */
 								double length, tlen, gap;
-								int n = sscanf (size, "%[^/]/%[^/]/%s", A, B, C);
+								int n = gmt_sscanf_n(size, "%[^/]/%[^/]/%s", A, sizeof(A), B, sizeof(B), C, sizeof(C));
 
 								if (n == 3) {	/* Got line length, tickgap, and ticklength */
 									length = Ctrl->S.scale * gmt_M_to_inch (GMT, A);	/* The length of the line */
@@ -1905,7 +1914,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 									sprintf (sub, "%c", symbol[0]);
 								if (symbol[0] == 'E' || symbol[0] == 'e') {	/* Ellipse */
 									if (strchr (size, ',')) {	/* We got dir,major,minor instead of just size; parse and use */
-										sscanf (size, "%[^,],%[^,],%s", A, B, C);
+										gmt_sscanf_n(size, "%[^,],%[^,],%s", A, sizeof(A), B, sizeof(B), C, sizeof(C));
 										az1 = atof (A);
 										x = Ctrl->S.scale * gmt_M_to_inch (GMT, B);
 										y = Ctrl->S.scale * gmt_M_to_inch (GMT, C);
@@ -1921,7 +1930,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								}
 								else if (symbol[0] == 'J' || symbol[0] == 'j') {	/* rotated rectangle */
 									if (strchr (size, ',')) {	/* We got dir,w,h instead of just size; parse and use */
-										sscanf (size, "%[^,],%[^,],%s", A, B, C);
+										gmt_sscanf_n(size, "%[^,],%[^,],%s", A, sizeof(A), B, sizeof(B), C, sizeof(C));
 										az1 = atof (A);
 										x = Ctrl->S.scale * gmt_M_to_inch (GMT, B);
 										y = Ctrl->S.scale * gmt_M_to_inch (GMT, C);
@@ -1938,7 +1947,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								else if (symbol[0] == 'V' || symbol[0] == 'v') {	/* Vector */
 									/* Because we support both GMT4 and GMT5 vector notations this section is a bit messy */
 									if (strchr (size, ',')) {	/* We got dir,length combined as one argument */
-										sscanf (size, "%[^,],%s", A, B);
+										gmt_sscanf_n(size, "%[^,],%s", A, sizeof(A), B, sizeof(B));
 										az1 = atof (A);
 										x = Ctrl->S.scale * gmt_M_to_inch (GMT, B);
 									}
@@ -1981,7 +1990,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								}
 								else if (symbol[0] == 'r') {	/* Rectangle  */
 									if (strchr (size, ',')) {	/* We got w,h */
-										sscanf (size, "%[^,],%s", A, B);
+										gmt_sscanf_n(size, "%[^,],%s", A, sizeof(A), B, sizeof(B));
 										x = Ctrl->S.scale * gmt_M_to_inch (GMT, A);
 										y = Ctrl->S.scale * gmt_M_to_inch (GMT, B);
 									}
@@ -1994,7 +2003,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								}
 								else if (symbol[0] == 'R') {	/* Rounded rectangle  */
 									if (strchr (size, ',')) {	/* We got w,h,r */
-										sscanf (size, "%[^,],%[^,],%s", A, B, C);
+										gmt_sscanf_n(size, "%[^,],%[^,],%s", A, sizeof(A), B, sizeof(B), C, sizeof(C));
 										x = Ctrl->S.scale * gmt_M_to_inch (GMT, A);
 										y = Ctrl->S.scale * gmt_M_to_inch (GMT, B);
 										r = Ctrl->S.scale * gmt_M_to_inch (GMT, C);
@@ -2010,7 +2019,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								}
 								else if (symbol[0] == 'm') {	/* Math angle  */
 									if (strchr (size, ',')) {	/* We got r,az1,az2 */
-										sscanf (size, "%[^,],%[^,],%s", A, B, C);
+										gmt_sscanf_n(size, "%[^,],%[^,],%s", A, sizeof(A), B, sizeof(B), C, sizeof(C));
 										x = Ctrl->S.scale * gmt_M_to_inch (GMT, A);
 										az1 = atof (B);
 										az2 = atof (C);
@@ -2043,7 +2052,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								else if (symbol[0] == 'w') {	/* Wedge also need more args; we set fixed az1,az2 as -30 30 */
 									//double dy;
 									if (strchr (size, ',')) {	/* We got az1,az2,d */
-										sscanf (size, "%[^,],%[^,],%s", A, B, C);
+										gmt_sscanf_n(size, "%[^,],%[^,],%s", A, sizeof(A), B, sizeof(B), C, sizeof(C));
 										az1 = atof (A);
 										az2 = atof (B);
 										x = Ctrl->S.scale * gmt_M_to_inch (GMT, C);
@@ -2120,7 +2129,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								GMT_Report (API, GMT_MSG_DEBUG, "PAR: %s\n", buffer);
 							}
 							/* Now processes paragraph text */
-							sscanf (&line[2], "%[^\n]", text);
+							gmt_sscanf_n(&line[2], "%[^\n]", text, sizeof(text));
 							S[PAR]->text[krow[PAR]++] = strdup (text);
 							S[PAR]->n_rows++;
 							pslegend_maybe_realloc_segment (GMT, S[PAR]);
@@ -2131,7 +2140,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							break;
 
 						case 'V':	/* Vertical line from here to next V: V offset pen */
-							n_scan = sscanf (&line[2], "%s %s", txt_a, txt_b);
+							n_scan = gmt_sscanf_n(&line[2], "%s %s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 							if (n_scan == 1) {	/* Assume user forgot to give offset as he/she wants 0 */
 								strcpy (txt_b, txt_a);
 								strcpy (txt_a, "0");

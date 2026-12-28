@@ -1157,7 +1157,7 @@ int gmt_grd_get_format (struct GMT_CTRL *GMT, char *file, struct GMT_GRID_HEADER
 			j = (i == 1) ? i : i - 1;
 			HH->name[j] = 0;
 		}
-		sscanf (HH->name, "%[^?]?%s", tmp, HH->varname);    /* Strip off variable name */
+		gmt_sscanf_n(HH->name, "%[^?]?%s", tmp, sizeof(tmp), HH->varname, sizeof(HH->varname));    /* Strip off variable name */
 		if (magic) {	/* Reading: possibly prepend a path from GMT_[GRID|DATA|IMG]DIR */
 			if (header->type != GMT_GRID_IS_GD || !gmtlib_found_url_for_gdal(tmp))	/* Do not try path stuff with Web files (accessed via GDAL) */
 				if (!gmt_getdatapath (GMT, tmp, HH->name, R_OK))
@@ -1168,7 +1168,7 @@ int gmt_grd_get_format (struct GMT_CTRL *GMT, char *file, struct GMT_GRID_HEADER
 	} /* if (header->name[i]) */
 	else if (magic) {	/* Reading: determine file format automatically based on grid content */
 		int choice = 0;
-		sscanf (HH->name, "%[^?]?%s", tmp, HH->varname);    /* Strip off variable name */
+		gmt_sscanf_n(HH->name, "%[^?]?%s", tmp, sizeof(tmp), HH->varname, sizeof(HH->varname));    /* Strip off variable name */
 		/* Check if file is an URL */
 		if (gmtlib_found_url_for_gdal(HH->name)) {
 			/* Then check for GDAL grid */
@@ -1213,7 +1213,7 @@ int gmt_grd_get_format (struct GMT_CTRL *GMT, char *file, struct GMT_GRID_HEADER
 		return (GMT_GRDIO_UNKNOWN_FORMAT);	/* No supported format found */
 	}
 	else {			/* Writing: get format type, scale, offset and missing value from GMT->current.setting.io_gridfile_format */
-		if (sscanf (HH->name, "%[^?]?%s", tmp, HH->varname) > 1)
+		if (gmt_sscanf_n(HH->name, "%[^?]?%s", tmp, sizeof(tmp), HH->varname, sizeof(HH->varname)) > 1)
 			strncpy (HH->name, tmp, GMT_LEN256-1);    /* Strip off variable name */
 		/* parse grid format string: */
 		if ((val = gmtgrdio_parse_grd_format_scale (GMT, header, GMT->current.setting.io_gridfile_format)) != GMT_NOERROR)

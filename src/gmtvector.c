@@ -243,7 +243,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTVECTOR_CTRL *Ctrl, struct GMT_
 						Ctrl->T.par[0] = atof (&opt->arg[1]);
 						break;
 					case 'r':	/* Rotate vectors */
-						n = sscanf (&opt->arg[1], "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+						n = gmt_sscanf_n(&opt->arg[1], "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 						if (n == 1) {	/* 2-D Cartesian rotation */
 							Ctrl->T.mode = DO_ROT2D;
 							Ctrl->T.par[2] = atof (txt_a);
@@ -269,7 +269,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTVECTOR_CTRL *Ctrl, struct GMT_
 						Ctrl->T.mode = DO_TRANSLATE;
 						if (opt->arg[1]) {	/* Gave azimuth/distance[<unit>] or just <unit> */
 							if (strchr (opt->arg, '/')) {	/* Gave a fixed azimuth/distance[<unit>] combination */
-								if ((n = sscanf (&opt->arg[1], "%lg/%s", &Ctrl->T.par[0], txt_a)) != 2) {
+								if ((n = gmt_sscanf_n(&opt->arg[1], "%lg/%s", &Ctrl->T.par[0], txt_a, sizeof(txt_a))) != 2) {
 									GMT_Report (API, GMT_MSG_ERROR, "Bad arguments given to -Tt (%s)\n", &opt->arg[1]);
 									n_errors++;
 								}
@@ -327,7 +327,7 @@ GMT_LOCAL unsigned int gmtvector_decode_vector (struct GMT_CTRL *GMT, char *arg,
 	char txt_a[GMT_LEN64] = {""}, txt_b[GMT_LEN64] = {""}, txt_c[GMT_LEN64] = {""};
 
 	ix = (GMT->current.setting.io_lonlat_toggle[GMT_IN]);	iy = 1 - ix;
-	n = sscanf (arg, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+	n = gmt_sscanf_n(arg, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 	assert (n >= 2);
 	n_out = n;
 	if (n == 2) {	/* Got lon/lat, r/theta, or x/y */

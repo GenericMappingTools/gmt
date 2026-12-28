@@ -466,7 +466,7 @@ maybe_set_two:
 						}
 						else if (string[0]) {	/* Gave an argument to +b */
 							char txt_a[GMT_LEN64] = {""}, txt_b[GMT_LEN64] = {""}, txt_c[GMT_LEN64] = {""};
-							int n = sscanf (string, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+							int n = gmt_sscanf_n(string, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 							if (n == 1)	/* Just got a new fill */
 								strcpy (Ctrl->H.sfill, txt_a);
 							else if (n == 2) {	/* Just got a new offset */
@@ -908,7 +908,7 @@ EXTERN_MSC int gmtlib_clock_C_format (struct GMT_CTRL *GMT, char *form, struct G
 
 EXTERN_MSC int GMT_psevents (void *V_API, int mode, void *args) {
 	char tmp_file_symbols[PATH_MAX] = {""}, tmp_file_labels[PATH_MAX] = {""}, cmd[BUFSIZ] = {""}, *c = NULL;
-	char string[GMT_LEN128] = {""}, header[GMT_BUFSIZ] = {""}, X[GMT_LEN32] = {""}, Y[GMT_LEN32] = {""};
+	char string[GMT_BUFSIZ] = {""}, header[GMT_BUFSIZ] = {""}, X[GMT_LEN32] = {""}, Y[GMT_LEN32] = {""};
 
 	bool do_coda, finite_duration, has_text, out_segment = false, have_previous_point = false;
 
@@ -1213,7 +1213,7 @@ EXTERN_MSC int GMT_psevents (void *V_API, int mode, void *args) {
 								if (fp_symbols) fclose (fp_symbols);
 								Return (GMT_RUNTIME_ERROR);
 							}
-							sscanf (string, "%s %s", start, stop);
+							gmt_sscanf_n(string, "%s %s", start, sizeof(start), stop, sizeof(stop));
 							gmt_scanf_arg (GMT, start, time_type, false, &t_event_seg);
 							gmt_scanf_arg (GMT, stop,  end_type,  false, &t_end_seg);
 						}

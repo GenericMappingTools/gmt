@@ -280,7 +280,7 @@ unsigned int gmt_modeltime_array (struct GMT_CTRL *GMT, char *arg, bool *log, st
 	else {	/* Gave times directly */
 		char A[GMT_LEN32] = {""}, B[GMT_LEN32] = {""}, C[GMT_LEN32] = {""}, e_unit, i_unit;
 		double e_time, i_time, e_scale, i_scale;
-		int n = sscanf (arg, "%[^/]/%[^/]/%s", A, B, C);
+		int n = gmt_sscanf_n(arg, "%[^/]/%[^/]/%s", A, sizeof(A), B, sizeof(B), C, sizeof(C));
 		if (!(n == 3 || n == 1)) {
 			GMT_Report (API, GMT_MSG_ERROR, "Option -T: Must give -T<tfile>, -T<t0> or -T<t0>/<t1>/<dt>[+l]\n");
 			return 0;
@@ -732,7 +732,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFLEXURE_CTRL *Ctrl, struct GMT
 					Ctrl->D.root = true;
 					c[0] = '\0';	/* Hide modifier */
 				}
-				n = sscanf (opt->arg, "%lf/%[^/]/%lf/%lf", &Ctrl->D.rhom, A, &Ctrl->D.rhoi, &Ctrl->D.rhow);
+				n = gmt_sscanf_n(opt->arg, "%lf/%[^/]/%lf/%lf", &Ctrl->D.rhom, A, sizeof(A), &Ctrl->D.rhoi, &Ctrl->D.rhow);
 				if (!(n == 4 || n == 3)) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -D: must give 3-4 density values\n");
 					n_errors++;
@@ -769,7 +769,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFLEXURE_CTRL *Ctrl, struct GMT
 				break;
 			case 'F':	/* Firmoviscous response selected */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->F.active);
-				n = sscanf (opt->arg, "%lf/%[^/]/%lf", &Ctrl->F.nu_a, A, &Ctrl->F.nu_m);
+				n = gmt_sscanf_n(opt->arg, "%lf/%[^/]/%lf", &Ctrl->F.nu_a, A, sizeof(A), &Ctrl->F.nu_m);
 				if (!(n == 3 || n == 1)) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -F: must select -F<nu> or -F<nu_a>/<h_a>/<nu_m>\n");
 					n_errors++;
@@ -1277,9 +1277,9 @@ EXTERN_MSC int GMT_grdflexure (void *V_API, int mode, void *args) {
 			S = Tin->table[0]->segment[seg];	/* Shorthand for readability */
 			for (uint64_t row = 0; row < S->n_rows; row++, t_load++) {
 				if (Ctrl->D.var_rhol)
-					ns = sscanf (S->text[row], "%s %s %s", zfile, r_arg, t_arg);
+					ns = gmt_sscanf_n(S->text[row], "%s %s %s", zfile, sizeof(zfile), r_arg, sizeof(r_arg), t_arg, sizeof(t_arg));
 				else
-					ns = sscanf (S->text[row], "%s %s %s", zfile, t_arg, r_arg);
+					ns = gmt_sscanf_n(S->text[row], "%s %s %s", zfile, sizeof(zfile), t_arg, sizeof(t_arg), r_arg, sizeof(r_arg));
 				this_time.value = S->data[GMT_X][row];	/* Time in years from the numerical part of the list */
 				s_time = gmt_get_modeltime (t_arg, &s_unit, &s_scale);	/* Also returns time in years - we will check */
 				if (!doubleAlmostEqualZero (this_time.value, s_time)) {	/* These should be the same after accounting for units and scale */

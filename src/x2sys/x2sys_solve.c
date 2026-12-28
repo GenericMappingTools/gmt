@@ -496,7 +496,7 @@ EXTERN_MSC int GMT_x2sys_solve (void *V_API, int mode, void *args) {
 			else if (gmt_M_rec_is_table_header (GMT)) {
 				if (first) {	/* Must parse the first header to see if content matches tag and selected column */
 					unsigned int bad = 0;
-					sscanf (&GMT->current.io.curr_text[6], "%s %s", file_TAG, file_column);
+					gmt_sscanf_n(&GMT->current.io.curr_text[6], "%s %s", file_TAG, sizeof(file_TAG), file_column, sizeof(file_column));
 					if (strcmp (Ctrl->T.TAG, file_TAG)) {
 						GMT_Report (API, GMT_MSG_ERROR, "The TAG in ASCII file %s is not compatible with -T\n", Ctrl->In.file);
 						bad++;
@@ -524,7 +524,7 @@ EXTERN_MSC int GMT_x2sys_solve (void *V_API, int mode, void *args) {
 
 		in = In->data;
 		if (In->text) {
-			if ((ks = sscanf (In->text, "%s %s", trk[0], trk[1])) != 2) {
+			if ((ks = gmt_sscanf_n(In->text, "%s %s", trk[0], sizeof(trk[0]), trk[1], sizeof(trk[1]))) != 2) {
 				GMT_Report (API, GMT_MSG_ERROR, "Could not decode two track IDs - skipping record\n");
 				continue;
 			}

@@ -415,7 +415,7 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 				}
 				if (opt->arg[0] == 'g' && opt->arg[1] == '/') {	/* Got -Rg/zmin/zmax */
 					Ctrl->R3.range[0] = 0.0;	Ctrl->R3.range[1] = 360.0;	Ctrl->R3.range[2] = -90.0;	Ctrl->R3.range[3] = 90.0;
-					n_items = sscanf (&opt->arg[2], "%[^/]/%s", txt[4], txt[5]);
+					n_items = gmt_sscanf_n(&opt->arg[2], "%[^/]/%s", txt[4], sizeof(txt[4]), txt[5], sizeof(txt[5]));
 					if (n_items != 2) {
 						GMT_Report (API, GMT_MSG_ERROR, "Option -Rg/z0/z1: Append the z-range\n");
 						n_errors++;
@@ -430,7 +430,7 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 				}
 				if (opt->arg[0] == 'd' && opt->arg[1] == '/') {	/* Got -Rd/zmin/zmax */
 					Ctrl->R3.range[0] = -180.0;	Ctrl->R3.range[1] = 180.0;	Ctrl->R3.range[2] = -90.0;	Ctrl->R3.range[3] = 90.0;
-					n_items = sscanf (&opt->arg[2], "%[^/]/%s", txt[4], txt[5]);
+					n_items = gmt_sscanf_n(&opt->arg[2], "%[^/]/%s", txt[4], sizeof(txt[4]), txt[5], sizeof(txt[5]));
 					if (n_items != 2) {
 						GMT_Report (API, GMT_MSG_ERROR, "Option -Rd/z0/z1: Append the z-range\n");
 						n_errors++;
@@ -455,7 +455,8 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 					break;
 				}
 				/* Only get here if the above cases did not trip */
-				n_items = sscanf (opt->arg, "%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%s", txt[0], txt[1], txt[2], txt[3], txt[4], txt[5]);
+				n_items = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%s", txt[0], sizeof(txt[0]), txt[1], sizeof(txt[1]),
+					txt[2], sizeof(txt[2]), txt[3], sizeof(txt[3]), txt[4], sizeof(txt[4]), txt[5], sizeof(txt[5]));
 				if (!(n_items == 2 || n_items == 4 || n_items == 6)) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -R: Give 2, 4, or 6 coordinates\n");
 					n_errors++;
@@ -514,7 +515,7 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
 				if (strchr (opt->arg, '/') && strstr (opt->arg, "+f") == NULL) {	/* Old-style file deprecated specification */
 					if (gmt_M_compat_check (API->GMT, 5)) {	/* OK */
-						sscanf (&opt->arg[k], "%lf/%s", &Ctrl->C.value, p);
+						gmt_sscanf_n(&opt->arg[k], "%lf/%s", &Ctrl->C.value, p, sizeof(p));
 						Ctrl->C.file = strdup (p);
 					}
 					else {

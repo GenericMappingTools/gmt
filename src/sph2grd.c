@@ -166,7 +166,7 @@ static int parse (struct GMT_CTRL *GMT, struct SPH2GRD_CTRL *Ctrl, struct GMT_OP
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->F.active);
 				k = 0;
 				if (opt->arg[0] == 'k') Ctrl->F.km = true, k = 1;	/* Convert later when GMT is initialized */
-				n = sscanf (&opt->arg[k], "%[^/]/%[^/]/%[^/]/%s", A, B, D, E);
+				n = gmt_sscanf_n(&opt->arg[k], "%[^/]/%[^/]/%[^/]/%s", A, sizeof(A), B, sizeof(B), D, sizeof(D), E, sizeof(E));
 				if (n == 4) {	/* Bandpass */
 					if (A[0] != '-') Ctrl->F.lc = atof (A);
 					if (B[0] != '-') Ctrl->F.lp = atof (B);

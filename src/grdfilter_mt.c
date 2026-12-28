@@ -476,7 +476,7 @@ int GMT_grdfilter_parse (struct GMT_CTRL *GMT, struct GRDFILTER_CTRL *Ctrl, stru
 				}
 				else {
 					Ctrl->A.mode = opt->arg[0];
-					sscanf (&opt->arg[1], "%[^/]/%s", a, b);
+					gmt_sscanf_n(&opt->arg[1], "%[^/]/%s", a, sizeof(a), b, sizeof(b));
 					Ctrl->A.x = atof (a);
 					Ctrl->A.y = atof (b);
 				}
@@ -515,7 +515,7 @@ int GMT_grdfilter_parse (struct GMT_CTRL *GMT, struct GRDFILTER_CTRL *Ctrl, stru
 						Ctrl->F.operator = (Ctrl->F.filter == 'o');	/* Means weightsum is zero so no normalization, please */
 					}
 					else if (strchr (txt, '/')) {	/* Gave xwidth/ywidth for rectangular Cartesian filtering */
-						sscanf (&txt[1], "%[^/]/%s", a, b);
+						gmt_sscanf_n(&txt[1], "%[^/]/%s", a, sizeof(a), b, sizeof(b));
 						Ctrl->F.width = atof (a);
 						Ctrl->F.width2 = atof (b);
 						Ctrl->F.rect = true;
