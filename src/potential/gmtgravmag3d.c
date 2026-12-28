@@ -327,12 +327,12 @@ static int parse(struct GMT_CTRL *GMT, struct GMTGRAVMAG3D_CTRL *Ctrl, struct GM
 				break;
 			case 'M':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->M.active);
-				while (gmt_strtok (opt->arg, ",", &pos, p)) {		/* -M+cone,a/b/c+ellipe,a/b/c/d */
+				while (gmt_strtok_n(GMT, opt->arg, ",", &pos, p, sizeof(p))) {		/* -M+cone,a/b/c+ellipe,a/b/c/d */
 					if (p[0] != '+' && p[1] != 's') {
 						GMT_Report (API, GMT_MSG_ERROR, "Model option must start with a +s<code> and not %s\n", p);
 						return GMT_PARSE_ERROR;
 					}
-					gmt_strtok(opt->arg, "+", &pos, p2);	/* Get the string with the model parameters */
+					gmt_strtok_n(GMT, opt->arg, "+", &pos, p2, sizeof(p2));	/* Get the string with the model parameters */
 					if (pos < strlen(opt->arg)) pos--;		/* Need to receed 1 due to the (p[0] != '+') test */
 					if (!strncmp(&p[2], "bell", 2U)) {
 						n_par = sscanf (p2, "%lg/%lg/%lg/%lg/%lg/%lg/%lg/%lg/%lg", &Ctrl->M.params[BELL][nBELL][0], &Ctrl->M.params[BELL][nBELL][1], &Ctrl->M.params[BELL][nBELL][2], &Ctrl->M.params[BELL][nBELL][3], &Ctrl->M.params[BELL][nBELL][4], &Ctrl->M.params[BELL][nBELL][5], &Ctrl->M.params[BELL][nBELL][6], &Ctrl->M.params[BELL][nBELL][7], &Ctrl->M.params[BELL][nBELL][8]);
@@ -1218,25 +1218,25 @@ GMT_LOCAL int read_stl(struct GMT_CTRL *GMT, struct GMTGRAVMAG3D_CTRL *Ctrl) {
 	Ctrl->raw_mesh = gmt_M_memory (GMT, NULL, n_alloc, struct GMTGRAVMAG3D_RAW);
 
 	while (fgets (line, GMT_LEN256, fp)) {
-		sscanf (line, "%s", text);
+		gmt_sscanf_n(line, "%s", text, sizeof(text));
 		if (strcmp (text, "outer") == 0) {
 			if (fgets (line, GMT_LEN256, fp) == NULL) /* get first vertex */
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "ERROR reading outer first vertex of \n", Ctrl->T.stl_file);
-			if (sscanf (line, "%s %lg %lg %lg", ver_txt, &in[0], &in[1], &in[2]) !=4)
+			if (gmt_sscanf_n(line, "%s %lg %lg %lg", ver_txt, sizeof(ver_txt), &in[0], &in[1], &in[2]) !=4)
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "ERROR deciphering triangle %d of %s\n", ndata_s+1, Ctrl->T.stl_file);
 			Ctrl->raw_mesh[ndata_s].t1[0] = in[0];
 			Ctrl->raw_mesh[ndata_s].t1[1] = -in[1];
 			Ctrl->raw_mesh[ndata_s].t1[2] = in[2] * Ctrl->D.dir;
 			if (fgets (line, GMT_LEN256, fp) == NULL) /* get second vertex */
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "ERROR reading outer second vertex of \n", Ctrl->T.stl_file);
-			if (sscanf (line, "%s %lg %lg %lg", ver_txt, &in[0], &in[1], &in[2]) !=4)
+			if (gmt_sscanf_n(line, "%s %lg %lg %lg", ver_txt, sizeof(ver_txt), &in[0], &in[1], &in[2]) !=4)
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "ERROR deciphering triangle %d of %s\n", ndata_s+1, Ctrl->T.stl_file);
 			Ctrl->raw_mesh[ndata_s].t2[0] = in[0];
 			Ctrl->raw_mesh[ndata_s].t2[1] = -in[1];
 			Ctrl->raw_mesh[ndata_s].t2[2] = in[2] * Ctrl->D.dir;
 			if (fgets (line, GMT_LEN256, fp) == NULL) /* get third vertex */
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "ERROR reading outer third vertex of \n", Ctrl->T.stl_file);
-			if (sscanf (line, "%s %lg %lg %lg", ver_txt, &in[0], &in[1], &in[2]) !=4)
+			if (gmt_sscanf_n(line, "%s %lg %lg %lg", ver_txt, sizeof(ver_txt), &in[0], &in[1], &in[2]) !=4)
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "ERROR deciphering triangle %d of %s\n", ndata_s+1, Ctrl->T.stl_file);
 			Ctrl->raw_mesh[ndata_s].t3[0] = in[0];
 			Ctrl->raw_mesh[ndata_s].t3[1] = -in[1];

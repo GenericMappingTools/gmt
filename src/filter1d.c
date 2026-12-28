@@ -910,7 +910,7 @@ GMT_LOCAL void filter1d_free_space (struct GMT_CTRL *GMT, struct FILTER1D_INFO *
 		gmt_M_free (GMT, F->work);
 	}
 	for (i = 0; i < F->n_cols; ++i)	gmt_M_free (GMT, F->data[i]);
-	gmt_M_free (GMT, F->data);
+	gmt_M_free_aligned (GMT, F->data);
 	gmt_M_free (GMT, F->n_this_col);
 	gmt_M_free (GMT, F->skip_col);
 	gmt_M_free (GMT, F->n_left);

@@ -441,7 +441,7 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 				break;
 			case 'C':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
-				if (sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b) != 2) {
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) != 2) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -C: Expected -C<lon0>/<lat0>\n");
 					n_errors++;
 				}
@@ -464,7 +464,7 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 				break;
 			case 'E':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->E.active);
-				if (sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b) != 2) {
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) != 2) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -E: Expected -E<lon1>/<lat1>\n");
 					n_errors++;
 				}
@@ -500,7 +500,7 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 				}
 				if ((c = gmt_first_modifier (GMT, opt->arg, "chn"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'G', c, "chn", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'G', c, "chn", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'c': Ctrl->G.through_C = true; break;	/* Compute required colatitude for small circle to go through C */
 							case 'h': Ctrl->G.header = true; break;	/* Output segment header */
@@ -510,7 +510,7 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 					}
 					c[0] = '\0';	/* Hide modifiers */
 				}
-				if (sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b) == 2) {	/* Got dist/colat */
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) == 2) {	/* Got dist/colat */
 					Ctrl->G.mode = 1;
 					n_errors += gmt_verify_expectations (GMT, gmt_M_type (GMT, GMT_IN, GMT_Y), gmt_scanf_arg (GMT, txt_b, gmt_M_type (GMT, GMT_IN, GMT_Y), false, &Ctrl->G.colat), txt_b);
 				}
@@ -550,7 +550,7 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 				break;
 			case 'T':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->T.active);
-				if (sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b) != 2) {
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) != 2) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -T: Expected -T<lonp>/<latp>\n");
 					n_errors++;
 				}
@@ -577,7 +577,7 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 				}
 				k = 0;		/* Reset it because some other option may have ... set it */
 				if (strchr (opt->arg, '/')) {	/* Ellipse setting */
-					k = sscanf (opt->arg, "%[^/]/%[^/]/%lf", txt_a, txt_b, &Ctrl->Z.azimuth);
+					k = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%lf", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), &Ctrl->Z.azimuth);
 					if (k == 3) {	/* Ellipse, check that major >= minor */
 						if (Ctrl->N.active) {
 							Ctrl->Z.major = atof (txt_a);

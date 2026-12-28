@@ -174,7 +174,7 @@ static int parse (struct GMT_CTRL *GMT, struct SHAKE_CTRL *Ctrl, struct GMT_Z_IO
 
 			case 'C':	/* Requires -G and selects which components should be written as grids */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
-				while ((gmt_strtok (opt->arg, ",", &pos, p)) && Ctrl->C.n_selected < 3) {
+				while ((gmt_strtok_n(GMT, opt->arg, ",", &pos, p, sizeof(p))) && Ctrl->C.n_selected < 3) {
 					switch (p[0]) {
 						case 'a': 		Ctrl->C.selected[0] = Ctrl->G.do_PGA = true;	break;
 						case 'v': 		Ctrl->C.selected[1] = Ctrl->G.do_PGV = true;	break;

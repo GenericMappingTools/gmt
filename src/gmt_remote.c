@@ -281,7 +281,10 @@ GMT_LOCAL struct GMT_DATA_INFO *gmtremote_data_load (struct GMTAPI_CTRL *API, in
 			else	/* No, just skip the comment */
 				continue;
 		}
-		if ((nr = sscanf (&line[start_here], "%s %s %s %c %lg %lg %s %lg %s %s %s %s %[^\n]", I[k].dir, I[k].file, I[k].inc, &I[k].reg, &I[k].scale, &I[k].offset, I[k].size, &I[k].tile_size, I[k].date, I[k].coverage, I[k].filler, I[k].CPT, I[k].remark)) != 13) {
+		if ((nr = gmt_sscanf_n(&line[start_here], "%s %s %s %c %lg %lg %s %lg %s %s %s %s %[^\n]", I[k].dir, sizeof(I[k].dir),
+			I[k].file, sizeof(I[k].file), I[k].inc, sizeof(I[k].inc), &I[k].reg, &I[k].scale, &I[k].offset, I[k].size, sizeof(I[k].size),
+			&I[k].tile_size, I[k].date, sizeof(I[k].date), I[k].coverage, sizeof(I[k].coverage), I[k].filler, sizeof(I[k].filler),
+			I[k].CPT, sizeof(I[k].CPT), I[k].remark, sizeof(I[k].remark))) != 13) {
 			GMT_Report (API, GMT_MSG_WARNING, "File %s should have 13 fields but only %d read for record %d - download error???\n", file, nr, k);
 			gmt_M_free (GMT, I);
 			fclose (fp);
@@ -939,7 +942,7 @@ GMT_LOCAL struct GMT_DATA_HASH *gmtremote_hash_load (struct GMT_CTRL *GMT, char 
 	if ((L = gmt_M_memory (GMT, NULL, *n, struct GMT_DATA_HASH)) == NULL) return NULL;
 	for (k = 0; k < *n; k++) {
 		if (fgets (line, GMT_LEN256, fp) == NULL) break;	/* Next record */
-		sscanf (line, "%s %s %" PRIuS, L[k].name, L[k].hash, &L[k].size);
+		gmt_sscanf_n(line, "%s %s %" PRIuS, L[k].name, sizeof(L[k].name), L[k].hash, sizeof(L[k].hash), &L[k].size);
 	}
 	fclose (fp);
 	if (k != *n) {
@@ -1764,7 +1767,7 @@ int gmt_file_is_a_tile (struct GMTAPI_CTRL *API, const char *infile, unsigned in
 	if (strchr ("EW", file[3]) == 0) return GMT_NOTSET;	/* Does not contain E|W */
 	if (!(isdigit (file[1]) && isdigit (file[2]))) return GMT_NOTSET;	/* No yy latitude */
 	if (!(isdigit (file[4]) && isdigit (file[5]) && isdigit (file[6]))) return GMT_NOTSET;	/* No xxx longitude */
-	if ((n = sscanf (file, "%*[^.].%[^.].%s", tag, ext)) != 2) return GMT_NOTSET;	/* Could not extract tag and extension */
+	if ((n = gmt_sscanf_n(file, "%*[^.].%[^.].%s", tag, sizeof(tag), ext, sizeof(ext))) != 2) return GMT_NOTSET;	/* Could not extract tag and extension */
 	if (where == GMT_REMOTE_DIR) { 	/* On the server the extension is jp2 */
 		if (strncmp (ext, GMT_TILE_EXTENSION_REMOTE, GMT_TILE_EXTENSION_REMOTE_LEN)) return GMT_NOTSET; /* Incorrect extension */
 	}

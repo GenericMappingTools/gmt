@@ -425,7 +425,7 @@ GMT_LOCAL unsigned int mapproject_old_G_parser (struct GMT_CTRL *GMT, char *arg,
 	Ctrl->G.mode = GMT_MP_VAR_POINT;	/* May get overwritten below */
 	if (n_slash == 2 || n_slash == 1) {	/* Got -G<lon0/lat0>[/[+|-]unit] */
 		Ctrl->G.mode = GMT_MP_FIXED_POINT;
-		n = sscanf (arg, "%[^/]/%[^/]/%c%c", txt_a, txt_b, &sign, &d);
+		n = gmt_sscanf_n(arg, "%[^/]/%[^/]/%c%c", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), &sign, &d);
 		if (n_slash == 2) {	/* Got -G<lon0/lat0>/[+|-]unit */
 			if (strchr ("-+", sign)) {
 				if (gmt_M_compat_check (GMT, 6)) {
@@ -507,7 +507,7 @@ static int parse(struct GMT_CTRL *GMT, struct MAPPROJECT_CTRL *Ctrl, struct GMT_
 					Ctrl->A.mode = GMT_MP_PAIR_DIST;
 					p[0] = '\0';	/* Chop off the +v string */
 				}
-				n = sscanf (opt->arg, "%c%[^/]/%s", &c, txt_a, txt_b);
+				n = gmt_sscanf_n(opt->arg, "%c%[^/]/%s", &c, txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 				if (n < 1) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -A: Expected -Ab|B|f|F|o|O[<lon0>/<lat0>][+v]\n");
 					n_errors++;
@@ -597,7 +597,7 @@ static int parse(struct GMT_CTRL *GMT, struct MAPPROJECT_CTRL *Ctrl, struct GMT_
 						break;
 					}
 					pos = 0;	txt_a[0] = 0;
-					while (gmt_getmodopt (GMT, 'G', p, "aiuv", &pos, txt_a, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'G', p, "aiuv", &pos, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 						switch (txt_a[0]) {
 							case 'a': Ctrl->G.mode |= GMT_MP_CUMUL_DIST;	break;	/* Cumulative distance */
 							case 'i': Ctrl->G.mode |= GMT_MP_INCR_DIST;	break;	/* Incremental distance */
@@ -614,7 +614,7 @@ static int parse(struct GMT_CTRL *GMT, struct MAPPROJECT_CTRL *Ctrl, struct GMT_
 						Ctrl->G.mode |= GMT_MP_CUMUL_DIST;
 					else if (n_slash == 1) {	/* Got -G<lon0/lat0> so we were given a fixed point */
 						Ctrl->G.mode |= GMT_MP_FIXED_POINT;
-						n = sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b);
+						n = gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 						if (Ctrl->G.unit == 'c') gmt_set_cartesian (GMT, GMT_IN);	/* Cartesian input */
 						n_errors += gmt_M_check_condition (GMT, n < 2, "Option -G: Expected -G<lon0>/<lat0>[+u%s|c|C]\n",
 						                                   GMT_LEN_UNITS_DISPLAY);
@@ -665,9 +665,9 @@ static int parse(struct GMT_CTRL *GMT, struct MAPPROJECT_CTRL *Ctrl, struct GMT_
 					char *m = NULL;
 					if (gmt_validate_modifiers (GMT, opt->arg, 'L', "up", GMT_MSG_ERROR)) n_errors++;
 					if ((m = gmt_first_modifier (GMT, opt->arg, "up"))) {
-						if (gmt_get_modifier (m, 'u', txt_a))
+						if (gmt_get_modifier_n(GMT, m, 'u', txt_a, sizeof(txt_a)))
 							Ctrl->L.unit = mapproject_set_unit_and_mode (API, txt_a, &Ctrl->L.sph);
-						if (gmt_get_modifier (m, 'p', txt_a))
+						if (gmt_get_modifier_n(GMT, m, 'p', txt_a, sizeof(txt_a)))
 							Ctrl->L.mode = GMT_MP_GIVE_FRAC;
 						m[0] = '\0';	/* Chop off modifiers */
 					}
@@ -716,7 +716,7 @@ static int parse(struct GMT_CTRL *GMT, struct MAPPROJECT_CTRL *Ctrl, struct GMT_
 				}
 
 				if (strchr(&opt->arg[k], '/')) {	/* Gave from/to */
-					sscanf(&opt->arg[k], "%[^/]/%s", from, to);
+					gmt_sscanf_n(&opt->arg[k], "%[^/]/%s", from, sizeof(from), to, sizeof(to));
 				}
 				else {	/* to not given, set to - which means WGS-84 */
 					strcpy(to, "-");
@@ -774,7 +774,7 @@ static int parse(struct GMT_CTRL *GMT, struct MAPPROJECT_CTRL *Ctrl, struct GMT_
 				if ((p = gmt_first_modifier (GMT, opt->arg, "aift"))) {
 					unsigned int pos = 0;
 					txt_a[0] = 0;
-					while (gmt_getmodopt (GMT, 'Z', p, "aift", &pos, txt_a, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'Z', p, "aift", &pos, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 						switch (txt_a[0]) {
 							case 'a': Ctrl->Z.mode |= GMT_MP_Z_CUMT; break; /* Cumulative time */
 							case 'i': Ctrl->Z.mode |= GMT_MP_Z_DELT; break;/* Incremental time */

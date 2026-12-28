@@ -221,7 +221,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCUT_CTRL *Ctrl, struct GMT_OPT
 					if ((c = gmt_first_modifier (GMT, opt->arg, "ci"))) {	/* Process any modifiers */
 						unsigned int pos = 0;	/* Reset to start of new word */
 						char p[PATH_MAX] = {""};
-						while (gmt_getmodopt (GMT, 'F', c, "ci", &pos, p, &n_errors) && n_errors == 0) {
+						while (gmt_getmodopt_n(GMT, 'F', c, "ci", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 							switch (p[0]) {
 								case 'c': Ctrl->F.crop = true; break;
 								case 'i': Ctrl->F.invert = 1; break;
@@ -259,7 +259,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCUT_CTRL *Ctrl, struct GMT_OPT
 					Ctrl->S.set_nan = true;
 					k = 1;
 				}
-				if (sscanf (&opt->arg[k], "%[^/]/%[^/]/%s", za, zb, zc) == 3) {
+				if (gmt_sscanf_n(&opt->arg[k], "%[^/]/%[^/]/%s", za, sizeof(za), zb, sizeof(zb), zc, sizeof(zc)) == 3) {
 					n_errors += gmt_verify_expectations (GMT, GMT_IS_LON, gmt_scanf_arg (GMT, za, GMT_IS_LON, false, &Ctrl->S.lon), za);
 					n_errors += gmt_verify_expectations (GMT, GMT_IS_LAT, gmt_scanf_arg (GMT, zb, GMT_IS_LAT, false, &Ctrl->S.lat), zb);
 					Ctrl->S.mode = gmt_get_distance (GMT, zc, &(Ctrl->S.radius), &(Ctrl->S.unit));
@@ -290,7 +290,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCUT_CTRL *Ctrl, struct GMT_OPT
 						k = 1;
 					}
 				}
-				if (sscanf (&opt->arg[k], "%[^/]/%s", za, zb) == 2) {
+				if (gmt_sscanf_n(&opt->arg[k], "%[^/]/%s", za, sizeof(za), zb, sizeof(zb)) == 2) {
 					if (!(za[0] == '-' && za[1] == '\0'))
 						n_errors += gmt_verify_expectations (GMT, gmt_M_type (GMT, GMT_IN, GMT_Z), gmt_scanf_arg (GMT, za, gmt_M_type (GMT, GMT_IN, GMT_Z), false, &Ctrl->Z.min), za);
 					if (!(zb[0] == '-' && zb[1] == '\0'))
@@ -1099,7 +1099,7 @@ EXTERN_MSC int GMT_grdcut (void *V_API, int mode, void *args) {
 			if (b) {	/* Parse and add specific band request(s) to gdal_translate */
 				char p[GMT_LEN64] = {""};
 				unsigned int pos = 0, band;
-				while ((gmt_strtok (&b[2], ",", &pos, p))) {
+				while ((gmt_strtok_n(GMT, &b[2], ",", &pos, p, sizeof(p)))) {
 					band = atoi (p) + 1;	/* We start counting at 0, GDAL at 1 */
 					sprintf (the_band, " -b %d", band);
 					gmt_strcat_n(cmd, sizeof(cmd), the_band);

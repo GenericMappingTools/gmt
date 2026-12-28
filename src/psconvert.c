@@ -295,10 +295,11 @@ GMT_LOCAL int psconvert_parse_new_I_settings (struct GMT_CTRL *GMT, char *arg, s
 		return (error);
 	}
 
-	while (gmt_getmodopt (GMT, 'N', arg, "msS", &pos, p, &error) && error == 0) {
+	while (gmt_getmodopt_n(GMT, 'N', arg, "msS", &pos, p, sizeof(p), &error) && error == 0) {
 		switch (p[0]) {
 			case 'm':	/* Margins */
-				j = sscanf (&p[1], "%[^/]/%[^/]/%[^/]/%s", txt_a, txt_b, txt_c, txt_d);
+				j = gmt_sscanf_n(&p[1], "%[^/]/%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c),
+					txt_d, sizeof(txt_d));
 				switch (j) {
 					case 1:	/* Got uniform margin */
 						Ctrl->I.margin[XLO] = Ctrl->I.margin[XHI] = Ctrl->I.margin[YLO] = Ctrl->I.margin[YHI] = gmt_M_to_points (GMT, txt_a);
@@ -326,7 +327,7 @@ GMT_LOCAL int psconvert_parse_new_I_settings (struct GMT_CTRL *GMT, char *arg, s
 			case 's':	/* New size +s[m]<width>[/<height>] */
 				Ctrl->I.resize = true;
 				if (p[1] == 'm') { Ctrl->I.max = true, k = 2;} else k = 1;
-				j = sscanf (&p[k], "%[^/]/%s", txt_a, txt_b);
+				j = gmt_sscanf_n(&p[k], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 				switch (j) {
 					case 1:	/* Got width only. Height will be computed later */
 						Ctrl->I.new_size[0] = gmt_M_to_points (GMT, txt_a);
@@ -363,7 +364,7 @@ GMT_LOCAL int psconvert_parse_new_N_settings (struct GMT_CTRL *GMT, char *arg, s
 
 	if (gmt_validate_modifiers (GMT, arg, 'N', "fgikp", GMT_MSG_ERROR)) return (1);	/* Bail right away */
 
-	while (gmt_getmodopt (GMT, 'N', arg, "fgikp", &pos, p, &error) && error == 0) {
+	while (gmt_getmodopt_n(GMT, 'N', arg, "fgikp", &pos, p, sizeof(p), &error) && error == 0) {
 		switch (p[0]) {
 			case 'f':	/* Fade out */
 				if (!p[1]) {
@@ -453,16 +454,16 @@ GMT_LOCAL int psconvert_parse_A_settings (struct GMT_CTRL *GMT, char *arg, struc
 		strncat(I_option, &arg[k], MIN((size_t)(j-k), sizeof(I_option)-strlen(I_option)-1));	/* Append margin argument */
 	}
 	/* These are newer -A modifiers */
-	if (gmt_get_modifier (arg, 'i', string))	/* Just report the width/height of High-res BB*/
+	if (gmt_get_modifier_n(GMT, arg, 'i', string, sizeof(string)))	/* Just report the width/height of High-res BB*/
 		strcat (A_option, "+i");
-	if (gmt_get_modifier (arg, 'r', string))
+	if (gmt_get_modifier_n(GMT, arg, 'r', string, sizeof(string)))
 		strcat (A_option, "+r");
-	if (gmt_get_modifier (arg, 'u', string))
+	if (gmt_get_modifier_n(GMT, arg, 'u', string, sizeof(string)))
 		strcat (A_option, "+u");
-	if (gmt_get_modifier (arg, 'M', string))	/* Only issued by gmt end and movie */
+	if (gmt_get_modifier_n(GMT, arg, 'M', string, sizeof(string)))	/* Only issued by gmt end and movie */
 		strcat (A_option, "+M");
 	/* Note: If -A+n is given then we handle it via backwards compatibility */
-	if (gmt_get_modifier (arg, 'n', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'n', string, sizeof(string))) {
 		if (gmt_M_compat_check (GMT, 6)) {
 			GMT_Report (GMT->parent, GMT_MSG_COMPAT, "-A+n (no args) is deprecated, use -W+c instead.\n");
 			Ctrl->W.no_crop = true;
@@ -474,33 +475,33 @@ GMT_LOCAL int psconvert_parse_A_settings (struct GMT_CTRL *GMT, char *arg, struc
 	}
 
 	/* Harvest -N arguments, if any */
-	if (gmt_get_modifier (arg, 'f', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'f', string, sizeof(string))) {
 		gmt_strcat_n(N_option, sizeof(N_option), "+f");
 		gmt_strcat_n(N_option, sizeof(N_option), string);
 	}
-	if (gmt_get_modifier (arg, 'g', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'g', string, sizeof(string))) {
 		gmt_strcat_n(N_option, sizeof(N_option), "+g");
 		gmt_strcat_n(N_option, sizeof(N_option), string);
 	}
-	if (gmt_get_modifier (arg, 'k', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'k', string, sizeof(string))) {
 		gmt_strcat_n(N_option, sizeof(N_option), "+k");
 		gmt_strcat_n(N_option, sizeof(N_option), string);
 	}
-	if (gmt_get_modifier (arg, 'p', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'p', string, sizeof(string))) {
 		gmt_strcat_n(N_option, sizeof(N_option), "+p");
 		gmt_strcat_n(N_option, sizeof(N_option), string);
 	}
 
 	/* Harvest -I arguments, if any */
-	if (gmt_get_modifier (arg, 'm', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'm', string, sizeof(string))) {
 		gmt_strcat_n(I_option, sizeof(I_option), "+m");
 		gmt_strcat_n(I_option, sizeof(I_option), string);
 	}
-	if (gmt_get_modifier (arg, 's', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 's', string, sizeof(string))) {
 		gmt_strcat_n(I_option, sizeof(I_option), "+s");
 		gmt_strcat_n(I_option, sizeof(I_option), string);
 	}
-	if (gmt_get_modifier (arg, 'S', string)) {
+	if (gmt_get_modifier_n(GMT, arg, 'S', string, sizeof(string))) {
 		gmt_strcat_n(I_option, sizeof(I_option), "+S");
 		gmt_strcat_n(I_option, sizeof(I_option), string);
 	}
@@ -524,7 +525,7 @@ GMT_LOCAL int psconvert_parse_GE_settings (struct GMT_CTRL *GMT, char *arg, stru
 	char p[GMT_LEN256] = {""};
 	gmt_M_unused(GMT);
 
-	while (gmt_getmodopt (GMT, 'W', arg, "acfgklnotu", &pos, p, &error) && error == 0) {	/* Looking for +a, etc */
+	while (gmt_getmodopt_n(GMT, 'W', arg, "acfgklnotu", &pos, p, sizeof(p), &error) && error == 0) {	/* Looking for +a, etc */
 		switch (p[0]) {
 			case 'a':	/* Altitude setting */
 				switch (p[1]) {	/* Check which altitude mode we selected */
@@ -1270,7 +1271,7 @@ GMT_LOCAL int psconvert_pipe_HR_BB(struct GMTAPI_CTRL *API, struct PSCONVERT_CTR
  	psconvert_pclose2 (&H, 0);
 #endif
 
-	sscanf (buf, "%s %lf %lf %lf %lf", t, &x0, &y0, &x1, &y1);
+	gmt_sscanf_n(buf, "%s %lf %lf %lf %lf", t, sizeof(t), &x0, &y0, &x1, &y1);
 	c = PS->data[500];
 	PS->data[500] = '\0';			/* Temporary cut the string to not search the whole file */
 	pch = strstr(PS->data, "Landscape");
@@ -2110,7 +2111,7 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 			while ((psconvert_file_line_reader(GMT, &line, &line_size, fpb) != EOF) && !got_BB) {
 				/* We only use the High resolution BB */
 				if ((strstr(line,"%%HiResBoundingBox:"))) {
-					sscanf (&line[19], "%s %s %s %s", c1, c2, c3, c4);
+					gmt_sscanf_n(&line[19], "%s %s %s %s", c1, sizeof(c1), c2, sizeof(c2), c3, sizeof(c3), c4, sizeof(c4));
 					x0 = atof(c1);		y0 = atof(c2);
 					x1 = atof(c3);		y1 = atof(c4);
 					x0 -= Ctrl->I.margin[XLO];	x1 += Ctrl->I.margin[XHI];	/* If not given, margin = 0/0/0/0 */
@@ -2226,7 +2227,7 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 			if (!line[0] || line[0] != '%')
 				{ /* Skip empty and non-comment lines */ }
 			else if (!got_BB && strstr(line, "%%BoundingBox:")) {
-				sscanf(&line[14], "%s %s %s %s",c1,c2,c3,c4);
+				gmt_sscanf_n(&line[14], "%s %s %s %s",c1, sizeof(c1),c2, sizeof(c2),c3, sizeof(c3),c4, sizeof(c4));
 				if (strncmp(c1, "(atend)", 7)) {	/* Got actual numbers */
 					if (!got_HRBB) {	/* Only assign values if we haven't seen the high-res version yet */
 						x0 = atoi(c1);		y0 = atoi(c2);
@@ -2240,7 +2241,7 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 			else if ((strstr(line, "%%HiResBoundingBox:"))) {
 				file_has_HRBB = true;
 				if (!got_HRBB) {
-					sscanf(&line[19], "%s %s %s %s",c1,c2,c3,c4);
+					gmt_sscanf_n(&line[19], "%s %s %s %s",c1, sizeof(c1),c2, sizeof(c2),c3, sizeof(c3),c4, sizeof(c4));
 					if (strncmp(c1, "(atend)", 7)) {	/* Got actual numbers */
 						x0 = atof(c1);		y0 = atof(c2);
 						x1 = atof(c3);		y1 = atof(c4);
@@ -2448,7 +2449,7 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 			else if (!found_proj && !strncmp(&line[2], "PROJ", 4)) {
 				/* Search for the PROJ tag in the ps file. Restrict the search for the PDF case as it's only used there. */
 				char *ptmp = NULL, xx1[128], xx2[128], yy1[128], yy2[128];
-				sscanf(&line[8], "%s %s %s %s %s %s %s %s %s",proj4_name,xx1,xx2,yy1,yy2,c1,c2,c3,c4);
+				gmt_sscanf_n(&line[8], "%s %s %s %s %s %s %s %s %s",proj4_name, sizeof(proj4_name),xx1, sizeof(xx1),xx2, sizeof(xx2),yy1, sizeof(yy1),yy2, sizeof(yy2),c1, sizeof(c1),c2, sizeof(c2),c3, sizeof(c3),c4, sizeof(c4));
 				west = atof(c1);		east = atof(c2);
 				south = atof(c3);		north = atof(c4);
 				GMT->common.R.wesn[XLO] = atof(xx1);		GMT->common.R.wesn[XHI] = atof(xx2);
@@ -2486,7 +2487,7 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 				}
 			}
 			else if (!strncmp(line, "%GMTBoundingBox:", 16)) {
-				sscanf(&line[16], "%s %s %s %s",c1,c2,c3,c4);
+				gmt_sscanf_n(&line[16], "%s %s %s %s",c1, sizeof(c1),c2, sizeof(c2),c3, sizeof(c3),c4, sizeof(c4));
 				gmtBB_x0 = atof(c1);		gmtBB_y0 = atof(c2);
 				gmtBB_width = atof(c3);	gmtBB_height = atof(c4);
 				continue;
@@ -2571,9 +2572,10 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 
 					/* The trouble is that we can have things like "V 612 0 T 90 R 0.06 0.06 scale" or "V 0.06 0.06 scale" */
 					if (landscape_orig)
-						n_scan = sscanf (line_, "%s %s %s %*s %*s %*s %s %s", c1, t1, t2, c2, c3);
+						n_scan = gmt_sscanf_n(line_, "%s %s %s %*s %*s %*s %s %s", c1, sizeof(c1), t1, sizeof(t1), t2, sizeof(t2),
+							c2, sizeof(c2), c3, sizeof(c3));
 					else
-						n_scan = sscanf (line_, "%s %s %s", c1, c2, c3);
+						n_scan = gmt_sscanf_n(line_, "%s %s %s", c1, sizeof(c1), c2, sizeof(c2), c3, sizeof(c3));
 					if ((strcmp (c1, "V") && strcmp (c1, "gsave")) || !(n_scan == 3 || n_scan == 5)) {
 						int c;
 						GMT_Report (API, GMT_MSG_ERROR, "Parsing of scale after %%%%BeginPageSetup failed\n"

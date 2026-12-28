@@ -230,7 +230,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDINTERPOLATE_CTRL *Ctrl, struct
 				}
 				if (access (opt->arg, F_OK) && strchr (opt->arg, '/')) {	/* Got a single point and not a valid path */
 					char txt_a[GMT_LEN256] = {""}, txt_b[GMT_LEN256] = {""};
-					if (sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b) != 2) {
+					if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) != 2) {
 						GMT_Report (API, GMT_MSG_ERROR, "Option -S: Cannot parse point coordinates from %s\n", opt->arg);
 						n_errors++;
 					}

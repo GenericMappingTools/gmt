@@ -180,7 +180,8 @@ GMT_LOCAL int gmtdcw_load_lists (struct GMT_CTRL *GMT, struct GMT_DCW_COUNTRY **
 	k = 0;
 	while ( gmt_fgets (GMT, line, BUFSIZ, fp)) {
 		if (line[0] == '#') continue;	/* Skip comments */
-		sscanf (line, "%s %s %[^\n]", Country[k].continent, Country[k].code,  Country[k].name);
+		gmt_sscanf_n(line, "%s %s %[^\n]", Country[k].continent, sizeof(Country[k].continent), Country[k].code, sizeof(Country[k].code),
+			 Country[k].name, sizeof(Country[k].name));
 		gmt_chop (Country[k].name);	/* Eliminate any nasty CR/LF from Windows */
 		k++;
 		if (k == n_alloc) {
@@ -206,7 +207,8 @@ GMT_LOCAL int gmtdcw_load_lists (struct GMT_CTRL *GMT, struct GMT_DCW_COUNTRY **
 	k = 0;	ns = 1;
 	while ( gmt_fgets (GMT, line, BUFSIZ, fp)) {
 		if (line[0] == '#') continue;	/* Skip comments */
-		sscanf (line, "%s %s %[^\n]", State[k].country, State[k].code,  State[k].name);
+		gmt_sscanf_n(line, "%s %s %[^\n]", State[k].country, sizeof(State[k].country), State[k].code, sizeof(State[k].code),
+			 State[k].name, sizeof(State[k].name));
 		gmt_chop (State[k].name);	/* Eliminate any nasty CR/LF from Windows */
 		if (k && strcmp (State[k].country, State[k-1].country)) ns++;	/* New country with states */
 		k++;
@@ -262,7 +264,8 @@ GMT_LOCAL int gmtdcw_load_lists (struct GMT_CTRL *GMT, struct GMT_DCW_COUNTRY **
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Collection file %s is not in correct format - exit\n", path);
 				goto bail;
 			}
-			nf = sscanf (&line[5], "%s %[^\n]", Collection[k].region, Collection[k].name);
+			nf = gmt_sscanf_n(&line[5], "%s %[^\n]", Collection[k].region, sizeof(Collection[k].region),
+				Collection[k].name, sizeof(Collection[k].name));
 			gmt_chop (Collection[k].name);	/* Eliminate any nasty CR/LF from Windows */
 			if (nf == 2 && !isalpha (Collection[k].name[0])) {	/* Gave a name that do not start with a letter */
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Collection name must start with a letter (%s)\n", (Collection[k].name));
@@ -283,7 +286,7 @@ GMT_LOCAL int gmtdcw_load_lists (struct GMT_CTRL *GMT, struct GMT_DCW_COUNTRY **
 				Collection[k].wesn_string = strdup (&line[j]);	/* Copy of original w/e/s/n string */
 				gmt_strrepc (line, '/', ' ');	/* Replace slashes with spaces to ease parsing */
 				n_errors = 0;
-				if (sscanf (&line[j], "%s %s %s %s", w, e, s, n) != 4) n_errors++;
+				if (gmt_sscanf_n(&line[j], "%s %s %s %s", w, sizeof(w), e, sizeof(e), s, sizeof(s), n, sizeof(n)) != 4) n_errors++;
 				n_errors += gmt_verify_expectations (GMT, GMT_IS_LON, gmt_scanf_arg (GMT, w, GMT_IS_LON, false, &Collection[k].wesn[XLO]), w);
 				n_errors += gmt_verify_expectations (GMT, GMT_IS_LON, gmt_scanf_arg (GMT, e, GMT_IS_LON, false, &Collection[k].wesn[XHI]), e);
 				n_errors += gmt_verify_expectations (GMT, GMT_IS_LAT, gmt_scanf_arg (GMT, s, GMT_IS_LAT, false, &Collection[k].wesn[YLO]), s);
@@ -512,7 +515,7 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 	ALL = (strcmp(F->item[0]->codes, "=WD") == 0);	/* Get the whole world? */
 	for (j = 0; j < F->n_items; j++) {
 		pos = 0;
-		while (gmt_strtok(F->item[j]->codes, ",", &pos, code)) {	/* Loop over items */
+		while (gmt_strtok_n(GMT, F->item[j]->codes, ",", &pos, code, sizeof(code))) {	/* Loop over items */
 
 			if (code[0] == '=') {	/* Must expand a continent into all member countries */
 				for (k = 0; k < GMT_DCW_COUNTRIES; k++) {
@@ -691,7 +694,7 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 		if (named_wesn) {	/* Must pick up the wesn of those entities */
 			for (j = 0; j < F->n_items; j++) {
 				pos = 0;
-				while (gmt_strtok(F->item[j]->codes, ",", &pos, code)) {	/* Loop over items */
+				while (gmt_strtok_n(GMT, F->item[j]->codes, ",", &pos, code, sizeof(code))) {	/* Loop over items */
 					if ((ks = gmtdcw_found_collection(code, GMT_DCW_collection, n_bodies)) != GMT_NOTSET && GMT_DCW_collection[ks].type == DCW_NAMED_WESN) {
 						/* Expand current wesn by this named area */
 						Z[r_item].west = GMT_DCW_collection[ks].wesn[XLO];	Z[r_item++].east = GMT_DCW_collection[ks].wesn[XHI];
@@ -706,7 +709,7 @@ struct GMT_DATASET *gmt_DCW_operation(struct GMT_CTRL *GMT, struct GMT_DCW_SELEC
 
 	pos = item = 0;
 	Out = gmt_new_record(GMT, out, NULL);	/* Since we only need to worry about numerics in this module */
-	while (gmt_strtok(list, ",", &pos, code)) {	/* Loop over countries */
+	while (gmt_strtok_n(GMT, list, ",", &pos, code, sizeof(code))) {	/* Loop over countries */
 		want_state = false;
 		if (code[2] == '.') {	/* Requesting a state */
 			gmt_M_memset(state, GMT_LEN16, char);
@@ -1173,7 +1176,7 @@ unsigned int gmt_DCW_parse(struct GMT_CTRL *GMT, char option, char *args, struct
 				/* Else it is taken to be a deprecated region increment */
 			}
 		}
-		while ((gmt_strtok(c, "+", &pos, p))) {
+		while ((gmt_strtok_n(GMT, c, "+", &pos, p, sizeof(p)))) {
 			switch (p[0]) {
 				/* Listings*/
 				case 'R':	case 'e': case 'r': /* Get region from polygon(s) BB */

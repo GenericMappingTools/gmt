@@ -170,9 +170,9 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCLIP_CTRL *Ctrl, struct GMT_OP
 						else
 							Ctrl->S.mode |= GRDCLIP_ABOVE;
 #ifdef DOUBLE_PRECISION_GRID
-						n = sscanf (&opt->arg[1], "%lf/%s", &Ctrl->S.high, txt);
+						n = gmt_sscanf_n(&opt->arg[1], "%lf/%s", &Ctrl->S.high, txt, sizeof(txt));
 #else
-						n = sscanf (&opt->arg[1], "%f/%s", &Ctrl->S.high, txt);
+						n = gmt_sscanf_n(&opt->arg[1], "%f/%s", &Ctrl->S.high, txt, sizeof(txt));
 #endif
 						if (n != n_to_expect) {
 							GMT_Report (API, GMT_MSG_ERROR, "Option -Sa: Expected -Sa<high>/<above>, <above> may be set to NaN\n");
@@ -190,9 +190,9 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCLIP_CTRL *Ctrl, struct GMT_OP
 						else
 							Ctrl->S.mode |= GRDCLIP_BELOW;
 #ifdef DOUBLE_PRECISION_GRID
-						n = sscanf (&opt->arg[1], "%lf/%s", &Ctrl->S.low, txt);
+						n = gmt_sscanf_n(&opt->arg[1], "%lf/%s", &Ctrl->S.low, txt, sizeof(txt));
 #else
-						n = sscanf (&opt->arg[1], "%f/%s", &Ctrl->S.low, txt);
+						n = gmt_sscanf_n(&opt->arg[1], "%f/%s", &Ctrl->S.low, txt, sizeof(txt));
 #endif
 						if (n != n_to_expect) {
 							GMT_Report (API, GMT_MSG_ERROR, "Option -Sb: Expected -Sb<low>/<below>, <below> may be set to NaN\n");
@@ -213,9 +213,9 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCLIP_CTRL *Ctrl, struct GMT_OP
 						}
 						if (n_to_expect == 3) {
 #ifdef DOUBLE_PRECISION_GRID
-							n = sscanf (&opt->arg[1], "%lf/%lf/%s", &Ctrl->S.class[n_class].low, &Ctrl->S.class[n_class].high, txt);
+							n = gmt_sscanf_n(&opt->arg[1], "%lf/%lf/%s", &Ctrl->S.class[n_class].low, &Ctrl->S.class[n_class].high, txt, sizeof(txt));
 #else
-							n = sscanf (&opt->arg[1], "%f/%f/%s", &Ctrl->S.class[n_class].low, &Ctrl->S.class[n_class].high, txt);
+							n = gmt_sscanf_n(&opt->arg[1], "%f/%f/%s", &Ctrl->S.class[n_class].low, &Ctrl->S.class[n_class].high, txt, sizeof(txt));
 #endif
 							if (n != n_to_expect) {
 								GMT_Report (API, GMT_MSG_ERROR, "Option -Si: Expected -Si<low>/<high>/<between>, <between> may be set to NaN\n");
@@ -226,9 +226,9 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCLIP_CTRL *Ctrl, struct GMT_OP
 						}
 						else {
 #ifdef DOUBLE_PRECISION_GRID
-							n = sscanf (&opt->arg[1], "%lf/%s", &Ctrl->S.class[n_class].low, txt);
+							n = gmt_sscanf_n(&opt->arg[1], "%lf/%s", &Ctrl->S.class[n_class].low, txt, sizeof(txt));
 #else
-							n = sscanf (&opt->arg[1], "%f/%s", &Ctrl->S.class[n_class].low, txt);
+							n = gmt_sscanf_n(&opt->arg[1], "%f/%s", &Ctrl->S.class[n_class].low, txt, sizeof(txt));
 #endif
 							if (n != n_to_expect) {
 								GMT_Report (API, GMT_MSG_ERROR, "Option -Sr: Expected -Sr<old>/<new>, <new> may be set to NaN\n");

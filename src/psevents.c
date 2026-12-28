@@ -388,7 +388,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSEVENTS_CTRL *Ctrl, struct GMT_O
 				if ((c = gmt_first_modifier (GMT, &opt->arg[k], PSEVENTS_MODS)) == NULL)	/* Just sticking to the event range */
 					goto maybe_set_two;
 				pos = 0;	txt_a[0] = 0;
-				while (gmt_getmodopt (GMT, 'E', c, PSEVENTS_MODS, &pos, txt_a, &n_errors) && n_errors == 0) {
+				while (gmt_getmodopt_n(GMT, 'E', c, PSEVENTS_MODS, &pos, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 					switch (txt_a[0]) {
 						case 'd':	/* Decay duration and optional ramp directive */
 							Ctrl->E.ramp[PSEVENTS_DECAY] = psevents_parse_ramp_type (GMT, txt_a, &start);
@@ -442,20 +442,20 @@ maybe_set_two:
 					struct GMT_FILL fill;	/* Only used to make sure any fill is given with correct syntax */
 					struct GMT_PEN pen;	/* Only used to make sure any pen is given with correct syntax */
 					char string[GMT_LEN128] = {""};
-					if (gmt_get_modifier (opt->arg, 'c', string) && string[0])	/* Clearance around text in textbox */
+					if (gmt_get_modifier_n(GMT, opt->arg, 'c', string, sizeof(string)) && string[0])	/* Clearance around text in textbox */
 						gmt_strcpy_n(Ctrl->H.clearance, sizeof(Ctrl->H.clearance), string);
-					if (gmt_get_modifier (opt->arg, 'g', Ctrl->H.fill) && Ctrl->H.fill[0]) {	/* Textbox fill color */
+					if (gmt_get_modifier_n(GMT, opt->arg, 'g', Ctrl->H.fill, sizeof(Ctrl->H.fill)) && Ctrl->H.fill[0]) {	/* Textbox fill color */
 						if (gmt_getfill (GMT, Ctrl->H.fill, &fill)) n_errors++;
 						Ctrl->H.boxfill = true;
 					}
-					if (gmt_get_modifier (opt->arg, 'p', string)) {	/* Textbox outline pen */
+					if (gmt_get_modifier_n(GMT, opt->arg, 'p', string, sizeof(string))) {	/* Textbox outline pen */
 						if (string[0]) gmt_strcpy_n(Ctrl->H.pen, sizeof(Ctrl->H.pen), string);	/* Gave specific pen */
 						if (gmt_getpen (GMT, Ctrl->H.pen, &pen)) n_errors++;
 						Ctrl->H.boxoutline = true;
 					}
-					if (gmt_get_modifier (opt->arg, 'r', string))	/* Rounded text box */
+					if (gmt_get_modifier_n(GMT, opt->arg, 'r', string, sizeof(string)))	/* Rounded text box */
 						Ctrl->H.box = 1;
-					if (gmt_get_modifier (opt->arg, 's', string)) {	/* Shaded text box fill color */
+					if (gmt_get_modifier_n(GMT, opt->arg, 's', string, sizeof(string))) {	/* Shaded text box fill color */
 						Ctrl->H.boxshade = true;
 						strcpy (Ctrl->H.sfill, "gray50");	/* Default shade color */
 						Ctrl->H.soff[GMT_X] = GMT->session.u2u[GMT_PT][GMT_INCH] * GMT_FRAME_CLEARANCE;	/* Default is 4p */
@@ -466,7 +466,7 @@ maybe_set_two:
 						}
 						else if (string[0]) {	/* Gave an argument to +b */
 							char txt_a[GMT_LEN64] = {""}, txt_b[GMT_LEN64] = {""}, txt_c[GMT_LEN64] = {""};
-							int n = sscanf (string, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+							int n = gmt_sscanf_n(string, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 							if (n == 1)	/* Just got a new fill */
 								gmt_strcpy_n(Ctrl->H.sfill, sizeof(Ctrl->H.sfill), txt_a);
 							else if (n == 2) {	/* Just got a new offset */
@@ -908,7 +908,7 @@ EXTERN_MSC int gmtlib_clock_C_format (struct GMT_CTRL *GMT, char *form, struct G
 
 EXTERN_MSC int GMT_psevents (void *V_API, int mode, void *args) {
 	char tmp_file_symbols[PATH_MAX] = {""}, tmp_file_labels[PATH_MAX] = {""}, cmd[BUFSIZ] = {""}, *c = NULL;
-	char string[GMT_LEN128] = {""}, header[GMT_BUFSIZ] = {""}, X[GMT_LEN32] = {""}, Y[GMT_LEN32] = {""};
+	char string[GMT_BUFSIZ] = {""}, header[GMT_BUFSIZ] = {""}, X[GMT_LEN32] = {""}, Y[GMT_LEN32] = {""};
 
 	bool do_coda, finite_duration, has_text, out_segment = false, have_previous_point = false;
 
@@ -1213,7 +1213,7 @@ EXTERN_MSC int GMT_psevents (void *V_API, int mode, void *args) {
 								if (fp_symbols) fclose (fp_symbols);
 								Return (GMT_RUNTIME_ERROR);
 							}
-							sscanf (string, "%s %s", start, stop);
+							gmt_sscanf_n(string, "%s %s", start, sizeof(start), stop, sizeof(stop));
 							gmt_scanf_arg (GMT, start, time_type, false, &t_event_seg);
 							gmt_scanf_arg (GMT, stop,  end_type,  false, &t_end_seg);
 						}

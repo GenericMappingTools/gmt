@@ -9510,7 +9510,7 @@ int gmt_set_datum (struct GMT_CTRL *GMT, char *text, struct GMT_DATUM *D) {
 	}
 	else if (strchr (text, ':')) {	/* Has colons, must get ellipsoid and dr separately */
 		char ellipsoid[GMT_LEN256] = {""}, dr[GMT_LEN256] = {""};
-		if (sscanf (text, "%[^:]:%s", ellipsoid, dr) != 2) {
+		if (gmt_sscanf_n(text, "%[^:]:%s", ellipsoid, sizeof(ellipsoid), dr, sizeof(dr)) != 2) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Malformed <ellipsoid>:<dr> argument!\n");
 			return (GMT_NOTSET);
 		}

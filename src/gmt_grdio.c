@@ -435,7 +435,7 @@ GMT_LOCAL int gmtgrdio_parse_grd_format_scale_new (struct GMT_CTRL *GMT, struct 
 			return err;
 	}
 
-	while (gmt_getmodopt (GMT, 0, format, "bdnos", &pos, p, &uerr) && uerr == 0) {	/* Looking for +b, +d, +n, +o, +s */
+	while (gmt_getmodopt_n(GMT, 0, format, "bdnos", &pos, p, sizeof(p), &uerr) && uerr == 0) {	/* Looking for +b, +d, +n, +o, +s */
 		switch (p[0]) {
 			case 'b':	/* bands - not parsed here */
 				break;
@@ -1157,7 +1157,7 @@ int gmt_grd_get_format (struct GMT_CTRL *GMT, char *file, struct GMT_GRID_HEADER
 			j = (i == 1) ? i : i - 1;
 			HH->name[j] = 0;
 		}
-		sscanf (HH->name, "%[^?]?%s", tmp, HH->varname);    /* Strip off variable name */
+		gmt_sscanf_n(HH->name, "%[^?]?%s", tmp, sizeof(tmp), HH->varname, sizeof(HH->varname));    /* Strip off variable name */
 		if (magic) {	/* Reading: possibly prepend a path from GMT_[GRID|DATA|IMG]DIR */
 			if (header->type != GMT_GRID_IS_GD || !gmtlib_found_url_for_gdal(tmp))	/* Do not try path stuff with Web files (accessed via GDAL) */
 				if (!gmt_getdatapath (GMT, tmp, HH->name, R_OK))
@@ -1168,7 +1168,7 @@ int gmt_grd_get_format (struct GMT_CTRL *GMT, char *file, struct GMT_GRID_HEADER
 	} /* if (header->name[i]) */
 	else if (magic) {	/* Reading: determine file format automatically based on grid content */
 		int choice = 0;
-		sscanf (HH->name, "%[^?]?%s", tmp, HH->varname);    /* Strip off variable name */
+		gmt_sscanf_n(HH->name, "%[^?]?%s", tmp, sizeof(tmp), HH->varname, sizeof(HH->varname));    /* Strip off variable name */
 		/* Check if file is an URL */
 		if (gmtlib_found_url_for_gdal(HH->name)) {
 			/* Then check for GDAL grid */
@@ -1213,7 +1213,7 @@ int gmt_grd_get_format (struct GMT_CTRL *GMT, char *file, struct GMT_GRID_HEADER
 		return (GMT_GRDIO_UNKNOWN_FORMAT);	/* No supported format found */
 	}
 	else {			/* Writing: get format type, scale, offset and missing value from GMT->current.setting.io_gridfile_format */
-		if (sscanf (HH->name, "%[^?]?%s", tmp, HH->varname) > 1)
+		if (gmt_sscanf_n(HH->name, "%[^?]?%s", tmp, sizeof(tmp), HH->varname, sizeof(HH->varname)) > 1)
 			gmt_strcpy_n(HH->name, sizeof(HH->name), tmp);    /* Strip off variable name */
 		/* parse grid format string: */
 		if ((val = gmtgrdio_parse_grd_format_scale (GMT, header, GMT->current.setting.io_gridfile_format)) != GMT_NOERROR)
@@ -1959,7 +1959,7 @@ GMT_LOCAL int gmtgrdio_decode_grdcube_info (struct GMT_CTRL *GMT, char *input, u
 		char word[GMT_BUFSIZ] = {""};
 		unsigned int pos = 0;
 		double d;
-		while (gmt_getmodopt (GMT, 'D', input, modifiers, &pos, word, &uerr) && uerr == 0) {
+		while (gmt_getmodopt_n(GMT, 'D', input, modifiers, &pos, word, sizeof(word), &uerr) && uerr == 0) {
 			code = word[0];	/* This is the modifier. Check if 2D and 'z' and change to 'v' */
 			if (code == 'z' && dim == 2) code = 'd';	/* Backwards compatibility for using +z with grids */
 			switch (code) {

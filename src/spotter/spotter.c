@@ -342,7 +342,7 @@ bool spotter_GPlates_pair (char *file) {
 	unsigned int i;
 	char A[GMT_LEN64] = {""}, B[GMT_LEN64] = {""};
 	if (strlen (file) > GMT_LEN64) return (false);	/* Cannot be two pairs of tags */
-	if (sscanf (file, "%[^-]-%s", A, B) != 2) return (false);
+	if (gmt_sscanf_n(file, "%[^-]-%s", A, sizeof(A), B, sizeof(B)) != 2) return (false);
 	i = 0;	while (A[i]) if (!isupper ((int)A[i++])) return (false);	/* Not all upper case tag */
 	i = 0;	while (B[i]) if (!isupper ((int)B[i++])) return (false);	/* Not all upper case tag */
 	return (true);	/* Got PLATE_A-PLATE_B specification for GPlates lookup, e.g., IND-CIB */
@@ -375,7 +375,7 @@ unsigned int spotter_parse (struct GMT_CTRL *GMT, char option, char *arg, struct
 		for (kk = 0; kk < strlen (arg); kk++) if (arg[kk] == '/') ns++;
 		if (ns == 2 || ns == 3) {	/* Looks like we got lon/lat/omega[/age] */
 			R->single  = true;
-			sscanf (arg, "%[^/]/%[^/]/%[^/]/%lg", txt_a, txt_b, txt_c, &(R->age));
+			gmt_sscanf_n(arg, "%[^/]/%[^/]/%[^/]/%lg", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c), &(R->age));
 			n_errors += gmt_verify_expectations (GMT, gmt_M_type (GMT, GMT_IN, GMT_X), gmt_scanf_arg (GMT, txt_a, gmt_M_type (GMT, GMT_IN, GMT_X), false, &(R->lon)), txt_a);
 			n_errors += gmt_verify_expectations (GMT, gmt_M_type (GMT, GMT_IN, GMT_Y), gmt_scanf_arg (GMT, txt_b, gmt_M_type (GMT, GMT_IN, GMT_Y), false, &(R->lat)), txt_b);
 			R->w = atof (txt_c);
@@ -428,7 +428,7 @@ int spotter_init (struct GMT_CTRL *GMT, char *infile, struct EULER **p, unsigned
 		gmt_download_file_if_not_found (GMT, file, 0);
 	}
 	if (spotter_GPlates_pair (file)) {	/* Got PLATE_A-PLATE_B specification for GPlates lookup, e.g., IND-CIB */
-		sscanf (file, "%[^-]-%s", A, B);
+		gmt_sscanf_n(file, "%[^-]-%s", A, sizeof(A), B, sizeof(B));
 		if ((this_c = getenv ("GPLATES_PLATES"))) {
 			strncpy (Plates, this_c, GMT_BUFSIZ-1);
 			GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Use environmental value of GPLATES_PLATES = %s\n", Plates);
@@ -451,7 +451,7 @@ int spotter_init (struct GMT_CTRL *GMT, char *infile, struct EULER **p, unsigned
 		A_id = B_id = 0;
 		while ((A_id == 0 || B_id == 0) && gmt_fgets (GMT, buffer, GMT_BUFSIZ, fp) != NULL) { /* Expects lon lat t0 t1 ccw-angle */
 			if (buffer[0] == '#' || buffer[0] == '\n') continue;
-			if ((nf = sscanf (buffer, "%d\t%s\t%[^\n]", &id, txt, comment)) < 3) continue;
+			if ((nf = gmt_sscanf_n(buffer, "%d\t%s\t%[^\n]", &id, txt, sizeof(txt), comment, sizeof(comment))) < 3) continue;
 			if (A_id == 0 && !strcmp (txt, A)) A_id = id;
 			if (B_id == 0 && !strcmp (txt, B)) B_id = id;
 		}
@@ -500,7 +500,7 @@ int spotter_init (struct GMT_CTRL *GMT, char *infile, struct EULER **p, unsigned
 		if (gmt_is_a_blank_line (buffer)) continue;
 
 		if (GPlates) {
-			if ((nf = sscanf (buffer, "%d %lf %lf %lf %lf %d %[^\n]", &p1, &t, &lat, &lon, &rot, &p2, comment)) != 7) continue;
+			if ((nf = gmt_sscanf_n(buffer, "%d %lf %lf %lf %lf %d %[^\n]", &p1, &t, &lat, &lon, &rot, &p2, comment, sizeof(comment))) != 7) continue;
 			if (gmt_M_is_zero (t)) continue;	/* Not a rotation */
 			if (strstr (comment, "cross-over") || strstr (comment, "cross over") || strstr (comment, "crossover")) continue;	/* Skip GPlates cross-over rotations */
 			if (A_id == p1 && B_id == p2 && !V2) {	/* Exactly what we wanted */
@@ -643,8 +643,8 @@ int spotter_hotspot_init (struct GMT_CTRL *GMT, char *file, bool geocentric, str
 		if (buffer[0] == '#') continue;
 		gmt_chop (buffer);
 		if (gmt_is_a_blank_line (buffer)) continue;
-		n = sscanf (buffer, "%lf %lf %s %d %lf %lf %lf %c %c %c %s",
-		            &e[i].lon, &e[i].lat, e[i].abbrev, &ival, &e[i].radius, &e[i].t_off, &e[i].t_on, &create, &fit, &plot, e[i].name);
+		n = gmt_sscanf_n(buffer, "%lf %lf %s %d %lf %lf %lf %c %c %c %s",
+		            &e[i].lon, &e[i].lat, e[i].abbrev, sizeof(e[i].abbrev), &ival, &e[i].radius, &e[i].t_off, &e[i].t_on, &create, &fit, &plot, e[i].name, sizeof(e[i].name));
 		if (n == 3) ival = i + 1;	/* Minimal lon, lat, abbrev */
 		if (ival <= 0) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Hotspot ID numbers must be > 0\n");

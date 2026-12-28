@@ -2064,7 +2064,7 @@ int gmt_gdal_write_grd (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *header, gm
 		to_GDALW->co_options = strdup (pch);
 		pch[0] = '\0';
 	}
-	sscanf (HH->pocket, "%[^/]/%s", driver, type);
+	gmt_sscanf_n(HH->pocket, "%[^/]/%s", driver, sizeof(driver), type, sizeof(type));
 	to_GDALW->driver = strdup(driver);
 	if (header->ProjRefPROJ4) {to_GDALW->P.ProjRefPROJ4 = header->ProjRefPROJ4;	to_GDALW->P.active = true;}
 	if (header->ProjRefWKT)   {to_GDALW->P.ProjRefWKT   = header->ProjRefWKT;	to_GDALW->P.active = true;}

@@ -333,9 +333,13 @@ static int parse (struct GMT_CTRL *GMT, struct PSROSE_CTRL *Ctrl, struct GMT_OPT
 					unsigned int n_comma = 0;
 					for (k = 0; k < strlen (opt->arg); k++) if (opt->arg[k] == ',') n_comma++;
 					if (n_comma == 3)	/* New, comma-separated labels */
-						n_errors += gmt_M_check_condition (GMT, sscanf (opt->arg, "%[^,],%[^,],%[^,],%s", txt_a, txt_b, txt_c, txt_d) != 4, "Option -L: Expected\n\t-L<westlabel>,<eastlabel>,<southlabel>,<northlabel>\n");
+						n_errors += gmt_M_check_condition (GMT, gmt_sscanf_n(opt->arg, "%[^,],%[^,],%[^,],%s", txt_a, sizeof(txt_a),
+							txt_b, sizeof(txt_b), txt_c, sizeof(txt_c),
+							txt_d, sizeof(txt_d)) != 4, "Option -L: Expected\n\t-L<westlabel>,<eastlabel>,<southlabel>,<northlabel>\n");
 					else	/* Old slash-separated labels */
-						n_errors += gmt_M_check_condition (GMT, sscanf (opt->arg, "%[^/]/%[^/]/%[^/]/%s", txt_a, txt_b, txt_c, txt_d) != 4, "Option -L: Expected\n\t-L<westlabel>/<eastlabel>/<southlabel>/<northlabel>\n");
+						n_errors += gmt_M_check_condition (GMT, gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%[^/]/%s", txt_a, sizeof(txt_a),
+							txt_b, sizeof(txt_b), txt_c, sizeof(txt_c),
+							txt_d, sizeof(txt_d)) != 4, "Option -L: Expected\n\t-L<westlabel>/<eastlabel>/<southlabel>/<northlabel>\n");
 					Ctrl->L.w = strdup (txt_a);	Ctrl->L.e = strdup (txt_b);
 					Ctrl->L.s = strdup (txt_c);	Ctrl->L.n = strdup (txt_d);
 				}
@@ -347,7 +351,8 @@ static int parse (struct GMT_CTRL *GMT, struct PSROSE_CTRL *Ctrl, struct GMT_OPT
 			case 'M':	/* Get arrow parameters */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->M.active);
 				if (gmt_M_compat_check (GMT, 4) && (strchr (opt->arg, '/') && !strchr (opt->arg, '+'))) {	/* Old-style args */
-					n = sscanf (opt->arg, "%[^/]/%[^/]/%[^/]/%s", txt_a, txt_b, txt_c, txt_d);
+					n = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c),
+						txt_d, sizeof(txt_d));
 					if (n != 4 || gmt_getrgb (GMT, txt_d, Ctrl->M.S.v.fill.rgb)) {
 						GMT_Report (API, GMT_MSG_ERROR, "Option -M: Expected\n\t-M<tailwidth/headlength/headwidth/<color>\n");
 						n_errors++;
@@ -374,7 +379,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSROSE_CTRL *Ctrl, struct GMT_OPT
 						n_errors += gmt_parse_vector (GMT, 'v', opt->arg, &Ctrl->M.S);
 					}
 					else {	/* Size, plus possible attributes */
-						n = sscanf (opt->arg, "%[^+]%s", txt_a, txt_b);	/* txt_a should be symbols size with any +<modifiers> in txt_b */
+						n = gmt_sscanf_n(opt->arg, "%[^+]%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));	/* txt_a should be symbols size with any +<modifiers> in txt_b */
 						if (n == 1) txt_b[0] = 0;	/* No modifiers present, set txt_b to empty */
 						Ctrl->M.S.size_x = gmt_M_to_inch (GMT, txt_a);	/* Length of vector */
 						n_errors += gmt_parse_vector (GMT, 'v', txt_b, &Ctrl->M.S);

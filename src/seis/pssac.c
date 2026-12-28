@@ -254,7 +254,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSAC_CTRL *Ctrl, struct GMT_OPTI
 				break;
 			case 'D':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->D.active);
-				if ((j = sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b)) < 1) {
+				if ((j = gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b))) < 1) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -D: Give x [and y] offsets\n");
 					n_errors++;
 				}
@@ -292,7 +292,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSAC_CTRL *Ctrl, struct GMT_OPTI
 				}
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->G.active[k]);
 				pos = j;
-				while (gmt_getmodopt (GMT, 'G', opt->arg, "gtz", &pos, p, &n_errors) && n_errors == 0) {
+				while (gmt_getmodopt_n(GMT, 'G', opt->arg, "gtz", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 					switch (p[0]) {
 						case 'g':  /* fill */
 							if (gmt_getfill (GMT, &p[1], &Ctrl->G.fill[k])) {
@@ -316,7 +316,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSAC_CTRL *Ctrl, struct GMT_OPTI
 				break;
 			case 'M':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->M.active);
-				j = sscanf(opt->arg, "%[^/]/%s", txt_a, txt_b);
+				j = gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 				if (j == 1) { /* -Msize */
 					Ctrl->M.norm = true;
 					Ctrl->M.size = gmt_M_to_inch (GMT, txt_a);
@@ -390,7 +390,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSSAC_CTRL *Ctrl, struct GMT_OPTI
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->T.active);
 				pos = 0;
 				Ctrl->T.shift = 0.0;  /* default no shift */
-				while (gmt_getmodopt (GMT, 'T', opt->arg, "trs", &pos, p, &n_errors) && n_errors == 0) {
+				while (gmt_getmodopt_n(GMT, 'T', opt->arg, "trs", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 					switch (p[0]) {
 						case 't':
 							Ctrl->T.align = true;
@@ -579,7 +579,7 @@ GMT_LOCAL int pssac_init_list (struct GMT_CTRL *GMT, char **files, unsigned int 
 			}
 
 			if (gmt_is_a_blank_line (In->text)) continue;
-			nr = sscanf (In->text, "%s %lf %lf %s", file, &x, &y, pen);
+			nr = gmt_sscanf_n(In->text, "%s %lf %lf %s", file, sizeof(file), &x, &y, pen, sizeof(pen));
 			if (nr < 1) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Read error for sac list file near row %d\n", n_files);
 				for (n = 0; n < n_files; n++) free (L[n].file);

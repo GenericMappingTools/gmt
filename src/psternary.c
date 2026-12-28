@@ -188,7 +188,8 @@ static int parse (struct GMT_CTRL *GMT, struct PSTERNARY_CTRL *Ctrl, struct GMT_
 				break;
 			case 'L':	/* Get the three labels separated by slashes */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->L.active);
-				if (sscanf (opt->arg, "%[^/]/%[^/]/%s", Ctrl->L.vlabel[GMT_X], Ctrl->L.vlabel[GMT_Y], Ctrl->L.vlabel[GMT_Z]) != 3) {
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", Ctrl->L.vlabel[GMT_X], sizeof(Ctrl->L.vlabel[GMT_X]),
+					Ctrl->L.vlabel[GMT_Y], sizeof(Ctrl->L.vlabel[GMT_Y]), Ctrl->L.vlabel[GMT_Z], sizeof(Ctrl->L.vlabel[GMT_Z])) != 3) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -L: Must provide three labels separated by slashes\n");
 					n_errors++;
 				}

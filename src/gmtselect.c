@@ -361,7 +361,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSELECT_CTRL *Ctrl, struct GMT_
 					c[0] = '\0';	/* Chop off module-specific modifier */
 					Ctrl->C.file = gmt_get_filename (API, opt->arg, NULL);
 					if (gmt_count_char (GMT, Ctrl->C.file, '/') == 1 && gmt_access (GMT, Ctrl->C.file, R_OK)) {	/* Check if we got a lon/lat point */
-						if ((j = sscanf (Ctrl->C.file, "%[^/]/%s", za, zb)) != 2) continue;	/* No, strange... */
+						if ((j = gmt_sscanf_n(Ctrl->C.file, "%[^/]/%s", za, sizeof(za), zb, sizeof(zb))) != 2) continue;	/* No, strange... */
 						n_errors += gmt_verify_expectations (GMT, gmt_M_type (GMT, GMT_IN, GMT_X), gmt_scanf_arg (GMT, za, gmt_M_type (GMT, GMT_IN, GMT_X), false, &Ctrl->C.lon), za);
 						n_errors += gmt_verify_expectations (GMT, gmt_M_type (GMT, GMT_IN, GMT_Y), gmt_scanf_arg (GMT, zb, gmt_M_type (GMT, GMT_IN, GMT_Y), false, &Ctrl->C.lat), zb);
 						if (n_errors == 0)
@@ -429,10 +429,10 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSELECT_CTRL *Ctrl, struct GMT_
 					n_errors++;
 				}
 				else {	/* Use c to explore modifiers */
-					if (gmt_get_modifier (c, 'd', buffer)) {
+					if (gmt_get_modifier_n(GMT, c, 'd', buffer, sizeof(buffer))) {
 						Ctrl->L.mode = gmt_get_distance (GMT, buffer, &(Ctrl->L.dist), &(Ctrl->L.unit));
 					}
-					if (gmt_get_modifier (c, 'p', buffer))
+					if (gmt_get_modifier_n(GMT, c, 'p', buffer, sizeof(buffer)))
 						Ctrl->L.end_mode = 10;
 					c[0] = '\0';	/* Chop off module-specific modifier */
 					Ctrl->L.file = gmt_get_filename (API, opt->arg, NULL);
@@ -449,7 +449,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSELECT_CTRL *Ctrl, struct GMT_
 					buffer[strlen(buffer)-1] = 0;
 				}
 				j = pos = 0;
-				while (j < GMTSELECT_N_CLASSES && (gmt_strtok (buffer, "/", &pos, p))) {
+				while (j < GMTSELECT_N_CLASSES && (gmt_strtok_n(GMT, buffer, "/", &pos, p, sizeof(p)))) {
 					switch (p[0]) {
 						case 's':	/* Skip points in this level */
 							Ctrl->N.mask[j] = false;
@@ -475,7 +475,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSELECT_CTRL *Ctrl, struct GMT_
 				col = z_col++;	/* If no +c<col> given the we march from GMT_Z outwards */
 				if ((c = gmt_first_modifier (GMT, opt->arg, "achi"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'Z', c, "achi", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'Z', c, "achi", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'a': Ctrl->Z.or = true; break;	/* Logical or: pass if any z-test is true */
 							case 'c': col = atoi (&p[1]); got_col = true; break;	/* Set z column # */
@@ -495,7 +495,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSELECT_CTRL *Ctrl, struct GMT_
 					}
 					c[0] = '\0';
 				}
-				j = sscanf (opt->arg, "%[^/]/%s", za, zb);
+				j = gmt_sscanf_n(opt->arg, "%[^/]/%s", za, sizeof(za), zb, sizeof(zb));
 				if (j < 1) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -Z: Specify z_min [and z_max]\n");
 					n_errors++;
@@ -839,7 +839,7 @@ EXTERN_MSC int GMT_gmtselect (void *V_API, int mode, void *args) {
 				output_header = true;
 				need_header = GMT->current.io.multi_segments[GMT_OUT];	/* Only need to break up segments */
 				if (Ctrl->Z.mseg_Z) {
-					char text_item[GMT_LEN64];
+					char text_item[GMT_BUFSIZ];
 					if (gmt_parse_segment_item (GMT, GMT->current.io.segment_header, "-Z", text_item))	/* Look for zvalue option */
 						z_seg_value = atof (text_item);
 					else {

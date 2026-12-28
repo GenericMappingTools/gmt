@@ -359,9 +359,9 @@ static int parse (struct GMT_CTRL *GMT, struct GRDINFO_CTRL *Ctrl, struct GMT_OP
 					char string[GMT_LEN32] = {""};
 					if (text[0] && text[0] != '+')
 						Ctrl->T.inc = atof (text);
-					if (gmt_get_modifier (text, 's', string))	/* Want symmetrical range about 0, i.e., -3500/3500[/500] */
+					if (gmt_get_modifier_n(GMT, text, 's', string, sizeof(string)))	/* Want symmetrical range about 0, i.e., -3500/3500[/500] */
 						Ctrl->T.mode |= 1;
-					if (gmt_get_modifier (text, 'a', string)) {	/* Want alpha-trimmed range before determining limits */
+					if (gmt_get_modifier_n(GMT, text, 'a', string, sizeof(string))) {	/* Want alpha-trimmed range before determining limits */
 						Ctrl->T.mode |= 2;
 						if (string[0]) {	/* Gave a specific tail size or sizes */
 							double *p = Ctrl->T.alpha;

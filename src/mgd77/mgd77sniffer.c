@@ -682,7 +682,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				n_cruises++;
 				break;
 			case 'A':	/* adjust slope and intercept */
-				if (!error && sscanf (opt->arg, "%[^,]", abbrev) != 1) {
+				if (!error && gmt_sscanf_n(opt->arg, "%[^,]", abbrev, sizeof(abbrev)) != 1) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -A: Give field abbreviation, slope and intercept\n");
 					error = true;
 				}
@@ -694,7 +694,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -A: invalid field abbreviation\n");
 					error = true;
 				}
-				if (!error && sscanf (opt->arg, "%[^,],%lf,%lf", abbrev, &adjustScale[col], &adjustDC[col]) != 3) {
+				if (!error && gmt_sscanf_n(opt->arg, "%[^,],%lf,%lf", abbrev, sizeof(abbrev), &adjustScale[col], &adjustDC[col]) != 3) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -A: Give field abbreviation,slope,intercept\n");
 					error = true;
 				}
@@ -766,13 +766,15 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				for (k = n_comma = 0; k < strlen (opt->arg); k++) if (opt->arg[k] == ',') n_comma++;
 				if (n_comma == 4) { 	/* Mercator grid */
 					this_grid[n_grids].format = 1;
-					if (sscanf (opt->arg, "%[^,],%[^,],%lf,%d,%lf", this_grid[n_grids].abbrev, this_grid[n_grids].fname, &this_grid[n_grids].scale, &this_grid[n_grids].mode, &this_grid[n_grids].max_lat) < 4) {
+					if (gmt_sscanf_n(opt->arg, "%[^,],%[^,],%lf,%d,%lf", this_grid[n_grids].abbrev, sizeof(this_grid[n_grids].abbrev),
+						this_grid[n_grids].fname, sizeof(this_grid[n_grids].fname),
+						&this_grid[n_grids].scale, &this_grid[n_grids].mode, &this_grid[n_grids].max_lat) < 4) {
 						GMT_Report (API, GMT_MSG_ERROR, "Option -G: Give field abbreviation, img grid file, scale, mode [, and optionally max lat]\n");
 						error = true;
 					}
 				}
 				else {	/* Regular grid */
-					if (!error && this_grid[n_grids].format == 0 && sscanf (opt->arg, "%[^,],%s", this_grid[n_grids].abbrev, this_grid[n_grids].fname) != 2) {
+					if (!error && this_grid[n_grids].format == 0 && gmt_sscanf_n(opt->arg, "%[^,],%s", this_grid[n_grids].abbrev, sizeof(this_grid[n_grids].abbrev), this_grid[n_grids].fname, sizeof(this_grid[n_grids].fname)) != 2) {
 						GMT_Report (API, GMT_MSG_ERROR, "Option -G: Give field abbreviation and grid file\n");
 						error = true;
 					}
@@ -812,7 +814,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				}
 				break;
 			case 'I':	/* Pass ranges of data records to ignore for output to E77 */
-				if (!error && sscanf (opt->arg, "%[^,],%d,%d", BadSection[n_bad_sections].abbrev, &BadSection[n_bad_sections].start, &BadSection[n_bad_sections].stop) != 3) {
+				if (!error && gmt_sscanf_n(opt->arg, "%[^,],%d,%d", BadSection[n_bad_sections].abbrev, sizeof(BadSection[n_bad_sections].abbrev), &BadSection[n_bad_sections].start, &BadSection[n_bad_sections].stop) != 3) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -I: Give field abbreviation,rec1,recN\n");
 					error = true;
 				}
@@ -869,7 +871,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 			case 'W':	/* Choose which warning types to go to stdout (default - all) */
 				do_regression = false;
 				for (j = 0; j<MGD77_N_WARN_TYPES; j++) warn[j] = false;
-				while (gmt_strtok (opt->arg, ",", &pos, c)) {
+				while (gmt_strtok_n(GMT, opt->arg, ",", &pos, c, sizeof(c))) {
 					if (c[0] == 'v')
 						warn[VALUE_WARN] = true;
 					else if (c[0] == 'g')
@@ -968,7 +970,8 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 		else {
 			while (gmt_fgets (GMT, custom_limit_line, GMT_BUFSIZ, custom_fp)) {
 				gmt_chop (custom_limit_line);					/* Rid the world of CR/LF */
-				if (sscanf (custom_limit_line,"%s %s %s %s %s", field_abbrev, tmp_min, tmp_max, tmp_maxSlope, tmp_area) == 5) {
+				if (gmt_sscanf_n(custom_limit_line,"%s %s %s %s %s", field_abbrev, sizeof(field_abbrev), tmp_min, sizeof(tmp_min),
+					tmp_max, sizeof(tmp_max), tmp_maxSlope, sizeof(tmp_maxSlope), tmp_area, sizeof(tmp_area)) == 5) {
 					i = 0;
 					while (strcmp (mgd77snifferdefs[i].abbrev, field_abbrev) && i <= MGD77_N_NUMBER_FIELDS) i++;
 					if (i < MGD77_N_NUMBER_FIELDS) {

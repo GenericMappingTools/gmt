@@ -407,7 +407,7 @@ static int parse(struct GMT_CTRL *GMT, struct GRDIMAGE_CTRL *Ctrl, struct GMT_OP
 					unsigned int pos = 0;
 					char p[GMT_BUFSIZ] = {""};
 					Ctrl->I.derive = true;
-					while (gmt_getmodopt (GMT, 'I', c, "amn", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'I', c, "amn", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'a': gmt_M_str_free (Ctrl->I.azimuth); Ctrl->I.azimuth  = strdup (&p[1]); break;
 							case 'm': gmt_M_str_free (Ctrl->I.ambient);  Ctrl->I.ambient = strdup (&p[1]); break;
@@ -451,11 +451,11 @@ static int parse(struct GMT_CTRL *GMT, struct GRDIMAGE_CTRL *Ctrl, struct GMT_OP
 				if (gmt_validate_modifiers (GMT, opt->arg, 'Q', "itz", GMT_MSG_ERROR)) n_errors++;
 				if ((c = gmt_first_modifier (GMT, opt->arg, "itz"))) {	/* Got at least one modifier */
 					char txt[GMT_LEN256] = {""};
-					if (gmt_get_modifier (c, 't', txt))
+					if (gmt_get_modifier_n(GMT, c, 't', txt, sizeof(txt)))
 						Ctrl->Q.var_transp = true;
-					if (gmt_get_modifier (c, 'i', txt))
+					if (gmt_get_modifier_n(GMT, c, 'i', txt, sizeof(txt)))
 						Ctrl->Q.invert = true;
-					if (gmt_get_modifier (c, 'z', txt)) {
+					if (gmt_get_modifier_n(GMT, c, 'z', txt, sizeof(txt))) {
 						if (txt[0]) {
 							Ctrl->Q.value = atof (txt);
 							Ctrl->Q.z_given = true;

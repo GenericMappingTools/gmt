@@ -443,7 +443,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMT2KML_CTRL *Ctrl, struct GMT_OP
 			case 'L':	/* Extended data */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->L.active);
 				pos = Ctrl->L.n_cols = 0;
-				while ((gmt_strtok (opt->arg, ",", &pos, p))) {
+				while ((gmt_strtok_n(GMT, opt->arg, ",", &pos, p, sizeof(p)))) {
 					if (Ctrl->L.n_cols == n_alloc) Ctrl->L.name = gmt_M_memory (GMT, Ctrl->L.name, n_alloc += GMT_TINY_CHUNK, char *);
 					Ctrl->L.name[Ctrl->L.n_cols++] = strdup (p);
 				}
@@ -531,24 +531,24 @@ static int parse (struct GMT_CTRL *GMT, struct GMT2KML_CTRL *Ctrl, struct GMT_OP
 			case 'Z':	/* Visibility control */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->Z.active);
 				pos = 0;
-				while ((gmt_strtok (&opt->arg[1], "+", &pos, p))) {
+				while ((gmt_strtok_n(GMT, &opt->arg[1], "+", &pos, p, sizeof(p)))) {
 					switch (p[0]) {
 						case 'a':	/* Altitude range */
-							if (sscanf (&p[1], "%[^/]/%s", T[0], T[1]) != 2) {
+							if (gmt_sscanf_n(&p[1], "%[^/]/%s", T[0], sizeof(T[0]), T[1], sizeof(T[1])) != 2) {
 								GMT_Report (API, GMT_MSG_ERROR, "-Z+a requires 2 arguments\n");
 								n_errors++;
 							}
 							Ctrl->Z.min[ALT] = atof (T[0]);	Ctrl->Z.max[ALT] = atof (T[1]);
 							break;
 						case 'l':	/* LOD */
-							if (sscanf (&p[1], "%[^/]/%s", T[0], T[1]) != 2) {
+							if (gmt_sscanf_n(&p[1], "%[^/]/%s", T[0], sizeof(T[0]), T[1], sizeof(T[1])) != 2) {
 								GMT_Report (API, GMT_MSG_ERROR, "-Z+l requires 2 arguments\n");
 								n_errors++;
 							}
 							Ctrl->Z.min[LOD] = atof (T[0]);	Ctrl->Z.max[LOD] = atof (T[1]);
 							break;
 						case 'f':	/* Fading */
-							if (sscanf (&p[1], "%[^/]/%s", T[0], T[1]) != 2) {
+							if (gmt_sscanf_n(&p[1], "%[^/]/%s", T[0], sizeof(T[0]), T[1], sizeof(T[1])) != 2) {
 								GMT_Report (API, GMT_MSG_ERROR, "-Z+f requires 2 arguments\n");
 								n_errors++;
 							}

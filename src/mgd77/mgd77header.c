@@ -510,7 +510,7 @@ EXTERN_MSC int GMT_mgd77header (void *V_API, int mode, void *args) {
 		/* Copy header items from header input file */
 		if (fp) {
 			while (fgets (line,BUFSIZ,fp)) {
-				sscanf (line, "%s %[^\t\n]", name, value);
+				gmt_sscanf_n(line, "%s %[^\t\n]", name, sizeof(name), value, sizeof(value));
 				if (! strlen(value)) continue;
 				if (params[0] == '1' && !strncmp(name,"Bathyme",7)) continue;
 				if (params[1] == '1' && !strncmp(name,"Magneti",7)) continue;

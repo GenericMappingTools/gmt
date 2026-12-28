@@ -774,7 +774,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSVELO_CTRL *Ctrl, struct GMT_OPT
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->A.active);
 				got_A = true;
 				if (gmt_M_compat_check (GMT, 4) && (strchr (opt->arg, '/') && !strchr (opt->arg, '+'))) {	/* Old-style args */
-					sscanf (opt->arg, "%[^/]/%[^/]/%s", txt, txt_b, txt_c);
+					gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", txt, sizeof(txt), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 					Ctrl->A.S.v.v_width = (float)gmt_M_to_inch (GMT, txt);
 					Ctrl->A.S.v.h_length = (float)gmt_M_to_inch (GMT, txt_b);
 					Ctrl->A.S.v.h_width = (float)gmt_M_to_inch (GMT, txt_c);
@@ -787,7 +787,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSVELO_CTRL *Ctrl, struct GMT_OPT
 						n_errors += gmt_parse_vector (GMT, symbol, opt->arg, &Ctrl->A.S);
 					}
 					else {	/* Size, plus possible attributes */
-						n = sscanf (opt->arg, "%[^+]%s", txt, txt_b);	/* txt_a should be symbols size with any +<modifiers> in txt_b */
+						n = gmt_sscanf_n(opt->arg, "%[^+]%s", txt, sizeof(txt), txt_b, sizeof(txt_b));	/* txt_a should be symbols size with any +<modifiers> in txt_b */
 						if (n == 1) txt_b[0] = 0;	/* No modifiers present, set txt_b to empty */
 						Ctrl->A.S.size_x = gmt_M_to_inch (GMT, txt);	/* Length of vector */
 						n_errors += gmt_parse_vector (GMT, symbol, txt_b, &Ctrl->A.S);
@@ -863,7 +863,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSVELO_CTRL *Ctrl, struct GMT_OPT
 						while (txt[n] && txt[n] != '/') n++; txt[n++] = 0;	/* Hide the /confidence part */
 						Ctrl->S.scale = gmt_M_to_inch (GMT, txt);	/* Get symbol size */
 					}
-					sscanf (&txt[n], "%lf/%s", &Ctrl->S.confidence, txt_b);
+					gmt_sscanf_n(&txt[n], "%lf/%s", &Ctrl->S.confidence, txt_b, sizeof(txt_b));
 					/* confidence scaling */
 					Ctrl->S.conrad = sqrt (-2.0 * log (1.0 - Ctrl->S.confidence));
 					/* Check for deprecated font syntax */

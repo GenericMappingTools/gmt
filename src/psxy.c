@@ -815,7 +815,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSXY_CTRL *Ctrl, struct GMT_OPTIO
 				break;
 			case 'D':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->D.active);
-				if ((j = sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b)) < 1) {
+				if ((j = gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b))) < 1) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -D: Give x [and y] offsets\n");
 					n_errors++;
 				}
@@ -845,7 +845,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSXY_CTRL *Ctrl, struct GMT_OPTIO
 						j++;
 					}
 					if (j == 0) Ctrl->E.xbar = Ctrl->E.ybar = EBAR_NORMAL;	/* Default is both x and y error bars */
-					while (gmt_getmodopt (GMT, 'E', &(opt->arg[j]), "aAcnpw", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'E', &(opt->arg[j]), "aAcnpw", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'A':	/* Asymmetrical error bars (lower/upper values)*/
 								Ctrl->E.LU = true;
@@ -874,7 +874,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSXY_CTRL *Ctrl, struct GMT_OPTIO
 							case 'w':	/* Error bar cap width and or box-and-whisker body width */
 								if ((s = strchr (p, '/'))) {	/* Got separate arguments for whisker width and cap width */
 									if (whisker) {	/* OK, process the two arguments */
-										sscanf (&p[1], "%[^/]/%s", txt_a, txt_b);
+										gmt_sscanf_n(&p[1], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 										Ctrl->E.width = gmt_M_to_inch (GMT, txt_a);
 										Ctrl->E.cap   = gmt_M_to_inch (GMT, txt_b);
 									}
@@ -975,7 +975,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSXY_CTRL *Ctrl, struct GMT_OPTIO
 				if (gmt_found_modifier (GMT, &(opt->arg[j]), "glpry")) {
 					char p[GMT_LEN64] = {""};
 					unsigned int pos = 0;
-					while (gmt_getmodopt (GMT, 'M', &(opt->arg[j]), "glpry", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'M', &(opt->arg[j]), "glpry", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'g':	/* Fill for alternate when 2nd curve is below primary */
 								if (p[1] && gmt_getfill (GMT, &p[1], &Ctrl->M.fill)) {
@@ -2690,8 +2690,11 @@ EXTERN_MSC int GMT_psxy (void *V_API, int mode, void *args) {
 				SH = gmt_get_DS_hidden (L);
 
 				if (seq_legend && seq_n_legends >= 0 && (seq_frequency == GMT_COLOR_AUTO_SEGMENT || seg == 0)) {
-					if (GMT->common.l.item.label_type == GMT_LEGEND_LABEL_HEADER && L->header)	/* Use a segment label if found in header */
-						gmt_extract_label (GMT, L->header, GMT->common.l.item.label, SH->ogr);
+					if (GMT->common.l.item.label_type == GMT_LEGEND_LABEL_HEADER && L->header) {	/* Use a segment label if found in header */
+						char seg_label[GMT_BUFSIZ] = {""};
+						gmt_extract_label(GMT, L->header, seg_label, SH->ogr);
+						strncpy(GMT->common.l.item.label, seg_label, GMT_LEN128-1);
+					}
 					if (polygon || conf_line) {	/* Place a rectangle in the legend */
 						int symbol = S.symbol;
 						struct GMT_PEN *cpen = (Ctrl->L.outline) ? &(Ctrl->L.pen) : NULL;

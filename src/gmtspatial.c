@@ -926,7 +926,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSPATIAL_CTRL *Ctrl, struct GMT
 			case 'D':	/* Look for duplications */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->D.active);
 				pos = 0;
-				while (gmt_strtok (opt->arg, "+", &pos, p)) {
+				while (gmt_strtok_n(GMT, opt->arg, "+", &pos, p, sizeof(p))) {
 					switch (p[0]) {
 						case 'a':	/* Gave a new +a<dmax> value */
 							GMT_Report (API, GMT_MSG_ERROR, "+a not implemented yet\n");
@@ -976,7 +976,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSPATIAL_CTRL *Ctrl, struct GMT
 				break;
 			case 'L':	/* Remove tile lines */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->L.active);
-				n = sscanf (opt->arg, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+				n = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 				if (n >= 1) Ctrl->L.s_cutoff = atof (txt_a);
 				if (n >= 2) Ctrl->L.path_noise = atof (txt_b);
 				if (n == 3) Ctrl->L.box_offset = atof (txt_c);
@@ -995,7 +995,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSPATIAL_CTRL *Ctrl, struct GMT
 				}
 				q = gmt_first_modifier (GMT, opt->arg, "aiprz");
 				pos = 0;	txt_a[0] = 0;
-				while (gmt_getmodopt (GMT, 'N', q, "aiprz", &pos, txt_a, &n_errors) && n_errors == 0) {
+				while (gmt_getmodopt_n(GMT, 'N', q, "aiprz", &pos, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 					/* Note: +i can only be combined with +p */
 					switch (txt_a[0]) {
 						case 'a':	/* All points must be inside polygon */
@@ -1050,11 +1050,11 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSPATIAL_CTRL *Ctrl, struct GMT
 					Ctrl->Q.dmode = GMT_GREATCIRCLE;	Ctrl->Q.unit = s[0];	s++;
 				}
 				pos = 0;
-				while (gmt_strtok (s, "+", &pos, p)) {
+				while (gmt_strtok_n(GMT, s, "+", &pos, p, sizeof(p))) {
 					switch (p[0]) {
 						case 'c':	/* Set limits on output segments based on lengths or area */
 							Ctrl->Q.area = true;
-							n = sscanf (&p[1], "%[^/]/%s", txt_a, txt_b);
+							n = gmt_sscanf_n(&p[1], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 							Ctrl->Q.limit[0] = atof (txt_a);
 							if (n == 1)	/* Just got the minimum cutoff */
 								Ctrl->Q.limit[1] = DBL_MAX;
@@ -1994,7 +1994,7 @@ EXTERN_MSC int GMT_gmtspatial (void *V_API, int mode, void *args) {
 		int64_t kk;
 		unsigned int *count = NULL, nmode;
 		int ID = -1;
-		char seg_label[GMT_LEN64] = {""}, record[GMT_BUFSIZ] = {""}, *used = NULL;
+		char seg_label[GMT_BUFSIZ] = {""}, record[GMT_BUFSIZ] = {""}, *used = NULL;
 		double *out = NULL;
 		struct GMT_DATASET *C = NULL;
 		struct GMT_DATATABLE *T = NULL;

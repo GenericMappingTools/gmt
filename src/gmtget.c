@@ -262,7 +262,7 @@ EXTERN_MSC int GMT_gmtget (void *V_API, int mode, void *args) {
 				if (Ctrl->Q.active) {	/* Reporting only */
 					gmt_strcpy_n(message, sizeof(message), API->remote_info[k].dir);
 					gmt_strrepc (message, '/', ' ');	/* Turn slashes to spaces */
-					sscanf (message, "%*s %s %s", planet, group);
+					gmt_sscanf_n(message, "%*s %s %s", planet, sizeof(planet), group, sizeof(group));
 					gmt_strcpy_n(dataset, sizeof(dataset), API->remote_info[k].file);
 					if (dataset[strlen(dataset)-1] == '/') {	/* Tiles */
 						dataset[strlen(dataset)-1] = '\0';	/* Chop off slash */
@@ -314,7 +314,7 @@ EXTERN_MSC int GMT_gmtget (void *V_API, int mode, void *args) {
 				Return (GMT_RUNTIME_ERROR);
 			}
 			fgets (line, GMT_LEN256, fp);	/* Skip first record with record count */
-			while (fscanf (fp, "%s %*s %*s", line) == 1) {
+			while (gmt_fscanf_n(fp, "%s %*s %*s", line, sizeof(line)) == 1) {
 				snprintf(file, sizeof(file), "@%s", line);
 				gmt_download_file_if_not_found (GMT, file, GMT_AUTO_DIR);
 				if (gmt_getdatapath (GMT, &file[1], path, R_OK) == NULL) missing = true;

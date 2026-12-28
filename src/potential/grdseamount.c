@@ -368,7 +368,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDSEAMOUNT_CTRL *Ctrl, struct GM
 					c[0] = '\0';	/* Hide modifier */
 				}
 				if (opt->arg[0]) {	/* Want to build a mask grid instead of relief */
-					if ((n = sscanf (opt->arg, "%[^/]/%s", T1, T2)) == 2) {
+					if ((n = gmt_sscanf_n(opt->arg, "%[^/]/%s", T1, sizeof(T1), T2, sizeof(T2))) == 2) {
 						Ctrl->A.value[GMT_OUT] = (T1[0] == 'N') ? GMT->session.f_NaN : (gmt_grdfloat)atof (T1);
 						Ctrl->A.value[GMT_IN]  = (T2[0] == 'N') ? GMT->session.f_NaN : (gmt_grdfloat)atof (T2);
 					}
@@ -424,7 +424,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDSEAMOUNT_CTRL *Ctrl, struct GM
 				if ((c = gmt_first_modifier (GMT, opt->arg, "dp"))) {
 					unsigned int pos = 0;
 					char txt[GMT_LEN256] = {""};
-					while (gmt_getmodopt (GMT, 'H', c, "dp", &pos, txt, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'H', c, "dp", &pos, txt, sizeof(txt), &n_errors) && n_errors == 0) {
 						switch (txt[0]) {
 							case 'd':	/* Get densify rate over reference water depth H */
 								Ctrl->H.densify = atof (&txt[1]);
@@ -520,7 +520,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDSEAMOUNT_CTRL *Ctrl, struct GM
 					if ((c = gmt_first_modifier (GMT, opt->arg, "abdhptuv"))) {
 						unsigned int pos = 0;
 						char txt[GMT_LEN256] = {""};
-						while (gmt_getmodopt (GMT, 'S', c, "abdhptuv", &pos, txt, &n_errors) && n_errors == 0) {
+						while (gmt_getmodopt_n(GMT, 'S', c, "abdhptuv", &pos, txt, sizeof(txt), &n_errors) && n_errors == 0) {
 							switch (txt[0]) {
 								case 'a':	/* Get Azimuth band for slide */
 									Ctrl->S.Info[slide].got_a = true;
@@ -1220,7 +1220,7 @@ struct SEAMOUNT *grdseamount_read_input (struct GMTAPI_CTRL *API, struct GRDSEAM
 		n_time = 0;	/* Number of numerical columns used for time for current record */
 		S[n].code = Ctrl->C.code;	/* Set default code if given */
 		if (In->text && In->text[0]) {	/* May have passed time information and/or code via trailing text */
-			int ns = sscanf (In->text, "%s %s %s", txt_x, txt_y, m);	/* Only consider first three words */
+			int ns = gmt_sscanf_n(In->text, "%s %s %s", txt_x, sizeof(txt_x), txt_y, sizeof(txt_y), m, sizeof(m));	/* Only consider first three words */
 			if (Ctrl->T.active) {	/* -T requires times t0, t1 */
 				if (ns == 1)	{	/* Possibly only shape code was given as trailing text */
 					if (Ctrl->C.input && strlen (txt_x) == 1) S[n].code = txt_x[0];

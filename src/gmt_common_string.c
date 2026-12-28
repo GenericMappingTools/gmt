@@ -27,6 +27,7 @@
  *  gmt_chop                Chops off any CR or LF at end of string
  *  gmt_chop_ext            Chops off the trailing .xxx (file extension)
  *  gmt_dos_path_fix        Turn /c/dir/... paths into c:/dir/...
+ *  gmt_fscanf_n            Same as fscanf but takes the size of each text array
  *  gmt_get_ext             Returns a pointer to the tailing .xxx (file extension)
  *	gmt_get_modifier        Returns 1/0 and if modifier returns its argument
  *  gmt_get_word            Return the specified word entry from a list
@@ -34,6 +35,7 @@
  *  gmt_strcpy_n            Copy a string to a buffer without exceeding the size of the buffer
  *  gmt_strfull             True if a buffer is full, i.e., its text may have been truncated
  *  gmt_substr_n            Copy the first n characters of a string without exceeding the size of the buffer
+ *  gmt_sscanf_n            Same as sscanf but takes the size of each text array
  *  gmt_strdup_noquote		Duplicates a string but removes any surrounding single or double quotes
  *  gmt_strlcmp             Compares strings (ignoring case) until first reaches null character
  *  gmt_strlshift           Left shift a string by n characters
@@ -58,6 +60,8 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <stdarg.h>
+#include <ctype.h>
 #include <string.h>
 #include <assert.h>
 
@@ -68,6 +72,7 @@
 #include "gmt_common_string.h"
 
 #define BUF_SIZE 4096
+#define GMT_SCAN_MAX 24	/* Most items gmt_sscanf_n and gmt_fscanf_n can read in one call */
 
 char *gmt_strdup_noquote (const char *file) {
 	size_t last;
@@ -932,3 +937,75 @@ char *chrcat (char *dest, const char add) {
 	return (dest);
 }
 #endif
+
+static int gmtcommonstring_scan_n(const char *string, FILE *fp, const char *format, va_list ap) {
+	/* Does the work for gmt_sscanf_n and gmt_fscanf_n: Insert the field widths and let the C library do the scanning */
+	char bounded[2*BUF_SIZE] = {""};
+	void *ptr[GMT_SCAN_MAX] = {NULL};
+	const char *c = format;
+	size_t j = 0, size, width;
+	int n = 0;
+
+	while (*c) {
+		if (j > 2*BUF_SIZE - 32) return (EOF);	/* Format is too long */
+		if (*c != '%') {bounded[j++] = *c++; continue;}	/* Plain text */
+		bounded[j++] = *c++;
+		if (*c == '%') {bounded[j++] = *c++; continue;}	/* A literal percent sign */
+		if (*c == '*') {	/* Skipped item so there is no argument. The rest is copied as plain text */
+			bounded[j++] = *c++;
+			while (isdigit((unsigned char)*c) && j < 2*BUF_SIZE - 32) bounded[j++] = *c++;
+			if (*c) bounded[j++] = *c++;
+			continue;
+		}
+		if (n == GMT_SCAN_MAX) return (EOF);	/* Too many arguments */
+		ptr[n++] = va_arg(ap, void *);
+		width = 0;
+		while (isdigit((unsigned char)*c)) width = 10 * width + (size_t)(*c++ - '0');
+		if (*c == 's' || *c == '[') {	/* Text, so next argument is the size of the array */
+			size = va_arg(ap, size_t);
+			if (size < 2 || size > INT_MAX) return (EOF);	/* The size was most likely forgotten */
+			if (width == 0 || width > size - 1) width = size - 1;	/* Leave room for the terminating \0 */
+		}
+		if (width) j += (size_t)snprintf(&bounded[j], 24, "%" PRIuS, width);
+		if (*c == '[') {	/* Copy the whole set since it may hold any character. A leading ] belongs to the set */
+			bounded[j++] = *c++;
+			if (*c == '^') bounded[j++] = *c++;
+			if (*c == ']') bounded[j++] = *c++;
+			while (*c && *c != ']' && j < 2*BUF_SIZE - 32) bounded[j++] = *c++;
+		}
+		if (*c) bounded[j++] = *c++;	/* The conversion letter [or the first of several, e.g., lf] or the closing ] */
+	}
+	bounded[j] = '\0';
+
+	/* Any surplus arguments are ignored by the C library */
+	if (fp) return (fscanf(fp, bounded, ptr[0], ptr[1], ptr[2], ptr[3], ptr[4], ptr[5], ptr[6], ptr[7], ptr[8], ptr[9], ptr[10], ptr[11],
+		ptr[12], ptr[13], ptr[14], ptr[15], ptr[16], ptr[17], ptr[18], ptr[19], ptr[20], ptr[21], ptr[22], ptr[23]));
+	return (sscanf(string, bounded, ptr[0], ptr[1], ptr[2], ptr[3], ptr[4], ptr[5], ptr[6], ptr[7], ptr[8], ptr[9], ptr[10], ptr[11],
+		ptr[12], ptr[13], ptr[14], ptr[15], ptr[16], ptr[17], ptr[18], ptr[19], ptr[20], ptr[21], ptr[22], ptr[23]));
+}
+
+int gmt_sscanf_n(const char *string, const char *format, ...) {
+	/* Same as sscanf but never writes outside a text array.  Every %s and %[...] (but not %*s) takes two
+	 * arguments: The array and its size as a size_t, e.g.,
+	 *   char name[GMT_LEN64] = {""};
+	 *   n = gmt_sscanf_n(line, "%s %lf", name, sizeof(name), &value);
+	 * Longer items are cut at size - 1 characters.  If the array is a function argument then sizeof gives the
+	 * size of a pointer, so there you must pass the actual size, e.g., (size_t)GMT_BUFSIZ.
+	 */
+	int n;
+	va_list ap;
+	va_start(ap, format);
+	n = gmtcommonstring_scan_n(string, NULL, format, ap);
+	va_end(ap);
+	return (n);
+}
+
+int gmt_fscanf_n(FILE *fp, const char *format, ...) {
+	/* Same as fscanf but never writes outside a text array.  See gmt_sscanf_n for the arguments */
+	int n;
+	va_list ap;
+	va_start(ap, format);
+	n = gmtcommonstring_scan_n(NULL, fp, format, ap);
+	va_end(ap);
+	return (n);
+}

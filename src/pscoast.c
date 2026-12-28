@@ -756,13 +756,13 @@ GMT_LOCAL bool pscoast_proj4_no_x0y0(struct GMT_CTRL *GMT) {
 	char *pch1 = NULL, *pch2 = NULL, token[GMT_LEN64] = {""};
 	char *pStr = strdup(GMT->common.J.proj4string);
 	if ((pch1 = strstr(pStr, "+x_0=")) != NULL) {
-		gmt_strtok (pch1, " \t+", &pos, token);
+		gmt_strtok_n(GMT, pch1, " \t+", &pos, token, sizeof(token));
 		if ((pch2 = strstr(pStr, token)) != NULL) {
 			for (k = 0; k < strlen(token); k++) pch2[k] = ' ';
 		}
 	}
 	if ((pch1 = strstr(pStr, "+y_0=")) != NULL) {
-		pos = 0;	gmt_strtok (pch1, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch1, " \t+", &pos, token, sizeof(token));
 		if ((pch2 = strstr(pStr, token)) != NULL) {
 			for (k = 0; k < strlen(token); k++) pch2[k] = ' ';
 		}

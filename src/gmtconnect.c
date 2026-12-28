@@ -211,7 +211,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTCONNECT_CTRL *Ctrl, struct GMT
 						c[0] = '+';	/* Restore modifier */
 					}
 					else {	/* Only one distance but possibly old-style /dist */
-						n = sscanf (opt->arg, "%[^/]/%s", A, B);
+						n = gmt_sscanf_n(opt->arg, "%[^/]/%s", A, sizeof(A), B, sizeof(B));
 						Ctrl->T.mode = gmt_get_distance (GMT, A, &(Ctrl->T.dist[0]), &(Ctrl->T.unit));
 						if (n == 2) {	/* Gave second distance via /<dist> */
 							n_errors += gmt_M_repeated_module_option (API, Ctrl->T.active[1]);

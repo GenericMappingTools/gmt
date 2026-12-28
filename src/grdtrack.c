@@ -258,7 +258,7 @@ GMT_LOCAL int grdtrack_process_one (struct GMT_CTRL *GMT, char *record, struct G
 	char line[GMT_BUFSIZ] = {""};
 	Ctrl->G.scale[ng] = 1.0;
 	if (strchr (record, ',') && !strchr (record, '?')) {	/* IMG grid file with required parameters */
-		if ((j = sscanf (record, "%[^,],%lf,%d,%lf", line, &Ctrl->G.scale[ng], &Ctrl->G.mode[ng], &Ctrl->G.lat[ng])) < 3) {
+		if ((j = gmt_sscanf_n(record, "%[^,],%lf,%d,%lf", line, sizeof(line), &Ctrl->G.scale[ng], &Ctrl->G.mode[ng], &Ctrl->G.lat[ng])) < 3) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -G: Give imgfile, scale, mode [and optionally max_lat]\n");
 			return (0);
 		}
@@ -273,7 +273,7 @@ GMT_LOCAL int grdtrack_process_one (struct GMT_CTRL *GMT, char *record, struct G
 		if (n_errors) return (0);
 	}
 	else {	/* Regular grid file */
-		sscanf (record, "%s", line);	/* Since we may have more than one word in the line */
+		gmt_sscanf_n(record, "%s", line, sizeof(line));	/* Since we may have more than one word in the line */
 		if (line[0]) Ctrl->G.file[ng] = strdup (line);
 		if (GMT_Get_FilePath (GMT->parent, GMT_IS_GRID, GMT_IN, GMT_FILE_REMOTE, &(Ctrl->G.file[ng])))
 			return (0);
@@ -325,7 +325,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDTRACK_CTRL *Ctrl, struct GMT_O
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
 				if ((c = gmt_first_modifier (GMT, opt->arg, "adflrv"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'C', c, "adflrv", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'C', c, "adflrv", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'a': Ctrl->C.mode |= GMT_ALTERNATE; break;		/* Select alternating direction of cross-profiles */
 							case 'f': Ctrl->C.mode |= GMT_FIXED_AZIM;	/* Deliberately fall through to get fixed azimuth */
@@ -338,7 +338,12 @@ static int parse (struct GMT_CTRL *GMT, struct GRDTRACK_CTRL *Ctrl, struct GMT_O
 					}
 					c[0] = '\0';
 				}
-				j = sscanf (opt->arg, "%[^/]/%[^/]/%s", ta, tb, tc);
+				j = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", ta, sizeof(ta), tb, sizeof(tb), tc, sizeof(tc));
+				if (j < 2) {	/* Need both <length> and <ds> */
+					GMT_Report(API, GMT_MSG_ERROR, "Option -C: Expected -C<length>/<ds>[/<spacing>]\n");
+					n_errors++;
+					break;
+				}
 				Ctrl->C.dist_mode = gmt_get_distance (GMT, ta, &(Ctrl->C.length), &(Ctrl->C.unit));
 				mode = gmt_get_distance (GMT, tb, &(Ctrl->C.ds), &X);
 				if (X != 'X' && X != Ctrl->C.unit) n_units++;
@@ -372,7 +377,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDTRACK_CTRL *Ctrl, struct GMT_O
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->F.active);
 				if ((c = gmt_first_modifier (GMT, opt->arg, "bnrz"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'C', c, "bnrz", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'C', c, "bnrz", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'b': Ctrl->F.balance = 1; break;		/* Select balance point per profile */
 							case 'r': Ctrl->F.balance = 2; break;		/* Fix balance point at track to compute rms about track */
@@ -413,7 +418,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDTRACK_CTRL *Ctrl, struct GMT_O
 					S = L->table[0]->segment[0];	/* Shorthand to the single segment expected */
 					for (row = 0; row < S->n_rows; row++) {
 						if (S->text == NULL || S->text[0] == NULL) continue;	/* Skip all blank trailing text */
-						sscanf (S->text[row], "%s", file);	/* Get the first word */
+						gmt_sscanf_n(S->text[row], "%s", file, sizeof(file));	/* Get the first word */
 						if (grdtrack_process_one (GMT, file, Ctrl, ng) == 0)
 							n_errors++;
 						else
@@ -483,7 +488,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDTRACK_CTRL *Ctrl, struct GMT_O
 						break;
 				}
 				pos = 0;	/* This skips over any useless slash */
-				while (gmt_strtok (&opt->arg[1], "+", &pos, p)) {
+				while (gmt_strtok_n(GMT, &opt->arg[1], "+", &pos, p, sizeof(p))) {
 					switch (p[0]) {
 						case 'a': Ctrl->S.selected[STACK_ADD_VAL] = true; break;	/* Gave +a to add stacked value to all output profiles */
 						case 'd': Ctrl->S.selected[STACK_ADD_DEV] = true; break;	/* Gave +d to add stacked deviations to all output profiles */
