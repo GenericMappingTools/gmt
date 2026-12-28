@@ -146,6 +146,7 @@ struct GREENSPLINE_CTRL {
 	struct GREENSPLINE_DEBUG {
 		bool test;		/* true for -+ to output table of normalized Green's function and slope */
 		bool active;	/* true for -/ undocumented debugging option to dump A | b matrix */
+		char *profile_file;	/* Optional -/<file> destination for derived -A+f6 constraints */
 	} debug;
 };
 
@@ -230,6 +231,7 @@ static void Free_Ctrl (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *C) {	/* De
 	gmt_M_str_free (C->N.file);
 	gmt_M_str_free (C->T.file);
 	gmt_M_str_free (C->S.arg);
+	gmt_M_str_free (C->debug.profile_file);
 	gmt_M_free (GMT, C);
 }
 
@@ -748,9 +750,10 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 				Ctrl->Z.mode = atoi (opt->arg);	/* Since I added 0 to be 1-D later so now this is mode -1 */
 				break;
 
-			/* Two undocumented test options for Green's function debug output */
-			case '/':	/* Dump matrices */
+			/* Undocumented Green's function debug output; -/<file> also saves derived profile constraints */
+			case '/':	/* Dump matrices and optionally profile constraints */
 				Ctrl->debug.active = true;
+				if (opt->arg[0]) Ctrl->debug.profile_file = strdup (opt->arg);
 				break;
 			case '+':	/* Turn on greenspline testing mode */
 				Ctrl->debug.test = true;
@@ -1609,7 +1612,7 @@ EXTERN_MSC int GMT_greenspline (void *V_API, int mode, void *args) {
 	int64_t *kolumn = NULL;
 	size_t n_alloc;
 	int error = GMT_NOERROR, out_ID, way, n_columns, n_use;
-	bool delete_grid = false, check_longitude, skip, write_3D_records = false;
+	bool delete_grid = false, check_longitude, skip, write_3D_records = false, profile_has_segment = false;
 
 	char *method[N_METHODS] = {"Minimum curvature Cartesian spline [1-D]",
 		"Minimum curvature Cartesian spline [2-D]",
@@ -1647,6 +1650,7 @@ EXTERN_MSC int GMT_greenspline (void *V_API, int mode, void *args) {
 	struct GMT_DATASET *Nin = NULL;
 	struct GMT_GRID_INFO info;
 	struct GMT_RECORD *In = NULL, *Rec = NULL;
+	FILE *profile_fp = NULL;
 	struct GREENSPLINE_CTRL *Ctrl = NULL;
 	struct GMT_CTRL *GMT = NULL, *GMT_cpy = NULL;
 	struct GMT_OPTION *options = NULL;
@@ -1930,11 +1934,28 @@ EXTERN_MSC int GMT_greenspline (void *V_API, int mode, void *args) {
 			Return (GMT_DIM_TOO_SMALL);
 		}
 		gmt_reenable_bghio_opts (GMT);	/* Recover settings provided by user (if -b -g -h -i -o were used at all) */
+		if (Ctrl->A.mode == 6 && Ctrl->debug.active) {
+			profile_fp = (Ctrl->debug.profile_file) ? fopen (Ctrl->debug.profile_file, "w") : stderr;
+			if (profile_fp == NULL) {
+				GMT_Report (API, GMT_MSG_ERROR, "Unable to open profile debug output %s\n", Ctrl->debug.profile_file);
+				Return (GMT_FILE_NOT_FOUND);
+			}
+			fprintf (profile_fp, "# x_mid y_mid signed_slope azimuth_deg\n");
+		}
 		if (Ctrl->A.mode == 6) {	/* Each pair of consecutive points in a segment yields one gradient constraint */
 			uint64_t n_short = 0;
+			profile_has_segment = false;
 			for (m = seg = 0; seg < Din->n_segments; seg++) {
 				if (Din->table[0]->segment[seg]->n_rows < 2) { n_short++; continue; }
 				m += Din->table[0]->segment[seg]->n_rows - 1;
+			}
+			if (m == 0) {
+				GMT_Report (API, GMT_MSG_ERROR, "Option -A: Profile file %s has no segment with at least 2 points; no gradient constraint can be derived\n", Ctrl->A.file);
+				if (profile_fp && profile_fp != stderr) fclose (profile_fp);
+				GMT_Destroy_Data (API, &Din);
+				for (p = 0; p < n; p++) gmt_M_free (GMT, X[p]);
+				gmt_M_free (GMT, X); gmt_M_free (GMT, obs);
+				Return (GMT_DIM_TOO_SMALL);
 			}
 			if (n_short) GMT_Report (API, GMT_MSG_WARNING, "Option -A: %" PRIu64 " segment(s) in %s have fewer than 2 points and yield no gradient constraint\n", n_short, Ctrl->A.file);
 		}
@@ -1951,6 +1972,10 @@ EXTERN_MSC int GMT_greenspline (void *V_API, int mode, void *args) {
 		n_skip = n_read = 0;
 		for (seg = k = 0, p = n; seg < Din->n_segments; seg++) {
 			Slp = Din->table[0]->segment[seg];
+			if (profile_fp && Slp->n_rows > 1) {
+				if (profile_has_segment) fprintf (profile_fp, ">\n");
+				profile_has_segment = true;
+			}
 			for (row = (Ctrl->A.mode == 6) ? 1 : 0; row < (openmp_int)Slp->n_rows; row++, k++, p++) {
 				if (Ctrl->A.mode == 6) {	/* Derive midpoint, gradient, and azimuth from this and the previous point */
 					dz = Slp->data[GMT_Z][row] - Slp->data[GMT_Z][row-1];
@@ -1958,6 +1983,7 @@ EXTERN_MSC int GMT_greenspline (void *V_API, int mode, void *args) {
 					if (gmt_M_is_zero (ds)) {	/* Coincident points: gradient is undefined and would poison the linear system */
 						GMT_Report (API, GMT_MSG_ERROR, "Option -A: Points %d and %d in segment %" PRIu64 " of %s are coincident so no gradient can be derived - reconcile these first\n",
 						            (int)row, (int)row-1, seg, Ctrl->A.file);
+						if (profile_fp && profile_fp != stderr) fclose (profile_fp);
 						for (p = 0; p < nm; p++) gmt_M_free (GMT, X[p]);
 						gmt_M_free (GMT, X);	gmt_M_free (GMT, obs);
 						Return (GMT_DATA_READ_ERROR);
@@ -1976,6 +2002,7 @@ EXTERN_MSC int GMT_greenspline (void *V_API, int mode, void *args) {
 					az = D2R * gmt_az_backaz (GMT, Slp->data[GMT_X][row-1], Slp->data[GMT_Y][row-1], Slp->data[GMT_X][row], Slp->data[GMT_Y][row], false);
 					obs[p] = dz / ds;
 					sincos (az, &D[k][GMT_X], &D[k][GMT_Y]);
+					if (profile_fp) fprintf (profile_fp, "%.17g\t%.17g\t%.17g\t%.17g\n", X[p][GMT_X], X[p][GMT_Y], obs[p], az * R2D);
 				}
 				else {
 					for (ii = 0; ii < n_cols; ii++) X[p][ii] = Slp->data[ii][row];
@@ -2061,6 +2088,7 @@ EXTERN_MSC int GMT_greenspline (void *V_API, int mode, void *args) {
 				if (skip) p--;	/* Current point was a duplicate of a previous point; reduce p since it will be incremented in the loop */
 			}
 		}
+		if (profile_fp && profile_fp != stderr) fclose (profile_fp);
 		if (GMT_Destroy_Data (API, &Din) != GMT_NOERROR) {
 			Return (API->error);
 		}
