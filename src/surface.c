@@ -729,7 +729,7 @@ GMT_LOCAL void surface_initialize_grid (struct GMT_CTRL *GMT, struct SURFACE_INF
 	 		}
 			node = row_col_to_node (row, col, C->current_mx);
 	 		if (sum_w == 0.0) {
-	 			sprintf (C->format, "No data inside search radius at: %s %s [node set to data mean]\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+	 			snprintf(C->format, sizeof(C->format), "No data inside search radius at: %s %s [node set to data mean]\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 	 			GMT_Report (GMT->parent, GMT_MSG_WARNING, C->format, x0, y0);
 	 			u[node] = (gmt_grdfloat)C->z_mean;
 	 		}
@@ -838,10 +838,10 @@ GMT_LOCAL int surface_read_data (struct GMT_CTRL *GMT, struct SURFACE_INFO *C, s
 	C->z_mean /= C->npoints;	/* Estimate mean data value */
 	if (gmt_M_is_verbose (GMT, GMT_MSG_INFORMATION)) {
 		char msg[GMT_LEN256] = {""};
-		sprintf (C->format, "%s %s %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
-		sprintf (msg, C->format, (double)C->data[kmin].x, (double)C->data[kmin].y, (double)C->data[kmin].z);
+		snprintf(C->format, sizeof(C->format), "%s %s %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+		snprintf(msg, sizeof(msg), C->format, (double)C->data[kmin].x, (double)C->data[kmin].y, (double)C->data[kmin].z);
 		GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Minimum value of your dataset x,y,z at: %s", msg);
-		sprintf (msg, C->format, (double)C->data[kmax].x, (double)C->data[kmax].y, (double)C->data[kmax].z);
+		snprintf(msg, sizeof(msg), C->format, (double)C->data[kmax].x, (double)C->data[kmax].y, (double)C->data[kmax].z);
 		GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Maximum value of your dataset x,y,z at: %s", msg);
 		if (C->periodic && n_dup) GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Number of input values shared between repeating west and east column nodes: %" PRIu64 "\n", n_dup);
 	}
@@ -1229,7 +1229,7 @@ GMT_LOCAL void surface_check_errors (struct GMT_CTRL *GMT, struct SURFACE_INFO *
 	}
 
 	GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Fit info: N data points  N nodes\tmean error\trms error\tcurvature\n");
-	sprintf (C->format,"\t%%8ld\t%%8ld\t%s\t%s\t%s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+	snprintf(C->format, sizeof(C->format),"\t%%8ld\t%%8ld\t%s\t%s\t%s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 	GMT_Report (GMT->parent, GMT_MSG_INFORMATION, C->format, C->npoints, C->nxny, mean_error, mean_squared_error, curvature);
 }
 
@@ -1403,13 +1403,13 @@ GMT_LOCAL unsigned int surface_suggest_sizes (struct GMT_CTRL *GMT, struct SURFA
 				s -= G->header->inc[GMT_Y] / 2.0;	n -= G->header->inc[GMT_Y] / 2.0;
 			}
 			gmt_ascii_format_col (GMT, buffer, w, GMT_OUT, GMT_X);
-			sprintf (region, "-R%s/", buffer);
+			snprintf(region, sizeof(region), "-R%s/", buffer);
 			gmt_ascii_format_col (GMT, buffer, e, GMT_OUT, GMT_X);
-			strcat (region, buffer);	strcat (region, "/");
+			gmt_strcat_n(region, sizeof(region), buffer);	gmt_strcat_n(region, sizeof(region), "/");
 			gmt_ascii_format_col (GMT, buffer, s, GMT_OUT, GMT_Y);
-			strcat (region, buffer);	strcat (region, "/");
+			gmt_strcat_n(region, sizeof(region), buffer);	gmt_strcat_n(region, sizeof(region), "/");
 			gmt_ascii_format_col (GMT, buffer, n, GMT_OUT, GMT_Y);
-			strcat (region, buffer);
+			gmt_strcat_n(region, sizeof(region), buffer);
 			if (Ctrl->Q.active == false) {	/* We just want to know the best w/e/s/n */
 				Ctrl->Q.wesn[XLO] = w;	Ctrl->Q.wesn[XHI] = e;	Ctrl->Q.wesn[YLO] = s; Ctrl->Q.wesn[YHI] = n;
 				GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Internally speed up convergence by using the larger region %s (go from %d x %d to optimal %d x %d, with speedup-factor %.8lg)\n",
@@ -1523,8 +1523,8 @@ GMT_LOCAL void surface_interpolate_add_breakline (struct GMT_CTRL *GMT, struct S
 	FILE *fp1 = NULL, *fp2 = NULL;
 
 	if (file) {
-		sprintf (fname1, "%s.int",   file);
-		sprintf (fname2, "%s.final", file);
+		snprintf(fname1, sizeof(fname1), "%s.int",   file);
+		snprintf(fname2, sizeof(fname2), "%s.final", file);
 		if ((fp1 = fopen (fname1, "w")) == NULL) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Unable to create file %s\n", fname1);
 			return;
@@ -2074,8 +2074,8 @@ EXTERN_MSC int GMT_surface (void *V_API, int mode, void *args) {
 	if (Ctrl->Q.active && old_verbose < GMT_MSG_INFORMATION)	/* Temporarily escalate verbosity to INFORMATION */
 		GMT->current.setting.verbose = GMT_MSG_INFORMATION;
 	if (gmt_M_is_verbose (GMT, GMT_MSG_INFORMATION) || Ctrl->Q.active) {
-		sprintf (C.format, "Grid domain: W: %s E: %s S: %s N: %s n_columns: %%d n_rows: %%d [", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
-		(GMT->common.R.registration == GMT_GRID_PIXEL_REG) ? strcat (C.format, "pixel registration]\n") : strcat (C.format, "gridline registration]\n");
+		snprintf(C.format, sizeof(C.format), "Grid domain: W: %s E: %s S: %s N: %s n_columns: %%d n_rows: %%d [", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+		(GMT->common.R.registration == GMT_GRID_PIXEL_REG) ? gmt_strcat_n(C.format, sizeof(C.format), "pixel registration]\n") : gmt_strcat_n(C.format, sizeof(C.format), "gridline registration]\n");
 		GMT_Report (API, GMT_MSG_INFORMATION, C.format, C.wesn_orig[XLO], C.wesn_orig[XHI], C.wesn_orig[YLO], C.wesn_orig[YHI], C.n_columns-one, C.n_rows-one);
 	}
 	if (C.current_stride == 1) GMT_Report (API, GMT_MSG_WARNING, "Your grid dimensions are mutually prime.  Convergence is very unlikely.\n");

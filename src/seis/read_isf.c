@@ -98,17 +98,17 @@ int read_event_id(char *line, char *evid, char *region) {
 
     /* Chars 1-5: must be the word 'Event'. Char 6: must be a space. */
     if (strncmp(line,"Event ",6) && strncmp(line,"EVENT ",6)){
-        sprintf(isf_error,"not an event title line: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"not an event title line: %s",line); 
         return 20;
     }
 
     /* Chars 7-14: event ID */
     if (!partline(evid,line,6,8)){
-        sprintf(isf_error,"missing evid: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing evid: %s",line); 
         return 20;
     }
     if (check_whole(evid)){
-        sprintf(isf_error,"bad evid: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad evid: %s",line); 
         return 20;
     }
 
@@ -117,7 +117,7 @@ int read_event_id(char *line, char *evid, char *region) {
 
     /* Char 15: must be a space */
     if (line[14] != ' ' ){
-        sprintf(isf_error,"bad format, char 15: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 15: %s",line); 
         return 20;
     }
 
@@ -126,7 +126,7 @@ int read_event_id(char *line, char *evid, char *region) {
 
     /* Check for extra characters after char 80.  */
     if (partline(substr,line,80,0)){
-        sprintf(isf_error,"extra characters at end: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
         return 20;
     }  
 
@@ -145,13 +145,13 @@ int read_origin_head(char *line) {
     int headlen = 136;
 
     if (strncmp(line,head,headlen) != 0){
-        sprintf(isf_error,"not an origin header: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"not an origin header: %s",line); 
         return 20;
     }
 
     /* Check for extra characters after char 136.  */
     if (partline(substr,line,headlen,0)){
-        sprintf(isf_error,"extra characters at end: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
         return 20;
     }
     return 0;
@@ -178,96 +178,96 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
 
     /* Chars 1-4: year. */
     if (!partline(substr,line,0,4)){
-        sprintf(isf_error,"missing year: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing year: %s",line); 
         return 20;
     }
     if (check_int(substr)){
-        sprintf(isf_error,"bad year: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad year: %s",line); 
         return 20;
     }
     *yyyy = atoi(substr);
 
     /* Char 5: '/' character. */
     if (line[4] != '/'){
-        sprintf(isf_error,"bad date: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad date: %s",line); 
         return 20;
     }
 
     /* Chars 6-7: month. */
     if (!partline(substr,line,5,2)){
-        sprintf(isf_error,"missing month: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing month: %s",line); 
         return 20;
     }
     if (check_int(substr)){
-        sprintf(isf_error,"bad month: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad month: %s",line); 
         return 20;
     }
     *mm = atoi(substr);
 
     /* Char 8: '/' character. */
     if (line[7] != '/'){
-        sprintf(isf_error,"bad date: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad date: %s",line); 
         return 20;
     }
 
     /* Chars 9-10: day. */
     if (!partline(substr,line,8,2)){
-        sprintf(isf_error,"missing day: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing day: %s",line); 
         return 20;
     }
     if (check_int(substr)){
-        sprintf(isf_error,"bad day: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad day: %s",line); 
         return 20;
     }
     *dd = atoi(substr);
 
     /* Char 11: space. */
     if (line[10] != ' '){
-        sprintf(isf_error,"bad date: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad date: %s",line); 
         return 20;
     }
 
     /* Chars 12,13: hour. */
     if (!partline(substr,line,11,2)){
-        sprintf(isf_error,"missing hour: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing hour: %s",line); 
         return 20;
     }
     if (check_int(substr)){
-        sprintf(isf_error,"bad hour: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad hour: %s",line); 
         return 20;
     }
     *hh = atoi(substr);
 
     /* Char 14: ':' character. */
     if (line[13] != ':'){
-        sprintf(isf_error,"bad date: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad date: %s",line); 
         return 20;
     }
 
     /* Chars 15,16: minute. */
     if (!partline(substr,line,14,2)){
-        sprintf(isf_error,"missing minute: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing minute: %s",line); 
         return 20;
     }
     if (check_int(substr)){
-        sprintf(isf_error,"bad minute: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad minute: %s",line); 
         return 20;
     }
     *mi = atoi(substr);
 
     /* Char 17: ':' character. */
     if (line[16] != ':'){
-        sprintf(isf_error,"bad date: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad date: %s",line); 
         return 20;
     }
 
    /* Chars 18,19: integral second. */
     if (!partline(substr,line,17,2)){
-        sprintf(isf_error,"missing second: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing second: %s",line); 
         return 20;
     }
     if (check_int(substr)){
-        sprintf(isf_error,"bad second: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad second: %s",line); 
         return 20;
     }
     *ss = atoi(substr);
@@ -277,12 +277,12 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
     if (partline(substr,line,20,2)){
         /* Char 20: '.' character */
         if (line[19] != '.'){
-            sprintf(isf_error,"bad date: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad date: %s",line); 
             return 20;
         }
         /* Chars 21,22: 10s of msec. */
         if (!isdigit(line[20])){
-            sprintf(isf_error,"bad date: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad date: %s",line); 
             return 20;
         }
         *msec = (line[20]-'0')*100;
@@ -291,14 +291,14 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
                *msec += (line[21]-'0')*10;
         }
         else if (line[21] != ' ') {
-            sprintf(isf_error,"bad date: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad date: %s",line); 
             return 20;
         }
     }
     else {
         /* Char 20: '.' character or space */
         if (line[19] != '.' && line[19] != ' '){
-            sprintf(isf_error,"bad date: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad date: %s",line); 
             return 20;
         }
         *msec = ISF_NULL;
@@ -309,20 +309,20 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
          *timfix = line[22];
     }
     else {
-        sprintf(isf_error,"bad timfix: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad timfix: %s",line); 
         return 20;
     }
 
     /* Char 24: space. */
     if (line[23] != ' '){
-        sprintf(isf_error,"bad format, char 24: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 24: %s",line); 
         return 20;
     }
 
     /* Chars 25-29: origin time error - float if anything. */
     if (partline(substr,line,24,5)){
        if (check_float(substr)){
-            sprintf(isf_error,"bad stime: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad stime: %s",line); 
             return 20;
         }
         *stime = (float)atof(substr);
@@ -333,14 +333,14 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
 
     /* Char 30: space. */
     if (line[29] != ' '){
-        sprintf(isf_error,"bad format, char 30: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 30: %s",line); 
         return 20;
     }
 
     /* Chars 31-35: rms (sdobs) - float if anything. */
     if (partline(substr,line,30,5)){
        if (check_float(substr)){
-            sprintf(isf_error,"bad sdobs: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad sdobs: %s",line); 
             return 20;
         }
         *sdobs = (float)atof(substr);
@@ -351,34 +351,34 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
 
     /* Char 36: space. */
     if (line[35] != ' '){
-        sprintf(isf_error,"bad format, char 36: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 36: %s",line); 
         return 20;
     }
 
     /* Chars 37-44: lattitude - must be there. */
     if (!partline(substr,line,36,8)){
-        sprintf(isf_error,"missing lattitude: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing lattitude: %s",line); 
         return 20;
     }
     if (check_float(substr)){
-        sprintf(isf_error,"bad lattitude: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad lattitude: %s",line); 
         return 20;
     }
     *lat = (float)atof(substr);
 
     /* Char 45: space. */
     if (line[44] != ' '){
-        sprintf(isf_error,"bad format, char 45: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 45: %s",line); 
         return 20;
     }
 
    /* Chars 46-54: longitude - must be float. */
     if (!partline(substr,line,45,9)){
-        sprintf(isf_error,"missing longitude: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing longitude: %s",line); 
         return 20;
     }
     if (check_float(substr)){
-        sprintf(isf_error,"bad longitude: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad longitude: %s",line); 
         return 20;
     }
     *lon = (float)atof(substr);
@@ -388,7 +388,7 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
          *epifix = line[54];
     }
     else {
-        sprintf(isf_error,"bad epifix: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad epifix: %s",line); 
         return 20;
     }
 
@@ -396,7 +396,7 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
     /* This is departure from format but smaj < smin is daft. */
     if (partline(substr,line,55,5)){
        if (check_float(substr)){
-            sprintf(isf_error,"bad smaj: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad smaj: %s",line); 
             return 20;
         }
         *smaj = (float)atof(substr);
@@ -407,14 +407,14 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
 
     /* Char 61: space. */
     if (line[60] != ' '){
-        sprintf(isf_error,"bad format, char 61: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 61: %s",line); 
         return 20;
     }
 
     /* Chars 62-66: semi-minor axis of error ellipse - float if there. */
     if (partline(substr,line,61,5)){
        if (check_float(substr)){
-            sprintf(isf_error,"bad smin: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad smin: %s",line); 
             return 20;
         }
         *smin = (float)atof(substr);
@@ -425,14 +425,14 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
 
     /* Char 67: space. */
     if (line[66] != ' '){
-        sprintf(isf_error,"bad format, char 67: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 67: %s",line); 
         return 20;
     }
 
     /* Chars 68-70: strike - integer if there. */
     if (partline(substr,line,67,3)){
        if (check_int(substr)){
-            sprintf(isf_error,"bad strike: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad strike: %s",line); 
             return 20;
         }
         *strike = atoi(substr);
@@ -443,14 +443,14 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
 
     /* Char 71: space. */
     if (line[70] != ' '){
-        sprintf(isf_error,"bad format, char 71: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 71: %s",line); 
         return 20;
     }
 
     /* Chars 72-76: depth - float if there. */
     if (partline(substr,line,71,5)){
        if (check_float(substr)){
-            sprintf(isf_error,"bad depth: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad depth: %s",line); 
             return 20;
         }
         *depth = (float)atof(substr);
@@ -464,20 +464,20 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
          *depfix = line[76];
     }
     else {
-        sprintf(isf_error,"bad depfix: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad depfix: %s",line); 
         return 20;
     }
 
     /* Char 78: space. */
     if (line[77] != ' '){
-        sprintf(isf_error,"bad format, char 78: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 78: %s",line); 
         return 20;
     }
 
     /* Chars 79-82: depth error - float if there. */
     if (partline(substr,line,78,4)){
        if (check_float(substr)){
-            sprintf(isf_error,"bad sdepth: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad sdepth: %s",line); 
             return 20;
         }
         *sdepth = (float)atof(substr);
@@ -488,14 +488,14 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
 
     /* Char 83: space. */
     if (line[82] != ' '){
-        sprintf(isf_error,"bad format, char 83: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 83: %s",line); 
         return 20;
     }
 
     /* Chars 84-87: ndef - integer if there. */
     if (partline(substr,line,83,4)){
        if (check_int(substr)){
-            sprintf(isf_error,"bad ndef: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad ndef: %s",line); 
             return 20;
         }
         *ndef = atoi(substr);
@@ -506,14 +506,14 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
 
     /* Char 88: space. */
     if (line[87] != ' '){
-        sprintf(isf_error,"bad format, char 88: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 88: %s",line); 
         return 20;
     }
 
     /* Chars 89-92: nsta - integer if there. */
     if (partline(substr,line,88,4)){
        if (check_int(substr)){
-            sprintf(isf_error,"bad nsta: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad nsta: %s",line); 
             return 20;
         }
         *nsta = atoi(substr);
@@ -524,14 +524,14 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
 
     /* Char 93: space. */
     if (line[92] != ' '){
-        sprintf(isf_error,"bad format, char 93: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 93: %s",line); 
         return 20;
     }
 
     /* Chars 94-96: gap - integer if there */
     if (partline(substr,line,93,3)){
        if (check_int(substr)){
-            sprintf(isf_error,"bad gap: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad gap: %s",line); 
             return 20;
         }
         *gap = atoi(substr);
@@ -542,14 +542,14 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
 
     /* Char 97: space. */
     if (line[96] != ' '){
-        sprintf(isf_error,"bad format, char 97: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 97: %s",line); 
         return 20;
     }
 
     /* Chars 98-103: minimum distance - float if there. */
     if (partline(substr,line,97,6)){
        if (check_float(substr)){
-            sprintf(isf_error,"bad mindist: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mindist: %s",line); 
             return 20;
         }
         *mindist = (float)atof(substr);
@@ -560,14 +560,14 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
 
     /* Char 104: space. */
     if (line[103] != ' '){
-        sprintf(isf_error,"bad format, char 104: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 104: %s",line); 
         return 20;
     }
 
     /* Chars 105-110: maximum distance - float if there. */
     if (partline(substr,line,104,6)){
        if (check_float(substr)){
-            sprintf(isf_error,"bad maxdist: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad maxdist: %s",line); 
             return 20;
         }
         *maxdist = (float)atof(substr);
@@ -578,7 +578,7 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
 
     /* Char 111: space. */
     if (line[110] != ' '){
-        sprintf(isf_error,"bad format, char 111: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 111: %s",line); 
         return 20;
     }
 
@@ -588,13 +588,13 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
          *antype = line[111];
     }
     else {
-        sprintf(isf_error,"bad antype: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad antype: %s",line); 
         return 20;
     }
 
     /* Char 113: space. */
     if (line[112] != ' '){
-        sprintf(isf_error,"bad format, char 113: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 113: %s",line); 
         return 20;
     }
 
@@ -604,13 +604,13 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
          *loctype = line[113];
     }
     else {
-        sprintf(isf_error,"bad loctype: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad loctype: %s",line); 
         return 20;
     }
 
     /* Char 115: space. */
     if (line[114] != ' '){
-        sprintf(isf_error,"bad format, char 115: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 115: %s",line); 
         return 20;
     }
 
@@ -619,45 +619,45 @@ int read_origin(char *line, int *yyyy, int *mm, int *dd, int *hh, int *mi,
           strcpy(etype,"");
     }
     else if (strlen(etype) != 2){
-        sprintf(isf_error,"bad etype: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad etype: %s",line); 
         return 20;
     }
 
     /* Char 118: space. */
     if (line[117] != ' '){
-        sprintf(isf_error,"bad format, char 118: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 118: %s",line); 
         return 20;
     }
 
     /* Chars 119-127: author, any characters allowed but must be there. */
     if (!partline(author,line,118,9)){
-        sprintf(isf_error,"missing author: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing author: %s",line); 
         return 20;
     }
     if (check_whole(author)){
-        sprintf(isf_error,"bad author: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad author: %s",line); 
         return 20;
     }
 
     /* Char 128: space */
     if (line[127] != ' '){
-        sprintf(isf_error,"bad format, char 128: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 128: %s",line); 
         return 20;
     }
 
     /* Chars 129-136: origin ID, any characters allowed but must be there. */
     if (!partline(origid,line,128,8)){
-        sprintf(isf_error,"missing origid: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing origid: %s",line); 
         return 20;
     }
     if (check_whole(origid)){
-        sprintf(isf_error,"bad origid: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad origid: %s",line); 
         return 20;
     }
 
     /* Check for extra stuff after char 136. */
     if (partline(substr,line,136,0)){
-        sprintf(isf_error,"extra characters at end: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
         return 20;
     } 
     return 0;
@@ -675,11 +675,11 @@ int read_netmag_head(char *line) {
     int headlen = 38;
 
     if (strncmp(line,head,headlen) != 0){
-        sprintf(isf_error,"not a netmag header: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"not a netmag header: %s",line); 
         return 20;
     }
     if (partline(substr,line,headlen,0)){
-        sprintf(isf_error,"extra characters at end: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
         return 20;
     }
     return 0;
@@ -700,11 +700,11 @@ int read_netmag( char *line, char *magtype, char* magind, float* mag,
 
     /* Chars 1-5: magnitude type, any characters allowed but must be there. */
     if (!partline(magtype,line,0,5)){
-        sprintf(isf_error,"missing magtype: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing magtype: %s",line); 
         return 20;
     }
     if (check_whole(magtype)){
-        sprintf(isf_error,"bad magtype: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad magtype: %s",line); 
         return 20;
     }
 
@@ -713,31 +713,31 @@ int read_netmag( char *line, char *magtype, char* magind, float* mag,
         *magind = line[5];
     }
     else {
-        sprintf(isf_error,"bad magind: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad magind: %s",line); 
         return 20;
     }
 
     /* Chars 7-10: magnitude, must be float. */
     if (!partline(substr,line,6,4)){
-        sprintf(isf_error,"missing magnitude: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing magnitude: %s",line); 
         return 20;
     }
     if (check_float(substr)){
-        sprintf(isf_error,"bad magnitude: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad magnitude: %s",line); 
         return 20;
     }
     *mag = (float)atof(substr);
 
     /* Char 11: must be a space. */
     if (line[10] != ' ' ){
-        sprintf(isf_error,"bad format, char 11: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 11: %s",line); 
         return 20;
     }
 
     /* Chars 12-14: magnitude error, float if anything. */
     if (partline(substr,line,11,3)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad magnitude error: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad magnitude error: %s",line); 
             return 20;
         }
         *magerr = (float)atof(substr);
@@ -748,14 +748,14 @@ int read_netmag( char *line, char *magtype, char* magind, float* mag,
 
     /* Char 15: must be a space. */
     if (line[14] != ' ' ){
-        sprintf(isf_error,"bad format, char 15: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 15: %s",line); 
         return 20;
     }
 
     /* Chars 16-19: number of stations, integer if anything. */
     if (partline(substr,line,15,4)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad nsta: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad nsta: %s",line); 
             return 20;
         }
         *nsta = atoi(substr);
@@ -766,39 +766,39 @@ int read_netmag( char *line, char *magtype, char* magind, float* mag,
 
     /* Char 20: must be a space. */
     if (line[19] != ' ' ){
-        sprintf(isf_error,"bad format, char 20: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 20: %s",line); 
         return 20;
     }
 
     /* Chars 21-29: author, any characters allowed but must be there. */
     if (!partline(author,line,20,9)){
-        sprintf(isf_error,"missing author: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing author: %s",line); 
         return 20;
     }
     if (check_whole(author)){
-        sprintf(isf_error,"bad author: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad author: %s",line); 
         return 20;
     }
 
     /* Char 30: must be a space. */
     if (line[29] != ' ' ){
-        sprintf(isf_error,"bad format, char 30: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 30: %s",line); 
         return 20;
     }
 
     /* Chars 31-38: origin ID, any characters allowed but must be there. */
     if (!partline(origid,line,30,8)){
-        sprintf(isf_error,"missing origid: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing origid: %s",line); 
         return 20;
     }
     if (check_whole(origid)){
-        sprintf(isf_error,"bad origid: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad origid: %s",line); 
         return 20;
     }
 
     /* Check for extra stuff after char 38. */
     if (partline(substr,line,38,0)){
-       sprintf(isf_error,"extra characters at end: %s",line); 
+       snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
        return 20;
     }    
     return 0;
@@ -813,11 +813,11 @@ int read_origin_centroid(char *line) {
     char substr[ISF_LINE_LEN];
 
     if (strncmp(line," (#CENTROID)",12)){
-        sprintf(isf_error,"not a centroid comment: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"not a centroid comment: %s",line); 
         return 20;
     }
     if (partline(substr,line,13,0)){
-        sprintf(isf_error,"extra characters at end: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
         return 20;
     }
     return 0;
@@ -834,11 +834,11 @@ int read_momten_head_1(char *line) {
     int headlen = 88;
 
     if (strncmp(line,head,headlen) != 0){
-        sprintf(isf_error,"not a momten header: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"not a momten header: %s",line); 
         return 20;
     }  
     if (partline(substr,line,headlen,0)){
-        sprintf(isf_error,"extra characters at end: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
         return 20;
     }
     return 0;
@@ -856,11 +856,11 @@ int read_momten_head_2(char *line) {
     int headlen = 88;
 
     if (strncmp(line,head,headlen) != 0){
-        sprintf(isf_error,"not a momten header2: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"not a momten header2: %s",line); 
         return 20;
     }
     if (partline(substr,line,headlen,0)){
-        sprintf(isf_error,"extra characters at end: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
         return 20;
     }   
     return 0;
@@ -883,48 +883,48 @@ int read_momten_line_1(char *line, int *scale_factor, float *scalar_moment,
 
     /* Chars 1-11: should be the string  ' (#        ' */
     if (strncmp(line," (#        ",11) != 0){
-        sprintf(isf_error,"not a moment tensor line: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"not a moment tensor line: %s",line); 
         return 20;
     }
 
     /* Chars 12,13: scale factor - integer */
     if (!partline(substr,line,11,2)){
-        sprintf(isf_error,"missing scale factor: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing scale factor: %s",line); 
         return 20;
     }
     if (check_int(substr)){
-        sprintf(isf_error,"bad scale factor: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad scale factor: %s",line); 
         return 20;
     }
     *scale_factor = atoi(substr);
 
     /* Char 14: must be a space */
     if (line[13] != ' ' ){
-        sprintf(isf_error,"bad format, char 14: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 14: %s",line); 
         return 20;
     }
 
     /* Chars 15-19: scalar seismic moment - must be float. */
     if (!partline(substr,line,14,5)){
-        sprintf(isf_error,"missing moment: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing moment: %s",line); 
         return 20;
     }
     if (check_float(substr)){
-        sprintf(isf_error,"bad moment: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad moment: %s",line); 
         return 20;
     }
     *scalar_moment = (float)atof(substr);
 
     /* Char 20: must be a space */
     if (line[19] != ' ' ){
-        sprintf(isf_error,"bad format, char 20: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 20: %s",line); 
         return 20;
     }
 
     /* Chars 21-25: fCLVD, float if anything */
     if (partline(substr,line,20,5)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad fclvd: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad fclvd: %s",line); 
             return 20;
         }
         *fclvd = (float)atof(substr);
@@ -935,14 +935,14 @@ int read_momten_line_1(char *line, int *scale_factor, float *scalar_moment,
 
     /* Char 26: must be a space */
     if (line[25] != ' ' ){
-        sprintf(isf_error,"bad format, char 26: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 26: %s",line); 
         return 20;
     }
 
     /* Chars 27-32: radial-radial element, float if anything */
     if (partline(substr,line,26,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad mrr: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mrr: %s",line); 
             return 20;
         }
         *mrr = (float)atof(substr);
@@ -953,14 +953,14 @@ int read_momten_line_1(char *line, int *scale_factor, float *scalar_moment,
 
     /* Char 33: must be a space */
     if (line[32] != ' ' ){
-        sprintf(isf_error,"bad format, char 33: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 33: %s",line); 
         return 20;
     }
 
     /* Chars 34-39: theta-theta element, float if anything */
     if (partline(substr,line,33,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad mtt: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mtt: %s",line); 
             return 20;
         }
         *mtt = (float)atof(substr);
@@ -971,14 +971,14 @@ int read_momten_line_1(char *line, int *scale_factor, float *scalar_moment,
 
     /* Char 40: must be a space */
     if (line[39] != ' ' ){
-        sprintf(isf_error,"bad format, char 40: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 40: %s",line); 
         return 20;
     }
 
     /* Chars 41-46: phi-phi element, float if anything */
     if (partline(substr,line,40,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad mpp: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mpp: %s",line); 
             return 20;
         }
         *mpp = (float)atof(substr);
@@ -989,14 +989,14 @@ int read_momten_line_1(char *line, int *scale_factor, float *scalar_moment,
 
     /* Char 47: must be a space */
     if (line[46] != ' ' ){
-        sprintf(isf_error,"bad format, char 47: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 47: %s",line); 
         return 20;
     }
 
     /* Chars 48-53: radial-theta element, float if anything */
     if (partline(substr,line,47,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad mrt: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mrt: %s",line); 
             return 20;
         }
         *mrt = (float)atof(substr);
@@ -1007,14 +1007,14 @@ int read_momten_line_1(char *line, int *scale_factor, float *scalar_moment,
 
     /* Char 54: must be a space */
     if (line[53] != ' ' ){
-        sprintf(isf_error,"bad format, char 54: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 54: %s",line); 
         return 20;
     }
 
     /* Chars 55-60: theta-phi element, float if anything */
     if (partline(substr,line,54,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad mtp: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mtp: %s",line); 
             return 20;
         }
         *mtp = (float)atof(substr);
@@ -1025,14 +1025,14 @@ int read_momten_line_1(char *line, int *scale_factor, float *scalar_moment,
 
     /* Char 61: must be a space */
     if (line[60] != ' ' ){
-        sprintf(isf_error,"bad format, char 61: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 61: %s",line); 
         return 20;
     }
 
     /* Chars 62-67: phi-radial element, float if anything */
     if (partline(substr,line,61,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad mpr: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mpr: %s",line); 
             return 20;
         }
         *mpr = (float)atof(substr);
@@ -1043,14 +1043,14 @@ int read_momten_line_1(char *line, int *scale_factor, float *scalar_moment,
 
     /* Char 68: must be a space */
     if (line[67] != ' ' ){
-        sprintf(isf_error,"bad format, char 68: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 68: %s",line); 
         return 20;
     }
 
     /* Chars 69-72: nsta1, int if anything */
     if (partline(substr,line,68,4)){
         if (check_int(substr)){
-            sprintf(isf_error,"bad nsta1: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad nsta1: %s",line); 
             return 20;
         }
         *nsta1 = atoi(substr);
@@ -1061,14 +1061,14 @@ int read_momten_line_1(char *line, int *scale_factor, float *scalar_moment,
 
     /* Char 73: must be a space */
     if (line[72] != ' ' ){
-        sprintf(isf_error,"bad format, char 73: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 73: %s",line); 
         return 20;
     }
 
     /* Chars 74-77: nsta2, int if anything */
     if (partline(substr,line,73,4)){
         if (check_int(substr)){
-            sprintf(isf_error,"bad nsta2: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad nsta2: %s",line); 
             return 20;
         }
         *nsta2 = atoi(substr);
@@ -1079,23 +1079,23 @@ int read_momten_line_1(char *line, int *scale_factor, float *scalar_moment,
 
     /* Char 78: must be a space */
     if (line[77] != ' ' ){
-        sprintf(isf_error,"bad format, char 78: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 78: %s",line); 
         return 20;
     }
 
     /* Chars 79-87: author, any characters allowed but must be there. */
     if (!partline(author,line,78,9)){
-        sprintf(isf_error,"missing author: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing author: %s",line); 
         return 20;
     }
     if (check_whole(author)){
-        sprintf(isf_error,"bad author: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad author: %s",line); 
         return 20;
     }
 
     /* Check for extra characters - could be close bracket somewhere. */
     if (partline(substr,line,87,0)){
-        sprintf(isf_error,"extra characters at end: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
         return 20;
     }
     return 0;
@@ -1118,14 +1118,14 @@ int read_momten_line_2(char *line, float *scalar_moment_unc, float *fclvd_unc,
 
     /* Chars 1-14: should be the string  ' (#           '. */
     if (strncmp(line," (#           ",14) != 0){
-        sprintf(isf_error,"not a moment tensor line: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"not a moment tensor line: %s",line); 
         return 20;
     }
 
     /* Chars 15-19: uncertainty in scalar seismic moment - float if there. */
     if (partline(substr,line,14,5)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad scalar_moment_unc: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad scalar_moment_unc: %s",line); 
             return 20;
         }
         *scalar_moment_unc = (float)atof(substr);
@@ -1136,14 +1136,14 @@ int read_momten_line_2(char *line, float *scalar_moment_unc, float *fclvd_unc,
 
     /* Char 20: must be a space. */
     if (line[19] != ' ' ){
-        sprintf(isf_error,"bad format, char 20: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 20: %s",line); 
         return 20;
     }
 
     /* Chars 21-25: uncertainty in fCLVD, float if anything. */
     if (partline(substr,line,20,5)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad fclvd_unc: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad fclvd_unc: %s",line); 
             return 20;
         }
         *fclvd_unc = (float)atof(substr);
@@ -1154,14 +1154,14 @@ int read_momten_line_2(char *line, float *scalar_moment_unc, float *fclvd_unc,
 
     /* Char 26: must be a space. */
     if (line[25] != ' ' ){
-        sprintf(isf_error,"bad format, char 26: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 26: %s",line); 
         return 20;
     }
 
     /* Chars 27-32: uncertainty in radial-radial element, float if anything. */
     if (partline(substr,line,26,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad mrr_unc: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mrr_unc: %s",line); 
             return 20;
         }
         *mrr_unc = (float)atof(substr);
@@ -1172,14 +1172,14 @@ int read_momten_line_2(char *line, float *scalar_moment_unc, float *fclvd_unc,
 
     /* Char 33: must be a space. */
     if (line[32] != ' ' ){
-        sprintf(isf_error,"bad format, char 33: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 33: %s",line); 
         return 20;
     }
 
     /* Chars 34-39: uncertainty in theta-theta element, float if anything. */
     if (partline(substr,line,33,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad mtt_unc: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mtt_unc: %s",line); 
             return 20;
         }
         *mtt_unc = (float)atof(substr);
@@ -1190,14 +1190,14 @@ int read_momten_line_2(char *line, float *scalar_moment_unc, float *fclvd_unc,
 
     /* Char 40: must be a space */
     if (line[39] != ' ' ){
-        sprintf(isf_error,"bad format, char 40: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 40: %s",line); 
         return 20;
     }
 
     /* Chars 41-46: uncertainty in phi-phi element, float if anything. */
     if (partline(substr,line,40,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad mpp_unc: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mpp_unc: %s",line); 
             return 20;
         }
         *mpp_unc = (float)atof(substr);
@@ -1208,14 +1208,14 @@ int read_momten_line_2(char *line, float *scalar_moment_unc, float *fclvd_unc,
 
     /* Char 47: must be a space */
     if (line[46] != ' ' ){
-        sprintf(isf_error,"bad format, char 47: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 47: %s",line); 
         return 20;
     }
 
     /* Chars 48-53: uncertainty in radial-theta element, float if anything. */
     if (partline(substr,line,47,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad mrt_unc: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mrt_unc: %s",line); 
             return 20;
         }
         *mrt_unc = (float)atof(substr);
@@ -1226,14 +1226,14 @@ int read_momten_line_2(char *line, float *scalar_moment_unc, float *fclvd_unc,
 
     /* Char 54: must be a space. */
     if (line[53] != ' ' ){
-        sprintf(isf_error,"bad format: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format: %s",line); 
         return 20;
     }
 
     /* Chars 55-60: uncertainty in theta-phi element, float if anything. */
     if (partline(substr,line,54,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad mtp_unc: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mtp_unc: %s",line); 
             return 20;
         }
         *mtp_unc = (float)atof(substr);
@@ -1244,14 +1244,14 @@ int read_momten_line_2(char *line, float *scalar_moment_unc, float *fclvd_unc,
 
     /* Char 61: must be a space. */
     if (line[60] != ' ' ){
-        sprintf(isf_error,"bad format, char 61: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 61: %s",line); 
         return 20;
     }
 
     /* Chars 62-67: uncertainty in phi-radial element, float if anything. */
     if (partline(substr,line,61,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad mpr_unc: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad mpr_unc: %s",line); 
             return 20;
         }
         *mpr_unc = (float)atof(substr);
@@ -1262,14 +1262,14 @@ int read_momten_line_2(char *line, float *scalar_moment_unc, float *fclvd_unc,
 
     /* Char 68: must be a space. */
     if (line[67] != ' ' ){
-        sprintf(isf_error,"bad format, char 68: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 68: %s",line); 
         return 20;
     }
 
     /* Chars 69-72: ncomp1, int if anything. */
     if (partline(substr,line,68,4)){
         if (check_int(substr)){
-            sprintf(isf_error,"bad ncomp1: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad ncomp1: %s",line); 
             return 20;
         }
         *ncomp1 = atoi(substr);
@@ -1280,14 +1280,14 @@ int read_momten_line_2(char *line, float *scalar_moment_unc, float *fclvd_unc,
 
     /* Char 73: must be a space */
     if (line[72] != ' ' ){
-        sprintf(isf_error,"bad format, char 73: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 73: %s",line); 
         return 20;
     }
 
     /* Chars 74-77: ncomp2, int if anything. */
     if (partline(substr,line,73,4)){
         if (check_int(substr)){
-            sprintf(isf_error,"bad ncomp2: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad ncomp2: %s",line); 
             return 20;
         }
         *ncomp2 = atoi(substr);
@@ -1298,14 +1298,14 @@ int read_momten_line_2(char *line, float *scalar_moment_unc, float *fclvd_unc,
 
     /* Char 78: must be a space. */
     if (line[77] != ' ' ){
-        sprintf(isf_error,"bad format, char 78: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 78: %s",line); 
         return 20;
     }
 
     /* Chars 79-86: duration, float if anything. */
     if (partline(substr,line,78,8)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad duration: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad duration: %s",line); 
             return 20;
         }
         *duration = (float)atof(substr);
@@ -1316,7 +1316,7 @@ int read_momten_line_2(char *line, float *scalar_moment_unc, float *fclvd_unc,
 
     /* Check for extra stuff - not including close bracket. */
     if (partline(substr,line,86,0)){
-        sprintf(isf_error,"extra characters at end: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
         return 20;
     }
     return 0;
@@ -1334,11 +1334,11 @@ int read_fault_plane_head(char *line)
     int headlen = 64;
 
     if (strncmp(line,head,headlen) != 0){
-        sprintf(isf_error,"not a fault plane header: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"not a fault plane header: %s",line); 
         return 20;
     }
     if (partline(substr,line,headlen,0)){
-       sprintf(isf_error,"extra characters at end: %s",line); 
+       snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
        return 20;
     } 
     return 0;
@@ -1370,14 +1370,14 @@ int read_fault_plane (char *line, char *f_type, float *strike, float *dip,
         line_num = 2;
     }
     else {
-        sprintf(isf_error,"not a fault plane line: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"not a fault plane line: %s",line); 
         return 20;
     }
 
     /* Chars 16-18: fault plane solution type. */
     if (partline(f_type,line,15,3)){
         if (strcmp(f_type,"FM") && strcmp(f_type,"BB") && strcmp(f_type,"BDC")){
-            sprintf(isf_error,"bad f_type: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad f_type: %s",line); 
             return 20;
         }
     }
@@ -1387,48 +1387,48 @@ int read_fault_plane (char *line, char *f_type, float *strike, float *dip,
 
     /* Char 19: must be a space */
     if (line[18] != ' ' ){
-        sprintf(isf_error,"bad format, char 19: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 19: %s",line); 
         return 20;
     }
 
     /* Chars 20-25: strike, must be float. */
     if (!partline(substr,line,19,6)){
-        sprintf(isf_error,"missing strike: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing strike: %s",line); 
         return 20;
     }
     if (check_float(substr)){
-        sprintf(isf_error,"bad strike: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad strike: %s",line); 
         return 20;
     }
     *strike = (float)atof(substr);
 
     /* Char 26: must be a space. */
     if (line[25] != ' ' ){
-        sprintf(isf_error,"bad format, char 26: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 26: %s",line); 
         return 20;
     }
 
     /* Chars 27-31: dip, must be float. */
     if (!partline(substr,line,26,5)){
-        sprintf(isf_error,"missing dip: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing dip: %s",line); 
         return 20;
     }
     if (check_float(substr)){
-        sprintf(isf_error,"bad dip: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad dip: %s",line); 
         return 20;
     }
     *dip = (float)atof(substr);
 
     /* Char 32: must be a space. */
     if (line[31] != ' ' ){
-        sprintf(isf_error,"bad format, char 32: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 32: %s",line); 
         return 20;
     }
 
     /* Chars 33-39: rake, float - need not be there if both planes given. */
     if (partline(substr,line,32,7)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad rake: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad rake: %s",line); 
             return 20;
         }
         *rake = (float)atof(substr);
@@ -1439,14 +1439,14 @@ int read_fault_plane (char *line, char *f_type, float *strike, float *dip,
 
     /* Char 40: must be a space. */
     if (line[39] != ' ' ){
-        sprintf(isf_error,"bad format, char 40: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 40: %s",line); 
         return 20;
     }
 
     /* Chars 41-43: np, int if there. */
     if (partline(substr,line,40,3)){
         if (check_int(substr)){
-            sprintf(isf_error,"bad np: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad np: %s",line); 
             return 20;
         }
         *np = atoi(substr);
@@ -1457,14 +1457,14 @@ int read_fault_plane (char *line, char *f_type, float *strike, float *dip,
 
     /* Char 44: must be a space. */
     if (line[43] != ' ' ){
-        sprintf(isf_error,"bad format, char 44: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 44: %s",line); 
         return 20;
     }
 
     /* Chars 45-47: ns, int if there. */
     if (partline(substr,line,44,3)){
         if (check_int(substr)){
-            sprintf(isf_error,"bad ns: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad ns: %s",line); 
             return 20;
         }
         *ns = atoi(substr);
@@ -1475,14 +1475,14 @@ int read_fault_plane (char *line, char *f_type, float *strike, float *dip,
 
     /* Char 48: must be a space. */
     if (line[47] != ' ' ){
-        sprintf(isf_error,"bad format, char 48: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 48: %s",line); 
         return 20;
     }
 
     /* Chars 49-53: plane identification. */
     if (partline(f_plane,line,48,5)){
         if (strcmp(f_plane,"FAULT") != 0 && strcmp(f_plane,"AUXIL") != 0){
-        sprintf(isf_error,"bad f_plane: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad f_plane: %s",line); 
             return 20;
         }
     }
@@ -1495,24 +1495,24 @@ int read_fault_plane (char *line, char *f_type, float *strike, float *dip,
 
         /* Char 54: must be a space */
         if (line[53] != ' ' ){
-            sprintf(isf_error,"bad format, char 54: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad format, char 54: %s",line); 
             return 20;
         }
 
         /* Chars 55-63: author, any characters allowed but must be there */
         if (!partline(author,line,54,9)){
-            sprintf(isf_error,"missing author: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"missing author: %s",line); 
             return 20;
         }
         if (check_whole(author)){
-            sprintf(isf_error,"bad author: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad author: %s",line); 
             return 20;
         }
     }
 
     /* Check for extra stuff - not including close bracket */
     if (partline(substr,line,63,0)){
-        sprintf(isf_error,"extra characters at end: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
         return 20;
     }
     return 0;
@@ -1529,11 +1529,11 @@ int read_axes_head(char *line) {
     int headlen = 83;
 
     if (strncmp(line,head,headlen) != 0){
-        sprintf(isf_error,"not an axes header: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"not an axes header: %s",line); 
         return 20;
     }
     if (partline(substr,line,headlen,0)){
-        sprintf(isf_error,"extra characters at end: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
         return 20;
     } 
     return 0;
@@ -1556,14 +1556,14 @@ int read_axes(char *line, int *scale_factor, float *t_val, float *t_azim,
 
     /* Chars 1-10: should be the string  ' (#       '. */
     if (strncmp(line," (#       ",10) != 0){
-        sprintf(isf_error,"not an axes line: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"not an axes line: %s",line); 
         return 20;
     }
 
     /* Chars 11,12: scale factor - int if there. */
     if (partline(substr,line,10,2)){
         if (check_int(substr)){
-            sprintf(isf_error,"bad scale factor: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad scale factor: %s",line); 
             return 20;
         }
         *scale_factor = atoi(substr);
@@ -1574,14 +1574,14 @@ int read_axes(char *line, int *scale_factor, float *t_val, float *t_azim,
 
     /* Char 13: must be a space. */
     if (line[12] != ' ' ){
-        sprintf(isf_error,"bad format, char 13: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 13: %s",line); 
         return 20;
     }
 
     /* Chars 14-19: t value - float if there. */
     if (partline(substr,line,13,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad t_val: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad t_val: %s",line); 
             return 20;
         }
         *t_val = (float)atof(substr);
@@ -1592,48 +1592,48 @@ int read_axes(char *line, int *scale_factor, float *t_val, float *t_azim,
 
     /* Char 20: must be a space. */
     if (line[19] != ' ' ){
-        sprintf(isf_error,"bad format, char 20: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 20: %s",line); 
         return 20;
     }
 
     /* Chars 21-26: t azim, must be float. */
     if (!partline(substr,line,20,6)){
-        sprintf(isf_error,"missing t_azim: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing t_azim: %s",line); 
         return 20;
     }
     if (check_float(substr)){
-        sprintf(isf_error,"bad t_azim: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad t_azim: %s",line); 
         return 20;
     }
     *t_azim = (float)atof(substr);
 
     /* Char 27: must be a space. */
     if (line[26] != ' ' ){
-        sprintf(isf_error,"bad format, char 27: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 27: %s",line); 
         return 20;
     }
 
     /* Chars 28-32: t plunge, must be float. */
     if (!partline(substr,line,27,5)){
-        sprintf(isf_error,"missing t_pl: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing t_pl: %s",line); 
         return 20;
     }
     if (check_float(substr)){
-        sprintf(isf_error,"bad t_pl: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad t_pl: %s",line); 
         return 20;
     }
     *t_pl = (float)atof(substr);
 
     /* Char 33: must be a space. */
     if (line[32] != ' ' ){
-        sprintf(isf_error,"bad format, char 33: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 33: %s",line); 
         return 20;
     }
 
     /* Chars 34-39: b value - float if there. */
     if (partline(substr,line,33,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad b_val: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad b_val: %s",line); 
             return 20;
         }
         *b_val = (float)atof(substr);
@@ -1644,34 +1644,34 @@ int read_axes(char *line, int *scale_factor, float *t_val, float *t_azim,
 
     /* Char 40: must be a space. */
     if (line[39] != ' ' ){
-        sprintf(isf_error,"bad format, char 40: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 40: %s",line); 
         return 20;
     }
 
     /* Chars 41-46: b azim, must be float. */
     if (!partline(substr,line,40,6)){
-        sprintf(isf_error,"missing b_azim: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing b_azim: %s",line); 
         return 20;
     }
     if (check_float(substr)){
-        sprintf(isf_error,"bad b_azim: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad b_azim: %s",line); 
         return 20;
     }
     *b_azim = (float)atof(substr);
 
     /* Char 47: must be a space. */
     if (line[46] != ' ' ){
-        sprintf(isf_error,"bad format, char 47: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 47: %s",line); 
         return 20;
     }
 
     /* Chars 48-52: b plunge, must be float. */
     if (!partline(substr,line,47,5)){
-        sprintf(isf_error,"missing b_pl: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing b_pl: %s",line); 
         return 20;
     }
     if (check_float(substr)){
-        sprintf(isf_error,"bad b_pl: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad b_pl: %s",line); 
         return 20;
     }
     *b_pl = (float)atof(substr);
@@ -1679,14 +1679,14 @@ int read_axes(char *line, int *scale_factor, float *t_val, float *t_azim,
 
     /* Char 53: must be a space. */
     if (line[52] != ' ' ){
-        sprintf(isf_error,"bad format, char 53: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 53: %s",line); 
         return 20;
     }
 
     /* Chars 54-59: p value - float if there. */
     if (partline(substr,line,53,6)){
         if (check_float(substr)){
-            sprintf(isf_error,"bad p_val: %s",line); 
+            snprintf(isf_error, sizeof(isf_error),"bad p_val: %s",line); 
             return 20;
         }
         *p_val = (float)atof(substr);
@@ -1697,57 +1697,57 @@ int read_axes(char *line, int *scale_factor, float *t_val, float *t_azim,
 
     /* Char 60: must be a space. */
     if (line[59] != ' ' ){
-        sprintf(isf_error,"bad format, char 60: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 60: %s",line); 
         return 20;
     }
 
     /* Chars 61-66: p azim, must be float. */
     if (!partline(substr,line,60,6)){
-        sprintf(isf_error,"missing p_azim: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing p_azim: %s",line); 
         return 20;
     }
     if (check_float(substr)){
-        sprintf(isf_error,"bad p_azim: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad p_azim: %s",line); 
         return 20;
     }
     *p_azim = (float)atof(substr);
 
     /* Char 67: must be a space. */
     if (line[66] != ' ' ){
-        sprintf(isf_error,"bad format, char 67: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 67: %s",line); 
         return 20;
     }
 
     /* Chars 68-72: p plunge, must be float */
     if (!partline(substr,line,67,5)){
-        sprintf(isf_error,"missing p_pl: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing p_pl: %s",line); 
         return 20;
     }
     if (check_float(substr)){
-        sprintf(isf_error,"bad p_pl: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad p_pl: %s",line); 
         return 20;
     }
     *p_pl = (float)atof(substr);
 
     /* Char 73: must be a space. */
     if (line[72] != ' ' ){
-        sprintf(isf_error,"bad format, char 73: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad format, char 73: %s",line); 
         return 20;
     }
 
     /* Chars 74-82: author, any characters allowed but must be there. */
     if (!partline(author,line,73,9)){
-        sprintf(isf_error,"missing author: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"missing author: %s",line); 
         return 20;
     }
     if (check_whole(author)){
-        sprintf(isf_error,"bad author: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"bad author: %s",line); 
         return 20;
     }
 
     /* Check for extra stuff - not including close bracket. */
     if (partline(substr,line,82,0)){
-        sprintf(isf_error,"extra characters at end: %s",line); 
+        snprintf(isf_error, sizeof(isf_error),"extra characters at end: %s",line); 
         return 20;
     }
     return 0;

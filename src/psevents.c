@@ -166,7 +166,7 @@ static void *New_Ctrl (struct GMT_CTRL *GMT) {	/* Allocate and initialize a new 
 	sprintf (C->H.clearance, "%d%%", GMT_TEXT_CLEARANCE);	/* 15% of font size */
 	C->H.soff[GMT_X] = GMT->session.u2u[GMT_PT][GMT_INCH] * GMT_FRAME_CLEARANCE;	/* Default is 4p */
 	C->H.soff[GMT_Y] = -C->H.soff[GMT_X];	/* Set the shadow offsets [default is (4p, -4p)] */
-	strcpy (C->H.pen, gmt_putpen (GMT, &GMT->current.setting.map_default_pen));	/* Default outline pen */
+	gmt_strcpy_n(C->H.pen, sizeof(C->H.pen), gmt_putpen (GMT, &GMT->current.setting.map_default_pen));	/* Default outline pen */
 	/* -Mi|s|t|v val1 defaults: 0, 1, 100, 1  val2 defaults: 0, 0, 100, 0 */
 	C->M.value[PSEVENTS_TRANSP][PSEVENTS_VAL1] = C->M.value[PSEVENTS_TRANSP][PSEVENTS_VAL2] = 100.0;	/* Rise from and fade to invisibility */
 	C->M.value[PSEVENTS_SIZE][PSEVENTS_VAL1]   = C->M.value[PSEVENTS_DZ][PSEVENTS_VAL1] = 1.0;	/* Default size scale for -Ms and dz amplitude for -Mv */
@@ -443,13 +443,13 @@ maybe_set_two:
 					struct GMT_PEN pen;	/* Only used to make sure any pen is given with correct syntax */
 					char string[GMT_LEN128] = {""};
 					if (gmt_get_modifier_n(GMT, opt->arg, 'c', string, sizeof(string)) && string[0])	/* Clearance around text in textbox */
-						strncpy (Ctrl->H.clearance, string, GMT_LEN64);
+						gmt_strcpy_n(Ctrl->H.clearance, sizeof(Ctrl->H.clearance), string);
 					if (gmt_get_modifier_n(GMT, opt->arg, 'g', Ctrl->H.fill, sizeof(Ctrl->H.fill)) && Ctrl->H.fill[0]) {	/* Textbox fill color */
 						if (gmt_getfill (GMT, Ctrl->H.fill, &fill)) n_errors++;
 						Ctrl->H.boxfill = true;
 					}
 					if (gmt_get_modifier_n(GMT, opt->arg, 'p', string, sizeof(string))) {	/* Textbox outline pen */
-						if (string[0]) strcpy (Ctrl->H.pen, string);	/* Gave specific pen */
+						if (string[0]) gmt_strcpy_n(Ctrl->H.pen, sizeof(Ctrl->H.pen), string);	/* Gave specific pen */
 						if (gmt_getpen (GMT, Ctrl->H.pen, &pen)) n_errors++;
 						Ctrl->H.boxoutline = true;
 					}
@@ -468,14 +468,14 @@ maybe_set_two:
 							char txt_a[GMT_LEN64] = {""}, txt_b[GMT_LEN64] = {""}, txt_c[GMT_LEN64] = {""};
 							int n = gmt_sscanf_n(string, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 							if (n == 1)	/* Just got a new fill */
-								strcpy (Ctrl->H.sfill, txt_a);
+								gmt_strcpy_n(Ctrl->H.sfill, sizeof(Ctrl->H.sfill), txt_a);
 							else if (n == 2) {	/* Just got a new offset */
 								if (gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, Ctrl->H.soff) < 0) n_errors++;
 							}
 							else if (n == 3) {	/* Got offset and fill */
 								Ctrl->H.soff[GMT_X] = gmt_M_to_inch (GMT, txt_a);
 								Ctrl->H.soff[GMT_Y] = gmt_M_to_inch (GMT, txt_b);
-								strcpy (Ctrl->H.sfill, txt_c);
+								gmt_strcpy_n(Ctrl->H.sfill, sizeof(Ctrl->H.sfill), txt_c);
 							}
 							else n_errors++;
 						}
@@ -588,7 +588,7 @@ maybe_set_two:
 						Ctrl->Z.module = strdup (opt->arg);	/* Make a copy of the module name */
 						c[0] = ' ';	/* Restore space */
 						while (c[0] == ' ' || c[0] == '\t') c++;	/* Move to first word after the module (user may have more than one space...) */
-						strncpy (txt_a, c, GMT_LEN256);	/* Copy the remaining text into a temporary buffer */
+						gmt_strcpy_n(txt_a, sizeof(txt_a), c);	/* Copy the remaining text into a temporary buffer */
 
 						/* Determine the start position of the
 						   required symbol size in the command */
@@ -1033,7 +1033,7 @@ EXTERN_MSC int GMT_psevents (void *V_API, int mode, void *args) {
 		}
 		gmt_disable_bghio_opts (GMT);	/* Do not want any -b -g -h -i -o to affect the subsequent operations and module calls even though they may have been set to read the input correctly */
 		/* Build mapproject command and run the module. Note: we want distances in inches since spacing is now in inches */
-		sprintf (cmd, "%s -R%s -J%s -G+uC --PROJ_LENGTH_UNIT=inch ->%s", source, GMT->common.R.string, GMT->common.J.string, destination);
+		snprintf(cmd, sizeof(cmd), "%s -R%s -J%s -G+uC --PROJ_LENGTH_UNIT=inch ->%s", source, GMT->common.R.string, GMT->common.J.string, destination);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Line sampling Step 1: %s.\n", cmd);
 		if (GMT_Call_Module (GMT->parent, "mapproject", GMT_MODULE_CMD, cmd) != GMT_NOERROR) {	/* Convert the line to projected coordinates and compute distance in cm along the lines */
 			Return (API->error);
@@ -1067,7 +1067,7 @@ EXTERN_MSC int GMT_psevents (void *V_API, int mode, void *args) {
 			Return (API->error);
 		}
 		/* Build sample1d command and run it. The projected distances are always in the last data column */
-		sprintf (cmd, "%s -N%d -T%.16g -F%c ->%s", source, d_col, spacing, Fmode, destination);
+		snprintf(cmd, sizeof(cmd), "%s -N%d -T%.16g -F%c ->%s", source, d_col, spacing, Fmode, destination);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Line sampling Step 2: %s.\n", cmd);
 		if (GMT_Call_Module (GMT->parent, "sample1d", GMT_MODULE_CMD, cmd) != GMT_NOERROR) {	/* Resample all columns using the spacing */
 			Return (API->error);
@@ -1120,7 +1120,7 @@ EXTERN_MSC int GMT_psevents (void *V_API, int mode, void *args) {
 			Return (API->error);
 		}
 		/* Build inverse mapproject command and run it. We are done with the along-line distances and thus use -o to retain the original (resampled) columns only */
-		sprintf (cmd, "%s -R%s -J%s -I -o0:%d --PROJ_LENGTH_UNIT=inch --FORMAT_FLOAT_OUT=%%.16g %s", source, GMT->common.R.string, GMT->common.J.string, last_col, TCLOCK);
+		snprintf(cmd, sizeof(cmd), "%s -R%s -J%s -I -o0:%d --PROJ_LENGTH_UNIT=inch --FORMAT_FLOAT_OUT=%%.16g %s", source, GMT->common.R.string, GMT->common.J.string, last_col, TCLOCK);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Line sampling Step 3: %s.\n", cmd);
 		if (GMT_Call_Module (GMT->parent, "mapproject", GMT_MODULE_CMD, cmd) != GMT_NOERROR) {	/* Recover original coordinates by inversely project the data and write to stdout */
 			Return (API->error);
@@ -1293,9 +1293,9 @@ EXTERN_MSC int GMT_psevents (void *V_API, int mode, void *args) {
 
 					if (n_symbols_plotted == 0) {	/* Open output events file the first time */
 						if (Ctrl->Q.active)	/* We want a persistent file to survive this process */
-							sprintf (tmp_file_symbols, "%s_symbols.txt", Ctrl->Q.file);
+							snprintf(tmp_file_symbols, sizeof(tmp_file_symbols), "%s_symbols.txt", Ctrl->Q.file);
 						else	/* Temporary file to be deleted after use */
-							sprintf (tmp_file_symbols, "%s/GMT_psevents_symbols_%d.txt", API->tmp_dir, (int)getpid());
+							snprintf(tmp_file_symbols, sizeof(tmp_file_symbols), "%s/GMT_psevents_symbols_%d.txt", API->tmp_dir, (int)getpid());
 						if ((fp_symbols = fopen (tmp_file_symbols, "w")) == NULL) {
 							GMT_Report (API, GMT_MSG_ERROR, "Unable to create file %s\n", tmp_file_symbols);
 							if (fp_labels) fclose (fp_labels);
@@ -1359,9 +1359,9 @@ Do_txt:			if (Ctrl->E.active[PSEVENTS_TEXT] && has_text) {	/* Also plot trailing
 
 					if (n_labels_plotted == 0) {	/* Open output events file the first time */
 						if (Ctrl->Q.active)	/* We want a persistent file to survive this process */
-							sprintf (tmp_file_labels, "%s_labels.txt", Ctrl->Q.file);
+							snprintf(tmp_file_labels, sizeof(tmp_file_labels), "%s_labels.txt", Ctrl->Q.file);
 						else	/* Temporary file to be deleted after use */
-							sprintf (tmp_file_labels, "%s/GMT_psevents_labels_%d.txt", API->tmp_dir, (int)getpid());
+							snprintf(tmp_file_labels, sizeof(tmp_file_labels), "%s/GMT_psevents_labels_%d.txt", API->tmp_dir, (int)getpid());
 						if ((fp_labels = fopen (tmp_file_labels, "w")) == NULL) {
 							GMT_Report (API, GMT_MSG_ERROR, "Unable to create file %s\n", tmp_file_labels);
 							Return (GMT_RUNTIME_ERROR);
@@ -1421,24 +1421,24 @@ Do_txt:			if (Ctrl->E.active[PSEVENTS_TEXT] && has_text) {	/* Also plot trailing
 		/* Build plot command with fixed options and those that depend on -C -G -W.
 		 * We must set symbol unit as inch since we are passing sizes in inches directly (all dimensions are in inches internally in GMT). */
 		if (Ctrl->A.active) {	/* Command to plot lines or polygons may require -C -W */
-			sprintf (cmd, "%s -R -J -O -K --GMT_HISTORY=readonly", tmp_file_symbols);
-			if (Ctrl->A.mode == PSEVENTS_LINE_REC && Ctrl->W.pen)    {strcat (cmd, " -W"); strcat (cmd, Ctrl->W.pen);}
-			if (Ctrl->A.mode == PSEVENTS_LINE_SEG && Ctrl->C.active) {strcat (cmd, " -C"); strcat (cmd, Ctrl->C.file);}
+			snprintf(cmd, sizeof(cmd), "%s -R -J -O -K --GMT_HISTORY=readonly", tmp_file_symbols);
+			if (Ctrl->A.mode == PSEVENTS_LINE_REC && Ctrl->W.pen)    {gmt_strcat_n(cmd, sizeof(cmd), " -W"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->W.pen);}
+			if (Ctrl->A.mode == PSEVENTS_LINE_SEG && Ctrl->C.active) {gmt_strcat_n(cmd, sizeof(cmd), " -C"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->C.file);}
 		}
 		else if (Ctrl->Z.active) {	/* Command for special seismology or geodesy symbols may need -C -G -W -N */
-			sprintf (cmd, "%s %s -R -J -O -K -H -I -t --GMT_HISTORY=readonly --PROJ_LENGTH_UNIT=%s", tmp_file_symbols, Ctrl->Z.cmd, GMT->session.unit_name[GMT->current.setting.proj_length_unit]);
-			if (Ctrl->C.active) {strcat (cmd, " -C"); strcat (cmd, Ctrl->C.file);}
-			if (Ctrl->G.active) {strcat (cmd, " -G"); strcat (cmd, Ctrl->G.fill);}
-			if (Ctrl->W.pen) {strcat (cmd, " -W");    strcat (cmd, Ctrl->W.pen);}
-			if (Ctrl->N.active) strcat (cmd, Ctrl->N.arg);
+			snprintf(cmd, sizeof(cmd), "%s %s -R -J -O -K -H -I -t --GMT_HISTORY=readonly --PROJ_LENGTH_UNIT=%s", tmp_file_symbols, Ctrl->Z.cmd, GMT->session.unit_name[GMT->current.setting.proj_length_unit]);
+			if (Ctrl->C.active) {gmt_strcat_n(cmd, sizeof(cmd), " -C"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->C.file);}
+			if (Ctrl->G.active) {gmt_strcat_n(cmd, sizeof(cmd), " -G"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->G.fill);}
+			if (Ctrl->W.pen) {gmt_strcat_n(cmd, sizeof(cmd), " -W");    gmt_strcat_n(cmd, sizeof(cmd), Ctrl->W.pen);}
+			if (Ctrl->N.active) gmt_strcat_n(cmd, sizeof(cmd), Ctrl->N.arg);
 			module = (GMT->current.setting.run_mode == GMT_MODERN && !strncmp (Ctrl->Z.module, "ps", 2U)) ? &Ctrl->Z.module[2] : Ctrl->Z.module;
 		}
 		else {	/* Command to plot standard symbols may need -C -G -W -N */
-			sprintf (cmd, "%s -R -J -O -K -H -I -t -S%s --GMT_HISTORY=readonly --PROJ_LENGTH_UNIT=%s", tmp_file_symbols, Ctrl->S.symbol, GMT->session.unit_name[GMT->current.setting.proj_length_unit]);
-			if (Ctrl->C.active) {strcat (cmd, " -C"); strcat (cmd, Ctrl->C.file);}
-			if (Ctrl->G.active) {strcat (cmd, " -G"); strcat (cmd, Ctrl->G.fill);}
-			if (Ctrl->W.pen) {strcat (cmd, " -W");    strcat (cmd, Ctrl->W.pen);}
-			if (Ctrl->N.active) strcat (cmd, Ctrl->N.arg);
+			snprintf(cmd, sizeof(cmd), "%s -R -J -O -K -H -I -t -S%s --GMT_HISTORY=readonly --PROJ_LENGTH_UNIT=%s", tmp_file_symbols, Ctrl->S.symbol, GMT->session.unit_name[GMT->current.setting.proj_length_unit]);
+			if (Ctrl->C.active) {gmt_strcat_n(cmd, sizeof(cmd), " -C"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->C.file);}
+			if (Ctrl->G.active) {gmt_strcat_n(cmd, sizeof(cmd), " -G"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->G.fill);}
+			if (Ctrl->W.pen) {gmt_strcat_n(cmd, sizeof(cmd), " -W");    gmt_strcat_n(cmd, sizeof(cmd), Ctrl->W.pen);}
+			if (Ctrl->N.active) gmt_strcat_n(cmd, sizeof(cmd), Ctrl->N.arg);
 		}
 		GMT_Report (API, GMT_MSG_DEBUG, "cmd: gmt %s %s\n", module, cmd);
 
@@ -1453,20 +1453,20 @@ Do_txt:			if (Ctrl->E.active[PSEVENTS_TEXT] && has_text) {	/* Also plot trailing
 	if (fp_labels) { /* Here we have event labels to plot as an overlay via a call to pstext */
 		char *module = (GMT->current.setting.run_mode == GMT_CLASSIC) ? "pstext" : "text";
 		/* Build pstext command with fixed options and those that depend on -D -F -H */
-		sprintf (cmd, "%s -R -J -O -K -t --GMT_HISTORY=readonly", tmp_file_labels);
-		if (Ctrl->D.active) {strcat (cmd, " -D"); strcat (cmd, Ctrl->D.string);}
-		if (Ctrl->F.active) {strcat (cmd, " -F"); strcat (cmd, Ctrl->F.string);}
-		if (Ctrl->N.active) strcat (cmd, " -N");	/* Cannot use Ctrl->N.arg since pstext takes a plain -N */
+		snprintf(cmd, sizeof(cmd), "%s -R -J -O -K -t --GMT_HISTORY=readonly", tmp_file_labels);
+		if (Ctrl->D.active) {gmt_strcat_n(cmd, sizeof(cmd), " -D"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->D.string);}
+		if (Ctrl->F.active) {gmt_strcat_n(cmd, sizeof(cmd), " -F"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->F.string);}
+		if (Ctrl->N.active) gmt_strcat_n(cmd, sizeof(cmd), " -N");	/* Cannot use Ctrl->N.arg since pstext takes a plain -N */
 		if (Ctrl->H.active) {	/* Combinations of -Cdx/dy[+tO], -G<fill>, -S<dx>/<dy>/<shade>, -W<pen> */
-			strcat (cmd, " -C"); strcat (cmd, Ctrl->H.clearance);
-			if (Ctrl->H.box) strcat (string, "+tO");
-			strcat (cmd, string);
-			if (Ctrl->H.boxfill) {strcat (cmd, " -G"); strcat (cmd, Ctrl->H.fill);}
+			gmt_strcat_n(cmd, sizeof(cmd), " -C"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->H.clearance);
+			if (Ctrl->H.box) gmt_strcat_n(string, sizeof(string), "+tO");
+			gmt_strcat_n(cmd, sizeof(cmd), string);
+			if (Ctrl->H.boxfill) {gmt_strcat_n(cmd, sizeof(cmd), " -G"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->H.fill);}
 			if (Ctrl->H.boxshade) {
-				sprintf (string, " -S%lgi/%lgi/%s", Ctrl->H.soff[GMT_X], Ctrl->H.soff[GMT_Y], Ctrl->H.sfill);
-				strcat (cmd, string);
+				snprintf(string, sizeof(string), " -S%lgi/%lgi/%s", Ctrl->H.soff[GMT_X], Ctrl->H.soff[GMT_Y], Ctrl->H.sfill);
+				gmt_strcat_n(cmd, sizeof(cmd), string);
 			}
-			if (Ctrl->H.boxoutline) {strcat (cmd, " -W"); strcat (cmd, Ctrl->H.pen);}
+			if (Ctrl->H.boxoutline) {gmt_strcat_n(cmd, sizeof(cmd), " -W"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->H.pen);}
 		}
 		GMT_Report (API, GMT_MSG_DEBUG, "cmd: gmt %s %s\n", module, cmd);
 

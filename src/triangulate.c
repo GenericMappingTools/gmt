@@ -680,7 +680,7 @@ EXTERN_MSC int GMT_triangulate(void *V_API, int mode, void *args) {
 					if (side != GMT_OUTSIDE) node = k;	/* Found the data node */
 				}
 				zpol[seg] = zz[node];
-				sprintf (header, "%s -Z%g", P->header, zpol[seg]);
+				snprintf(header, sizeof(header), "%s -Z%g", P->header, zpol[seg]);
 				gmt_M_str_free (P->header);
 				P->header = strdup (header);
 			}
@@ -942,7 +942,7 @@ EXTERN_MSC int GMT_triangulate(void *V_API, int mode, void *args) {
 			}
 			gmt_set_segmentheader (GMT, GMT_OUT, true);
 			if (Ctrl->A.active)	/* Initialize the area format string */
-				sprintf (a_format, " Area: %s", GMT->current.setting.format_float_out);
+				snprintf(a_format, sizeof(a_format), " Area: %s", GMT->current.setting.format_float_out);
 
 			if (triplets[GMT_OUT] && Ctrl->S.mode == TRI_NONE) {
 				double z_mean;
@@ -952,8 +952,8 @@ EXTERN_MSC int GMT_triangulate(void *V_API, int mode, void *args) {
 					                   sprintf(record, "Polygon %d-%d-%d -Z%.8g", link[ij], link[ij+1], link[ij+2], z_mean);
 					if (Ctrl->A.active) {	/* Compute and report area */
 						double area = 0.5 * ((xx[link[ij]] - xx[link[ij+2]]) * (yy[link[ij+1]] - yy[link[ij]]) - (xx[link[ij]] - xx[link[ij+1]]) * (yy[link[ij+2]] - yy[link[ij]]));
-						sprintf (area_txt, a_format, area);
-						strcat (record, area_txt);
+						snprintf(area_txt, sizeof(area_txt), a_format, area);
+						gmt_strcat_n(record, sizeof(record), area_txt);
 					}
 					GMT_Put_Record (API, GMT_WRITE_SEGMENT_HEADER, record);
 					for (k = 0; k < 3; k++) {	/* Three vertices */
@@ -993,12 +993,12 @@ EXTERN_MSC int GMT_triangulate(void *V_API, int mode, void *args) {
 						                   sprintf(record, "Polygon %d-%d-%d -Z%g", link[ij], link[ij+1], link[ij+2], z_triangle);
 					}
 					else
-						(Ctrl->S.nopoly) ? sprintf(record, " -Z%" PRIu64, i+first) :
-						                   sprintf(record, "Polygon %d-%d-%d -Z%" PRIu64, link[ij], link[ij+1], link[ij+2], i+first);
+						(Ctrl->S.nopoly) ? snprintf(record, sizeof(record), " -Z%" PRIu64, i+first) :
+						                   snprintf(record, sizeof(record), "Polygon %d-%d-%d -Z%" PRIu64, link[ij], link[ij+1], link[ij+2], i+first);
 					if (Ctrl->A.active) {	/* Compute and report area */
 						double area = 0.5 * ((xx[link[ij]] - xx[link[ij+2]]) * (yy[link[ij+1]] - yy[link[ij]]) - (xx[link[ij]] - xx[link[ij+1]]) * (yy[link[ij+2]] - yy[link[ij]]));
-						sprintf(area_txt, a_format, area);
-						strcat(record, area_txt);
+						snprintf(area_txt, sizeof(area_txt), a_format, area);
+						gmt_strcat_n(record, sizeof(record), area_txt);
 					}
 					GMT_Put_Record (API, GMT_WRITE_SEGMENT_HEADER, record);
 					for (k = 0; k < 3; k++) {	/* Three vertices */

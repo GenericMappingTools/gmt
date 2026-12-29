@@ -266,13 +266,13 @@ EXTERN_MSC int GMT_grdconvert (void *V_API, int mode, void *args) {
 		Return (error);
 	}
 	type[GMT_IN] = Grid->header->type;
-	strncpy (fname[GMT_IN], HH->name, GMT_BUFSIZ);
+	gmt_strcpy_n(fname[GMT_IN], sizeof(fname[GMT_IN]), HH->name);
 	if ((error = gmt_M_err_fail (GMT, gmt_grd_get_format (GMT, Ctrl->G.file, Grid->header, false), Ctrl->G.file))) {
 		gmt_free_grid (GMT, &Grid, true);	/* Free temp grid, Grid is now NULL */
 		Return (error);
 	}
 	type[GMT_OUT] = Grid->header->type;
-	strncpy (fname[GMT_OUT], HH->name, GMT_BUFSIZ);
+	gmt_strcpy_n(fname[GMT_OUT], sizeof(fname[GMT_OUT]), HH->name);
 	gmt_free_grid (GMT, &Grid, true);	/* Free temp grid, Grid is now NULL */
 
 	if (type[GMT_OUT] == GMT_GRID_IS_SD) {

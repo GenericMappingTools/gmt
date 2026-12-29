@@ -180,7 +180,7 @@ GMT_LOCAL int gmt_parse_barb_v5 (struct GMT_CTRL *GMT, char *text, struct GMT_BA
 	gmt_init_fill (GMT, &B->fill, -1.0, -1.0, -1.0);	/* Default is no fill */
 	B->status = 0;	/* Start with no flags turned on */
 	for (k = 0; text[k] && text[k] != '+'; k++);	/* Either find the first plus or run out or chars */
-	strncpy (p, text, k); p[k] = 0;
+	gmt_substr_n(p, sizeof(p), text, k);
 
 	while ((gmt_strtok_n(GMT, &text[k], "+", &pos, p, sizeof(p)))) {	/* Parse any +<modifier> statements */
 		switch (p[0]) {

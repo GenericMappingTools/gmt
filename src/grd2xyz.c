@@ -253,7 +253,7 @@ the_F:		case 'F':	/* Write row,col or index instead of x,y */
 							n_errors += gmt_parse_d_option (GMT, opt->arg);
 						else {	/* Simulate -do<nodata> */
 							char arg[GMT_LEN64] = {""};
-							sprintf (arg, "o%s", opt->arg);
+							snprintf(arg, sizeof(arg), "o%s", opt->arg);
 							n_errors += gmt_parse_d_option (GMT, arg);
 						}
 					}
@@ -637,26 +637,26 @@ EXTERN_MSC int GMT_grd2xyz (void *V_API, int mode, void *args) {
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);	/* Write a text record */
 			if (G->header->registration == GMT_GRID_PIXEL_REG) {	/* Pixel format */
 				sprintf (record, "xllcorner ");
-				sprintf (item, GMT->current.setting.format_float_out, G->header->wesn[XLO]);
+				snprintf(item, sizeof(item), GMT->current.setting.format_float_out, G->header->wesn[XLO]);
 				strcat  (record, item);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);	/* Write a text record */
 				sprintf (record, "yllcorner ");
-				sprintf (item, GMT->current.setting.format_float_out, G->header->wesn[YLO]);
+				snprintf(item, sizeof(item), GMT->current.setting.format_float_out, G->header->wesn[YLO]);
 				strcat  (record, item);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);	/* Write a text record */
 			}
 			else {	/* Gridline format */
 				sprintf (record, "xllcenter ");
-				sprintf (item, GMT->current.setting.format_float_out, G->header->wesn[XLO]);
+				snprintf(item, sizeof(item), GMT->current.setting.format_float_out, G->header->wesn[XLO]);
 				strcat  (record, item);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);	/* Write a text record */
 				sprintf (record, "yllcenter ");
-				sprintf (item, GMT->current.setting.format_float_out, G->header->wesn[YLO]);
+				snprintf(item, sizeof(item), GMT->current.setting.format_float_out, G->header->wesn[YLO]);
 				strcat  (record, item);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);	/* Write a text record */
 			}
 			sprintf (record, "cellsize ");
-			sprintf (item, GMT->current.setting.format_float_out, G->header->inc[GMT_X]);
+			snprintf(item, sizeof(item), GMT->current.setting.format_float_out, G->header->inc[GMT_X]);
 			strcat  (record, item);
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);	/* Write a text record */
 			sprintf (record, "nodata_value %ld", lrint (Ctrl->E.nodata));
@@ -667,7 +667,7 @@ EXTERN_MSC int GMT_grd2xyz (void *V_API, int mode, void *args) {
 					if (gmt_M_is_fnan (G->data[ij]))
 						sprintf (item, "%ld", lrint (Ctrl->E.nodata));
 					else if (Ctrl->E.floating)
-						sprintf (item, GMT->current.setting.format_float_out, G->data[ij]);
+						snprintf(item, sizeof(item), GMT->current.setting.format_float_out, G->data[ij]);
 					else
 						sprintf (item, "%ld", lrint ((double)G->data[ij]));
 					len = strlen (item);
@@ -809,12 +809,12 @@ EXTERN_MSC int GMT_grd2xyz (void *V_API, int mode, void *args) {
 				}
 				if (!G->header->z_units[0]) strcpy (G->header->z_units, "z");
 				if (GMT->current.setting.io_lonlat_toggle[GMT_IN])
-					sprintf (header, "%s%s%s%s%s", G->header->y_units, GMT->current.setting.io_col_separator, G->header->x_units, GMT->current.setting.io_col_separator, G->header->z_units);
+					snprintf(header, sizeof(header), "%s%s%s%s%s", G->header->y_units, GMT->current.setting.io_col_separator, G->header->x_units, GMT->current.setting.io_col_separator, G->header->z_units);
 				else
-					sprintf (header, "%s%s%s%s%s", G->header->x_units, GMT->current.setting.io_col_separator, G->header->y_units, GMT->current.setting.io_col_separator, G->header->z_units);
+					snprintf(header, sizeof(header), "%s%s%s%s%s", G->header->x_units, GMT->current.setting.io_col_separator, G->header->y_units, GMT->current.setting.io_col_separator, G->header->z_units);
 				if (Ctrl->W.active) {
-					strcat (header, GMT->current.setting.io_col_separator);
-					strcat (header, "weight");
+					gmt_strcat_n(header, sizeof(header), GMT->current.setting.io_col_separator);
+					gmt_strcat_n(header, sizeof(header), "weight");
 				}
 				GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, header);	/* Write a header record */
 				first = false;

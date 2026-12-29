@@ -589,7 +589,7 @@ EXTERN_MSC int GMT_grdrotater (void *V_API, int mode, void *args) {
 		if (!Ctrl->N.active && not_global) {
 			char dfile[PATH_MAX] = {""}, *file = NULL;
 			if (Ctrl->T.n_times > 1) {
-				sprintf (dfile, Ctrl->D.file, Ctrl->T.value[t]);
+				snprintf(dfile, sizeof(dfile), Ctrl->D.file, Ctrl->T.value[t]);
 				file = dfile;
 			}
 			else
@@ -718,7 +718,7 @@ EXTERN_MSC int GMT_grdrotater (void *V_API, int mode, void *args) {
 			snprintf (G_rot->header->remark, GMT_GRID_REMARK_LEN160, "Grid reconstructed using R[lon lat omega] = %g %g %g for time %g", plon, plat, pw, Ctrl->T.value[t]);
 		if (GMT_Set_Comment (API, GMT_IS_GRID, GMT_COMMENT_IS_OPTION | GMT_COMMENT_IS_COMMAND, options, G_rot)) Return (API->error);
 		if (Ctrl->T.n_times > 1)	/* Use template to create name */
-			sprintf (gfile, Ctrl->G.file, Ctrl->T.value[t]);
+			snprintf(gfile, sizeof(gfile), Ctrl->G.file, Ctrl->T.value[t]);
 		else
 			strncpy (gfile, Ctrl->G.file, PATH_MAX-1);
 		if (GMT_Write_Data (API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_AND_DATA, NULL, gfile, G_rot) != GMT_NOERROR) {

@@ -302,7 +302,7 @@ int GMT_mlconverter (void *V_API, int mode, void *args) {
 		side = (c == 'y' || c == 'Y') ? ML_YOUNG : ML_OLD;
 		c = GMT->current.io.OGR->tvalue[0][strlen(GMT->current.io.OGR->tvalue[0])-1];
 		polarity = (c == 'n' || c == 'N') ? ML_NORMAL : ML_REVERSE;
-		strcpy (chron, GMT->current.io.OGR->tvalue[0]);
+		gmt_strcpy_n(chron, sizeof(chron), GMT->current.io.OGR->tvalue[0]);
 		k = ML_lookup (chron, Cname[polarity]);	/* Try exact name standard */
 		if (k == -1) {	/* Did not find this.  Try again without any dots or hyphens */
 			k = j = 0; while ((c = GMT->current.io.OGR->tvalue[0][k++])) if (!(c == '.' || c == '-')) chron[j++] = c;
@@ -310,7 +310,7 @@ int GMT_mlconverter (void *V_API, int mode, void *args) {
 			gmt_str_toupper (chron);
 			k = ML_lookup (chron, Cname2[polarity]);	/* Try lax standard */
 			if (k >= 0) {	/* Report the problem  */
-				strcpy (chron, Cname[polarity][k]);
+				gmt_strcpy_n(chron, sizeof(chron), Cname[polarity][k]);
 				if (Ctrl->S.active) {	/* Refuse to convert a lax chron */
 					GMT_Report (API, GMT_MSG_NORMAL, "File has lax chron %s but standard says %s\n", GMT->current.io.OGR->tvalue[0], Cname[polarity][k]);
 					k = -1;
@@ -321,7 +321,7 @@ int GMT_mlconverter (void *V_API, int mode, void *args) {
 		if (k == -1) {	/* Did not find this either */
 			age = -1.0;
 			n_bad++;
-			strcpy (chron, GMT->current.io.OGR->tvalue[0]);
+			gmt_strcpy_n(chron, sizeof(chron), GMT->current.io.OGR->tvalue[0]);
 		}
 		else {
 			age = (side == ML_YOUNG) ? M[polarity][k].young : M[polarity][k].old;
@@ -330,14 +330,14 @@ int GMT_mlconverter (void *V_API, int mode, void *args) {
 		
 		if (Ctrl->G.active) {	/* Write out a new OGR record based on the metadata and just echo the data record */
 			record[0] = 0;	/* Clean muzzle */
-			strcat (record, "# @D");	/* OGR metadata record */
+			gmt_strcat_n(record, sizeof(record), "# @D");	/* OGR metadata record */
 			record[0] = '#';	record[1] = ' ';	record[2] = 0;	/* Start a comment */
-			strcat (record, (Ctrl->G.mode) ? chron : GMT->current.io.OGR->tvalue[0]);
+			gmt_strcat_n(record, sizeof(record), (Ctrl->G.mode) ? chron : GMT->current.io.OGR->tvalue[0]);
 			for (k = 1; k < 6; k++) {
-				strcat (record, "|");
-				strcat (record, GMT->current.io.OGR->tvalue[k]);
+				gmt_strcat_n(record, sizeof(record), "|");
+				gmt_strcat_n(record, sizeof(record), GMT->current.io.OGR->tvalue[k]);
 			}
-			strcat (record, "|");
+			gmt_strcat_n(record, sizeof(record), "|");
 			gmt_add_to_record (GMT, record, age, GMT_Z, GMT_OUT, 0);	/* Format our output age value */
 			GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, record);	/* Write this to output */
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);	/* Write this to output */
@@ -349,8 +349,8 @@ int GMT_mlconverter (void *V_API, int mode, void *args) {
 			gmt_add_to_record (GMT, record, age, GMT_Z, GMT_OUT, 0);	/* Format our output age value */
 			if (Ctrl->A.active) {/* Append record */
 				for (k = 0; k < 6; k++) {
-					strcat (record, GMT->current.setting.io_col_separator);
-					strcat (record, GMT->current.io.OGR->tvalue[k]);
+					gmt_strcat_n(record, sizeof(record), GMT->current.setting.io_col_separator);
+					gmt_strcat_n(record, sizeof(record), GMT->current.io.OGR->tvalue[k]);
 				}
 			}
 			GMT_Put_Record (API, GMT_WRITE_TEXT, Out);	/* Write this to output */

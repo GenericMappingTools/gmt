@@ -243,9 +243,9 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSPLIT_CTRL *Ctrl, struct GMT_O
 					GMT_Report (API, GMT_MSG_COMPAT, "-G option is deprecated; use -g instead.\n");
 					GMT->common.g.active = true;
 					if (gmt_M_is_geographic (GMT, GMT_IN))
-						sprintf (txt_a, "D%sk", opt->arg);	/* Hardwired to be km */
+						snprintf(txt_a, sizeof(txt_a), "D%sk", opt->arg);	/* Hardwired to be km */
 					else
-						sprintf (txt_a, "d%s", opt->arg);	/* Cartesian */
+						snprintf(txt_a, sizeof(txt_a), "d%s", opt->arg);	/* Cartesian */
 					n_errors += gmt_parse_g_option (GMT, txt_a);
 				}
 				else

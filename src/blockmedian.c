@@ -576,7 +576,7 @@ EXTERN_MSC int GMT_blockmedian (void *V_API, int mode, void *args) {
 				GridOut[NF]->data[node] = GMT->session.f_NaN;
 			if (API->external && n_read == 0) {	/* Write the empty grids back to the external caller */
 				if (strstr (Ctrl->G.file[kk], "%s"))
-					sprintf (file, Ctrl->G.file[kk], code[k]);
+					snprintf(file, sizeof(file), Ctrl->G.file[kk], code[k]);
 				else
 					strncpy (file, Ctrl->G.file[kk], PATH_MAX-1);
 				if (GMT_Write_Data (API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_AND_DATA, NULL, file, GridOut[k]) != GMT_NOERROR) {
@@ -682,7 +682,7 @@ EXTERN_MSC int GMT_blockmedian (void *V_API, int mode, void *args) {
 	if (Ctrl->G.active) {	/* Writes the grid(s) */
 		for (k = kk = 0; k < NF; k++) {
 			if (strstr (Ctrl->G.file[kk], "%s"))
-				sprintf (file, Ctrl->G.file[kk], code[k]);
+				snprintf(file, sizeof(file), Ctrl->G.file[kk], code[k]);
 			else
 				strncpy (file, Ctrl->G.file[kk], PATH_MAX-1);
 			if (GMT_Write_Data (API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_AND_DATA, NULL, file, GridOut[k]) != GMT_NOERROR) {

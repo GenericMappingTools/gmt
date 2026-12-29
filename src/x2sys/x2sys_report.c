@@ -250,7 +250,6 @@ EXTERN_MSC int GMT_x2sys_report (void *V_API, int mode, void *args) {
 	int64_t value;
 	uint64_t i, k, n, n_use, n_tracks;
 	uint64_t p, np, nx, Tnx = 0;
-	size_t len;
 	unsigned int coe_kind;
 	double sum, sum2, sum_w, Tsum, Tsum2, COE, sign, scale, corr[2] = {0.0, 0.0};
 	double Tmean, Tstdev, Trms;
@@ -383,40 +382,35 @@ EXTERN_MSC int GMT_x2sys_report (void *V_API, int mode, void *args) {
 	}
 	gmt_set_tableheader (GMT, GMT_OUT, true);	/* Turn on -ho explicitly */
 
-	sprintf (record, "Tag: %s %s", Ctrl->T.TAG, Ctrl->C.col);
+	snprintf(record, sizeof(record), "Tag: %s %s", Ctrl->T.TAG, Ctrl->C.col);
 	GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, record);
-	sprintf (record, "Command: %s", THIS_MODULE_CLASSIC_NAME);
-	len = GMT_BUFSIZ - strlen (record) - 1;
+	snprintf(record, sizeof(record), "Command: %s", THIS_MODULE_CLASSIC_NAME);
 	if (!Ctrl->In.file) {
-		strncat (record, " [stdin]", len);
-		len -= 8;
+		gmt_strcat_n(record, sizeof(record), " [stdin]");
 	}
 	for (opt = options; opt; opt = opt->next) {
-		strncat (record, " ", len);
-		len--;
+		gmt_strcat_n(record, sizeof(record), " ");
 		if (opt->option == GMT_OPT_INFILE) {
-			strncat (record, opt->arg, len);
-			len -= strlen (opt->arg);
+			gmt_strcat_n(record, sizeof(record), opt->arg);
 		}
 		else {
-			sprintf (word, "-%c%s", opt->option, opt->arg);
-			strncat (record, word, len);
-			len -= strlen (word);
+			snprintf(word, sizeof(word), "-%c%s", opt->option, opt->arg);
+			gmt_strcat_n(record, sizeof(record), word);
 		}
 	}
 	Out = gmt_new_record (GMT, NULL, record);	/* Since we only need to worry about text in this module */
 	GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, record);
-	sprintf (record, "track%sN%smean%sstdev%srms%sweight[%" PRIu64 "]", c, c, c, c, c, n_use);
+	snprintf(record, sizeof(record), "track%sN%smean%sstdev%srms%sweight[%" PRIu64 "]", c, c, c, c, c, n_use);
 	GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, record);
 	Tmean = (Tnx) ? Tsum / Tnx : GMT->session.d_NaN;
 	Tstdev = (Tnx > 1) ? sqrt ((Tnx * Tsum2 - Tsum * Tsum) / (Tnx * (Tnx - 1.0))) : GMT->session.d_NaN;
 	Trms = (Tnx) ? sqrt (Tsum2 / Tnx) : GMT->session.d_NaN;
-	sprintf (fmt, "TOTAL%%s%%" PRIu64 "%%s%s%%s%s%%s%s%%s1",
+	snprintf(fmt, sizeof(fmt), "TOTAL%%s%%" PRIu64 "%%s%s%%s%s%%s%s%%s1",
 	         GMT->current.setting.format_float_out,GMT->current.setting.format_float_out,
 	         GMT->current.setting.format_float_out);
-	sprintf (record, fmt, c, Tnx, c, Tmean, c, Tstdev, c, Trms, c);
+	snprintf(record, sizeof(record), fmt, c, Tnx, c, Tmean, c, Tstdev, c, Trms, c);
 	GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-	sprintf (fmt, "%%s%%s%%" PRIu64 "%%s%s%%s%s%%s%s%%s%s",
+	snprintf(fmt, sizeof(fmt), "%%s%%s%%" PRIu64 "%%s%s%%s%s%%s%s%%s%s",
 	         GMT->current.setting.format_float_out,GMT->current.setting.format_float_out,
 	         GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 	for (k = 0; k < n_tracks; k++) {	/* For each track that generated crossovers */
@@ -425,7 +419,7 @@ EXTERN_MSC int GMT_x2sys_report (void *V_API, int mode, void *args) {
 		R[k].mean = (R[k].nx) ? R[k].sum / R[k].nx : GMT->session.d_NaN;
 		R[k].stdev = (R[k].nx > 1) ? sqrt ((R[k].nx * R[k].sum2 - R[k].sum * R[k].sum) / (R[k].nx * (R[k].nx - 1.0))) : GMT->session.d_NaN;
 		R[k].rms = (R[k].nx) ? sqrt (R[k].sum2 / R[k].nx) : GMT->session.d_NaN;
-		sprintf (record, fmt, trk_name[k], c, R[k].nx, c, R[k].mean, c, R[k].stdev, c, R[k].rms, c, R[k].W);
+		snprintf(record, sizeof(record), fmt, trk_name[k], c, R[k].nx, c, R[k].mean, c, R[k].stdev, c, R[k].rms, c, R[k].W);
 		GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 	}
 	gmt_M_free (GMT, Out);
@@ -473,7 +467,7 @@ EXTERN_MSC int GMT_x2sys_report (void *V_API, int mode, void *args) {
 			adj[k].n++;
 
 			qsort(adj[k].K, adj[k].n, sizeof(struct COE_ADJUST), x2sysreport_comp_structs);
-			sprintf (file, "%s/%s/%s.%s.adj", X2SYS_HOME, Ctrl->T.TAG, trk_name[k], Ctrl->C.col);
+			snprintf(file, sizeof(file), "%s/%s/%s.%s.adj", X2SYS_HOME, Ctrl->T.TAG, trk_name[k], Ctrl->C.col);
 			if ((fp = gmt_fopen (GMT, file, "w")) == NULL) {
 				GMT_Report (API, GMT_MSG_ERROR, "Unable to create file %s!\n", file);
 				/* Free memory before exiting */

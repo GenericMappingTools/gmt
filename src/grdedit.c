@@ -497,11 +497,11 @@ EXTERN_MSC int GMT_grdedit (void *V_API, int mode, void *args) {
 			h_tr->wesn[XLO] = G->header->wesn[YLO];
 			h_tr->wesn[XHI] = G->header->wesn[YHI];
 			h_tr->inc[GMT_X] = G->header->inc[GMT_Y];
-			strncpy (h_tr->x_units, G->header->y_units, GMT_GRID_UNIT_LEN80);
+			gmt_strcpy_n(h_tr->x_units, sizeof(h_tr->x_units), G->header->y_units);
 			h_tr->wesn[YLO] = G->header->wesn[XLO];
 			h_tr->wesn[YHI] = G->header->wesn[XHI];
 			h_tr->inc[GMT_Y] = G->header->inc[GMT_X];
-			strncpy (h_tr->y_units, G->header->x_units, GMT_GRID_UNIT_LEN80);
+			gmt_strcpy_n(h_tr->y_units, sizeof(h_tr->y_units), G->header->x_units);
 			gmt_set_grddim (GMT, h_tr);	/* Recompute n_columns, n_rows, mx, size, etc */
 			gmt_M_doublep_swap (G->x, G->y);
 		}

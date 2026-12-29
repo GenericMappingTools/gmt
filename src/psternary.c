@@ -273,7 +273,7 @@ GMT_LOCAL unsigned int psternary_prep_options (struct GMTAPI_CTRL *API, struct G
 	if (n_axis == 0)
 		return GMT_NOERROR;	/* Did not specify any axis annotations */
 	else if (n_axis == 1) {	/* Same annotations for each axis */
-		sprintf (string, "a%s", bopt->arg);	/* Turn -B<arg> to -Ba<arg> */
+		snprintf(string, sizeof(string), "a%s", bopt->arg);	/* Turn -B<arg> to -Ba<arg> */
 		if ((boptions[GMT_X] = GMT_Make_Option (API, 'B', string)) == NULL) return (GMT_PARSE_ERROR);
 		string[0] = 'b';	/* Next is -Ba */
 		if ((boptions[GMT_Y] = GMT_Make_Option (API, 'B', string)) == NULL) return (GMT_PARSE_ERROR);
@@ -340,7 +340,7 @@ GMT_LOCAL char * psternary_get_B_setting (struct GMT_OPTION *B) {
 	if (c) c[0] = 'g';	/* Restore the g */
 	sofar = strlen (bopt);
 	len = strlen (g);	/* How long is the g thing? */
-	if (c && c[len] && (sofar+len) < GMT_LEN64) strncat (bopt, &c[len], GMT_LEN64-1);	/* Append the rest */
+	if (c && c[len] && (sofar+len) < GMT_LEN64) gmt_strcat_n(bopt, sizeof(bopt), &c[len]);	/* Append the rest */
 	return (bopt);
 }
 
@@ -548,10 +548,10 @@ EXTERN_MSC int GMT_psternary (void *V_API, int mode, void *args) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to create a virtual data set\n");
 			Return (API->error);
 		}
-		sprintf (cmd, "-R0/1/0/1 -JX%gi -O -K %s", width, vfile);
-		if (Ctrl->C.active) {strcat (cmd, " -C"); if (Ctrl->C.string) strcat (cmd, Ctrl->C.string);}
-		else if (Ctrl->G.active) {strcat (cmd, " -G"); strcat (cmd, Ctrl->G.string);}
-		if (Ctrl->W.active) {strcat (cmd, " -W"); strcat (cmd, Ctrl->W.string);}
+		snprintf(cmd, sizeof(cmd), "-R0/1/0/1 -JX%gi -O -K %s", width, vfile);
+		if (Ctrl->C.active) {gmt_strcat_n(cmd, sizeof(cmd), " -C"); if (Ctrl->C.string) gmt_strcat_n(cmd, sizeof(cmd), Ctrl->C.string);}
+		else if (Ctrl->G.active) {gmt_strcat_n(cmd, sizeof(cmd), " -G"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->G.string);}
+		if (Ctrl->W.active) {gmt_strcat_n(cmd, sizeof(cmd), " -W"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->W.string);}
 		if ((error = GMT_Call_Module (API, "psxy", GMT_MODULE_CMD, cmd))) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to plot polygons\n");
 			Return (API->error);
@@ -569,7 +569,7 @@ EXTERN_MSC int GMT_psternary (void *V_API, int mode, void *args) {
 			PSL_beginclipping (PSL, tri_x, tri_y, 4, GMT->session.no_rgb, 3);
 			clip_set = true;
 		}
-		sprintf (cmd, "-R0/1/0/1 -JX%gi/%gi -O -K -B+n -By%s", width, height, g);
+		snprintf(cmd, sizeof(cmd), "-R0/1/0/1 -JX%gi/%gi -O -K -B+n -By%s", width, height, g);
 		gmt_init_B (GMT);
 		PSL_comment (PSL, "Draw gridlines axis %c with origin at %g, %g and rotation = %g\n", name[k], x_origin[k], y_origin[k], rot[k]);
 		PSL_setorigin (PSL, x_origin[k], y_origin[k], rot[k], PSL_FWD);
@@ -584,7 +584,7 @@ EXTERN_MSC int GMT_psternary (void *V_API, int mode, void *args) {
 	for (k = 0; k <= GMT_Z; k++) {	/* Plot the 3 axes for -B settings that have been stripped of gridline requests */
 		if (side[k] == 0) continue;	/* Did not want this axis drawn */
 		code = (side[k] & 2) ? cmode[k] : (char)tolower (cmode[k]);
-		sprintf (cmd, "-R%g/%g/0/1 -JX%gi/%gi -O -K -B%c \"-B%s\"", wesn_orig[2*k], wesn_orig[2*k+1], sign[k]*width, height, code, psternary_get_B_setting (boptions[k]));
+		snprintf(cmd, sizeof(cmd), "-R%g/%g/0/1 -JX%gi/%gi -O -K -B%c \"-B%s\"", wesn_orig[2*k], wesn_orig[2*k+1], sign[k]*width, height, code, psternary_get_B_setting (boptions[k]));
 		gmt_init_B (GMT);
 		PSL_comment (PSL, "Draw axis %c with origin at %g, %g and rotation = %g\n", name[k], x_origin[k], y_origin[k], rot[k]);
 		PSL_setorigin (PSL, x_origin[k], y_origin[k], rot[k], PSL_FWD);
@@ -610,11 +610,11 @@ EXTERN_MSC int GMT_psternary (void *V_API, int mode, void *args) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to create a virtual data set\n");
 			Return (API->error);
 		}
-		sprintf (cmd, "-R0/1/0/1 -JX%gi -O -K -S%s %s", width, Ctrl->S.string, vfile);
-		if (Ctrl->C.active) {strcat (cmd, " -C"); if (Ctrl->C.string) strcat (cmd, Ctrl->C.string);}
-		else if (Ctrl->G.active) {strcat (cmd, " -G"); strcat (cmd, Ctrl->G.string);}
-		if (Ctrl->W.active) {strcat (cmd, " -W"); strcat (cmd, Ctrl->W.string);}
-		if (Ctrl->N.active) strcat (cmd, " -N");
+		snprintf(cmd, sizeof(cmd), "-R0/1/0/1 -JX%gi -O -K -S%s %s", width, Ctrl->S.string, vfile);
+		if (Ctrl->C.active) {gmt_strcat_n(cmd, sizeof(cmd), " -C"); if (Ctrl->C.string) gmt_strcat_n(cmd, sizeof(cmd), Ctrl->C.string);}
+		else if (Ctrl->G.active) {gmt_strcat_n(cmd, sizeof(cmd), " -G"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->G.string);}
+		if (Ctrl->W.active) {gmt_strcat_n(cmd, sizeof(cmd), " -W"); gmt_strcat_n(cmd, sizeof(cmd), Ctrl->W.string);}
+		if (Ctrl->N.active) gmt_strcat_n(cmd, sizeof(cmd), " -N");
 		if ((error = GMT_Call_Module (API, "psxy", GMT_MODULE_CMD, cmd))) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to plot symbols\n");
 			Return (API->error);
@@ -628,7 +628,7 @@ EXTERN_MSC int GMT_psternary (void *V_API, int mode, void *args) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to create a virtual data set\n");
 			Return (API->error);
 		}
-		sprintf (cmd, "-R0/1/0/1 -JX%gi -O -K -W%s %s", width, vfile, Ctrl->W.string);
+		snprintf(cmd, sizeof(cmd), "-R0/1/0/1 -JX%gi -O -K -W%s %s", width, vfile, Ctrl->W.string);
 		if ((error = GMT_Call_Module (API, "psxy", GMT_MODULE_CMD, cmd))) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to plot lines\n");
 			Return (API->error);

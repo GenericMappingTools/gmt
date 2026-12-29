@@ -293,7 +293,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSLEGEND_CTRL *Ctrl, struct GMT_O
 					char tmparg[GMT_LEN32] = {""};
 					GMT_Report (API, GMT_MSG_COMPAT, "Option -G is deprecated; -F...+g%s was set instead, use this in the future.\n", opt->arg);
 					Ctrl->F.active = true;
-					sprintf (tmparg, "+g%s", opt->arg);
+					snprintf(tmparg, sizeof(tmparg), "+g%s", opt->arg);
 					if (gmt_getpanel (GMT, opt->option, tmparg, &(Ctrl->F.panel))) {
 						gmt_mappanel_syntax (GMT, 'F', "Specify a rectangular panel behind the legend", 2);
 						n_errors++;
@@ -830,7 +830,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 						case 'D':	/* Delimiter record: D offset pen [-|=|+] */
 							txt_c[0] = '\0';
 							n = gmt_sscanf_n(&line[2], "%s %s %s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
-							if (n == 2 && strchr ("-=+", txt_b[0])) strcpy (txt_c, txt_b);	/* Offset was skipped: D pen flag */
+							if (n == 2 && strchr ("-=+", txt_b[0])) gmt_strcpy_n(txt_c, sizeof(txt_c), txt_b);	/* Offset was skipped: D pen flag */
 							if (!(txt_c[0] == '-' || txt_c[0] == '=')) height += quarter_line_spacing;
 							if (!(txt_c[0] == '+' || txt_c[0] == '=')) height += quarter_line_spacing;
 							column_number = 0;
@@ -850,14 +850,14 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							if (pslegend_new_fontsyntax (GMT, size, font)) {	/* GMT5 font specification */
 								gmt_sscanf_n(&line[2], "%s %[^\n]", font, sizeof(font), text, sizeof(text));
 								if (font[0] == '-')
-									sprintf (tmp, "%s", gmt_putfont (GMT, &GMT->current.setting.font_title));
+									snprintf(tmp, sizeof(tmp), "%s", gmt_putfont (GMT, &GMT->current.setting.font_title));
 								else
-									strcpy (tmp, font);	/* Gave a font specification */
+									gmt_strcpy_n(tmp, sizeof(tmp), font);	/* Gave a font specification */
 							}
 							else {	/* Old GMT4 syntax for fontsize and font */
 								if (size[0] == '-') size[0] = 0;
 								if (font[0] == '-') font[0] = 0;
-								sprintf (tmp, "%s,%s", size, font);	/* Put size, font together for parsing by gmt_getfont */
+								snprintf(tmp, sizeof(tmp), "%s,%s", size, font);	/* Put size, font together for parsing by gmt_getfont */
 							}
 							ifont = GMT->current.setting.font_title;	/* Set default font */
 							gmt_getfont (GMT, tmp, &ifont);
@@ -891,14 +891,14 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							if (pslegend_new_fontsyntax (GMT, size, font)) {	/* GMT5 font specification */
 								gmt_sscanf_n(&line[2], "%s %s %[^\n]", font, sizeof(font), key, sizeof(key), text, sizeof(text));
 								if (font[0] == '-')	/* Want default font */
-									sprintf (tmp, "%s", gmt_putfont (GMT, &GMT->current.setting.font_label));
+									snprintf(tmp, sizeof(tmp), "%s", gmt_putfont (GMT, &GMT->current.setting.font_label));
 								else
-									strcpy (tmp, font);	/* Gave a font specification */
+									gmt_strcpy_n(tmp, sizeof(tmp), font);	/* Gave a font specification */
 							}
 							else {	/* Old GMT4 syntax for fontsize and font */
 								if (size[0] == '-') size[0] = 0;
 								if (font[0] == '-') font[0] = 0;
-								sprintf (tmp, "%s,%s", size, font);	/* Put size, font together for parsing by gmt_getfont */
+								snprintf(tmp, sizeof(tmp), "%s,%s", size, font);	/* Put size, font together for parsing by gmt_getfont */
 							}
 							ifont = GMT->current.setting.font_label;	/* Set default font */
 							gmt_getfont (GMT, tmp, &ifont);
@@ -1244,8 +1244,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 	n_columns = 1;		/* Reset to default number of columns */
 	n_row_h = 0;		/* Replay the S/L/Q row heights learned in the first pass */
 	/* Reset to annotation font text color */
-	sprintf (def_txtcolor, "%s", gmt_putcolor (GMT, GMT->current.setting.font_annot[GMT_PRIMARY].fill.rgb));
-	sprintf (txtcolor, "%s", gmt_putcolor (GMT, GMT->current.setting.font_annot[GMT_PRIMARY].fill.rgb));
+	snprintf(def_txtcolor, sizeof(def_txtcolor), "%s", gmt_putcolor (GMT, GMT->current.setting.font_annot[GMT_PRIMARY].fill.rgb));
+	snprintf(txtcolor, sizeof(txtcolor), "%s", gmt_putcolor (GMT, GMT->current.setting.font_annot[GMT_PRIMARY].fill.rgb));
 	x_off_col[0] = 0.0;	/* The x-coordinate of left side of first column */
 	x_off_col[n_columns] = Ctrl->D.R.dim[GMT_X];	/* Holds width of a row */
 
@@ -1288,12 +1288,12 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							module_options[0] = '\0';
 							gmt_sscanf_n(&line[2], "%s %s %s %[^\n]", bar_cpt, sizeof(bar_cpt), bar_gap, sizeof(bar_gap),
 								bar_height, sizeof(bar_height), module_options, sizeof(module_options));
-							strcpy (bar_modifiers, bar_height);	/* Save the entire modifier string */
+							gmt_strcpy_n(bar_modifiers, sizeof(bar_modifiers), bar_height);	/* Save the entire modifier string */
 							if ((c = strchr (bar_height, '+')) != NULL) c[0] = 0;	/* Chop off any modifiers so we can compute the height */
 							row_height = gmt_M_to_inch (GMT, bar_height) + GMT->current.setting.map_tick_length[GMT_PRIMARY] + GMT->current.setting.map_annot_offset[GMT_PRIMARY] + FONT_HEIGHT_PRIMARY * GMT->current.setting.font_annot[GMT_PRIMARY].size / PSL_POINTS_PER_INCH;
 							pslegend_fillcell (GMT, Ctrl->D.refpoint->x, row_base_y-row_height, row_base_y+gap, x_off_col, &d_line_after_gap, 1, fill);
 							x_off = gmt_M_to_inch (GMT, bar_gap);
-							sprintf (buffer, "-C%s -O -K -Dx%gi/%gi+w%gi/%s+h+jTC %s --GMT_HISTORY=readonly", bar_cpt, Ctrl->D.refpoint->x + 0.5 * Ctrl->D.R.dim[GMT_X], row_base_y, Ctrl->D.R.dim[GMT_X] - 2 * x_off, bar_modifiers, module_options);
+							snprintf(buffer, sizeof(buffer), "-C%s -O -K -Dx%gi/%gi+w%gi/%s+h+jTC %s --GMT_HISTORY=readonly", bar_cpt, Ctrl->D.refpoint->x + 0.5 * Ctrl->D.R.dim[GMT_X], row_base_y, Ctrl->D.R.dim[GMT_X] - 2 * x_off, bar_modifiers, module_options);
 							GMT_Report (API, GMT_MSG_DEBUG, "RUNNING: gmt psscale %s\n", buffer);
 							status = GMT_Call_Module (API, "psscale", GMT_MODULE_CMD, buffer);	/* Plot the colorbar */
 							if (status) {
@@ -1310,7 +1310,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							C_is_active = true;
 							gmt_sscanf_n(&line[2], "%[^\n]", txtcolor, sizeof(txtcolor));
 							if (!strcmp (txtcolor, "-"))	/* Reset to default color */
-								strcpy (txtcolor, def_txtcolor);
+								gmt_strcpy_n(txtcolor, sizeof(txtcolor), def_txtcolor);
 							else if ((API->error = gmt_get_rgbtxt_from_z (GMT, P, txtcolor)) != 0)
 								Return (GMT_RUNTIME_ERROR);	/* If given z=value then we look up colors */
 							if (gmt_getrgb (GMT, txtcolor, C_rgb)) {
@@ -1328,8 +1328,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							if (n_scan == 2) {	/* Either got D <offset> <pen OR D <pen> <flag> */
 								if (strchr ("-=+", txt_b[0])) {	/* Offset was skipped and we got D pen flag */
 									GMT_Report (API, GMT_MSG_DEBUG, "Got D pen flag --> D 0 pen flag\n");
-									strcpy (txt_c, txt_b);
-									strcpy (txt_b, txt_a);
+									gmt_strcpy_n(txt_c, sizeof(txt_c), txt_b);
+									gmt_strcpy_n(txt_b, sizeof(txt_b), txt_a);
 									strcpy (txt_a, "0");
 								}
 								else	/* Just wipe text_c */
@@ -1338,7 +1338,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							else if (n_scan == 1) {	/* Offset was skipped and we got D pen */
 								GMT_Report (API, GMT_MSG_DEBUG, "Got D pen --> D 0 pen\n");
 								txt_c[0] = '\0';
-								strcpy (txt_b, txt_a);
+								gmt_strcpy_n(txt_b, sizeof(txt_b), txt_a);
 								strcpy (txt_a, "0");
 							}
 							d_line_hor_offset = gmt_M_to_inch (GMT, txt_a);
@@ -1407,14 +1407,14 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							if (pslegend_new_fontsyntax (GMT, size, font)) {	/* GMT5 font specification */
 								gmt_sscanf_n(&line[2], "%s %[^\n]", font, sizeof(font), text, sizeof(text));
 								if (size[0] == '-')	/* Want the default title font */
-									sprintf (tmp, "%s", gmt_putfont (GMT, &GMT->current.setting.font_title));
+									snprintf(tmp, sizeof(tmp), "%s", gmt_putfont (GMT, &GMT->current.setting.font_title));
 								else
-									strcpy (tmp, font);	/* Gave a font specification */
+									gmt_strcpy_n(tmp, sizeof(tmp), font);	/* Gave a font specification */
 							}
 							else {	/* Old GMT4 syntax for fontsize and font and must manually add color (e.g., via -C) */
 								if (size[0] == '-') size[0] = 0;
 								if (font[0] == '-') font[0] = 0;
-								sprintf (tmp, "%s,%s,%s", size, font, txtcolor);		/* Put size, font and color together for parsing by gmt_getfont */
+								snprintf(tmp, sizeof(tmp), "%s,%s,%s", size, font, txtcolor);		/* Put size, font and color together for parsing by gmt_getfont */
 							}
 							ifont = GMT->current.setting.font_title;	/* Set default font */
 							gmt_getfont (GMT, tmp, &ifont);
@@ -1429,7 +1429,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								PSL_plottext (PSL, 0.0, 0.0, -ifont.size, text, 0.0, PSL_BC, 0);
 							}
 							else {
-								sprintf (buffer, "%s BC %s", gmt_putfont (GMT, &ifont), text);
+								snprintf(buffer, sizeof(buffer), "%s BC %s", gmt_putfont (GMT, &ifont), text);
 								pslegend_fillcell (GMT, Ctrl->D.refpoint->x, row_base_y-row_height, row_base_y+gap, x_off_col, &d_line_after_gap, n_columns, fill);
 								row_base_y -= row_height;
 								/* Build output segment */
@@ -1464,7 +1464,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							pslegend_fillcell (GMT, Ctrl->D.refpoint->x, row_base_y-row_height, row_base_y+gap, x_off_col, &d_line_after_gap, n_columns, fill);
 							x_off = Ctrl->D.refpoint->x;
 							x_off += (justify%4 == 1) ? Ctrl->C.off[GMT_X] : ((justify%4 == 3) ? Ctrl->D.R.dim[GMT_X] - Ctrl->C.off[GMT_X] : 0.5 * Ctrl->D.R.dim[GMT_X]);
-							sprintf (buffer, "-O -K %s -Dx%gi/%gi+j%s+w%s --GMT_HISTORY=readonly", &image[first], x_off, row_base_y, key, size);
+							snprintf(buffer, sizeof(buffer), "-O -K %s -Dx%gi/%gi+j%s+w%s --GMT_HISTORY=readonly", &image[first], x_off, row_base_y, key, size);
 							GMT_Report (API, GMT_MSG_DEBUG, "RUNNING: gmt psimage %s\n", buffer);
 							status = GMT_Call_Module (API, "psimage", GMT_MODULE_CMD, buffer);	/* Plot the image */
 							if (status) {
@@ -1522,11 +1522,11 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							if (q_format != 'a' && q_format != 'p') Sq->data[col++][0] = 0.0;	/* Exponent of the moment */
 							Sq->data[col][0] = Sq->data[col+1][0] = 0.0;	/* newX newY unused */
 							if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_POINT, GMT_IN|GMT_IS_REFERENCE, Dq, string) != GMT_NOERROR) Return (API->error);
-							sprintf (buffer, "%s -R0/%g/0/%g -Jx1i -S%c%gi+m -N -O -K", string, GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], q_format, x);
-							if (strcmp (txt_f, "-")) {strcat (buffer, " -G"); strcat (buffer, txt_f);}
-							if (txt_g[0] && strcmp (txt_g, "-")) {strcat (buffer, " -E"); strcat (buffer, txt_g);}	/* Fill of the extensional quadrants [white] */
-							strcat (buffer, " -W"); strcat (buffer, (strcmp (symbol, "-")) ? symbol : gmt_putpen (GMT, &GMT->current.setting.map_default_pen));
-							strcat (buffer, " --GMT_HISTORY=readonly");
+							snprintf(buffer, sizeof(buffer), "%s -R0/%g/0/%g -Jx1i -S%c%gi+m -N -O -K", string, GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], q_format, x);
+							if (strcmp (txt_f, "-")) {gmt_strcat_n(buffer, sizeof(buffer), " -G"); gmt_strcat_n(buffer, sizeof(buffer), txt_f);}
+							if (txt_g[0] && strcmp (txt_g, "-")) {gmt_strcat_n(buffer, sizeof(buffer), " -E"); gmt_strcat_n(buffer, sizeof(buffer), txt_g);}	/* Fill of the extensional quadrants [white] */
+							gmt_strcat_n(buffer, sizeof(buffer), " -W"); gmt_strcat_n(buffer, sizeof(buffer), (strcmp (symbol, "-")) ? symbol : gmt_putpen (GMT, &GMT->current.setting.map_default_pen));
+							gmt_strcat_n(buffer, sizeof(buffer), " --GMT_HISTORY=readonly");
 							GMT_Report (API, GMT_MSG_DEBUG, "RUNNING: gmt psmeca %s\n", buffer);
 							status = GMT_Call_Module (API, "psmeca", GMT_MODULE_CMD, buffer);	/* Plot the focal mechanism */
 							GMT_Close_VirtualFile (API, string);
@@ -1538,7 +1538,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							if (has_label) {	/* Place label to the side of the symbol, vertically centered on it */
 								if ((D[TXT] = pslegend_get_dataset_pointer (API, D[TXT], GMT_IS_NONE, 1U, GMT_SMALL_CHUNK, 2U, true)) == NULL) return (API->error);
 								S[TXT] = pslegend_get_segment (D, TXT, 0);
-								sprintf (buffer, "%gp,%d,%s ML %s", GMT->current.setting.font_annot[GMT_PRIMARY].size, GMT->current.setting.font_annot[GMT_PRIMARY].id, txtcolor, text);
+								snprintf(buffer, sizeof(buffer), "%gp,%d,%s ML %s", GMT->current.setting.font_annot[GMT_PRIMARY].size, GMT->current.setting.font_annot[GMT_PRIMARY].id, txtcolor, text);
 								S[TXT]->data[GMT_X][krow[TXT]] = x_off + off_tt;
 								S[TXT]->data[GMT_Y][krow[TXT]] = row_base_y + 0.5 * cur_row_h;
 								S[TXT]->text[krow[TXT]++] = strdup (buffer);
@@ -1557,14 +1557,14 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							if (pslegend_new_fontsyntax (GMT, size, font)) {	/* GMT5 font specification */
 								gmt_sscanf_n(&line[2], "%s %s %[^\n]", font, sizeof(font), key, sizeof(key), text, sizeof(text));
 								if (font[0] == '-')	/* Want the default label font */
-									sprintf (tmp, "%s", gmt_putfont (GMT, &GMT->current.setting.font_label));
+									snprintf(tmp, sizeof(tmp), "%s", gmt_putfont (GMT, &GMT->current.setting.font_label));
 								else
-									strcpy (tmp, font);	/* Gave a font specification */
+									gmt_strcpy_n(tmp, sizeof(tmp), font);	/* Gave a font specification */
 							}
 							else {	/* Old GMT4 syntax for fontsize and font and must manually add color (e.g., via -C) */
 								if (size[0] == '-') size[0] = 0;
 								if (font[0] == '-') font[0] = 0;
-								sprintf (tmp, "%s,%s,%s", size, font, txtcolor);	/* Put size, font and color together for parsing by gmt_getfont */
+								snprintf(tmp, sizeof(tmp), "%s,%s,%s", size, font, txtcolor);	/* Put size, font and color together for parsing by gmt_getfont */
 							}
 							ifont = GMT->current.setting.font_label;	/* Set default font */
 							gmt_getfont (GMT, tmp, &ifont);
@@ -1599,7 +1599,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							else {
 								x_off = Ctrl->D.refpoint->x + x_off_col[column_number];
 								x_off += (justify%4 == 1) ? Ctrl->C.off[GMT_X] : ((justify%4 == 3) ? (x_off_col[column_number+1]-x_off_col[column_number]) - Ctrl->C.off[GMT_X] : 0.5 * (x_off_col[column_number+1]-x_off_col[column_number]));
-								sprintf (buffer, "%s B%s %s", gmt_putfont (GMT, &ifont), key, text);
+								snprintf(buffer, sizeof(buffer), "%s B%s %s", gmt_putfont (GMT, &ifont), key, text);
 								if ((D[TXT] = pslegend_get_dataset_pointer (API, D[TXT], GMT_IS_NONE, 1U, GMT_SMALL_CHUNK, 2U, true)) == NULL) return (API->error);
 								S[TXT] = pslegend_get_segment (D, TXT, 0);	/* Since there will only be one table with one segment for each set, except for fronts */
 								S[TXT]->data[GMT_X][krow[TXT]] = x_off;
@@ -1621,26 +1621,26 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							r_options[0] = module_options[0] = '\0';
 							if (txt_d[0] == 'f' || txt_d[0] == 'p') {	/* Old-style args */
 								if (n_scan == 6)	/* Gave -R -J */
-									sprintf (r_options, "%s %s", txt_e, txt_f);
-								if (txt_d[0] == 'f') strcat (txt_c, "+f");	/* Wanted fancy scale so append +f to length */
+									snprintf(r_options, sizeof(r_options), "%s %s", txt_e, txt_f);
+								if (txt_d[0] == 'f') gmt_strcat_n(txt_c, sizeof(txt_c), "+f");	/* Wanted fancy scale so append +f to length */
 							}
 							else {	/* New syntax */
 								if (n_scan == 4)	/* Gave just -F */
-									strcpy (module_options, txt_d);
+									gmt_strcpy_n(module_options, sizeof(module_options), txt_d);
 								else if (n_scan == 5)	/* Gave -R -J */
-									sprintf (r_options, "%s %s", txt_d, txt_e);
+									snprintf(r_options, sizeof(r_options), "%s %s", txt_d, txt_e);
 								else if (n_scan == 6) {	/* Gave -F -R -J which may be in any order */
 									if (txt_d[1] == 'F') {	/* Got -F -R -J */
-										sprintf (module_options, " %s", txt_d);
-										sprintf (r_options, "%s %s", txt_e, txt_f);
+										snprintf(module_options, sizeof(module_options), " %s", txt_d);
+										snprintf(r_options, sizeof(r_options), "%s %s", txt_e, txt_f);
 									}
 									else if (txt_f[1] == 'F') {	/* Got -R -J -F */
-										sprintf (r_options, "%s %s", txt_d, txt_e);
-										sprintf (module_options, " %s", txt_f);
+										snprintf(r_options, sizeof(r_options), "%s %s", txt_d, txt_e);
+										snprintf(module_options, sizeof(module_options), " %s", txt_f);
 									}
 									else {	/* Got -R -F -J or -J -F -R */
-										sprintf (r_options, "%s %s", txt_d, txt_f);
-										sprintf (module_options, " %s", txt_e);
+										snprintf(r_options, sizeof(r_options), "%s %s", txt_d, txt_f);
+										snprintf(module_options, sizeof(module_options), " %s", txt_e);
 									}
 								}
 							}
@@ -1661,21 +1661,21 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							pslegend_fillcell (GMT, Ctrl->D.refpoint->x, row_base_y-h, row_base_y+gap, x_off_col, &d_line_after_gap, n_columns, fill);
 							if (gave_label && just == 't') row_base_y -= d_off;
 							if (!strcmp (txt_a, "-"))	/* No longitude needed */
-								sprintf (mapscale, "x%gi/%gi+c%s+jTC+w%s", Ctrl->D.refpoint->x + 0.5 * Ctrl->D.R.dim[GMT_X], row_base_y, txt_b, txt_c);
+								snprintf(mapscale, sizeof(mapscale), "x%gi/%gi+c%s+jTC+w%s", Ctrl->D.refpoint->x + 0.5 * Ctrl->D.R.dim[GMT_X], row_base_y, txt_b, txt_c);
 							else				/* Gave both lon and lat for scale */
-								sprintf (mapscale, "x%gi/%gi+c%s/%s+jTC+w%s", Ctrl->D.refpoint->x + 0.5 * Ctrl->D.R.dim[GMT_X], row_base_y, txt_a, txt_b, txt_c);
+								snprintf(mapscale, sizeof(mapscale), "x%gi/%gi+c%s/%s+jTC+w%s", Ctrl->D.refpoint->x + 0.5 * Ctrl->D.R.dim[GMT_X], row_base_y, txt_a, txt_b, txt_c);
 							if (r_options[0])	/* Gave specific -R -J on M line */
-								sprintf (buffer, "%s -O -K -L%s", r_options, mapscale);
+								snprintf(buffer, sizeof(buffer), "%s -O -K -L%s", r_options, mapscale);
 							else {	/* Must use -R -J as supplied to pslegend */
 								gmt_set_missing_options (GMT, "RJ");	/* If mode is modern, -R -J exist in the history, and if an overlay we may add these from history automatically */
 								if (!GMT->common.R.active[RSET] || !GMT->common.J.active) {
 									GMT_Report (API, GMT_MSG_ERROR, "The M record must have map -R -J if -Dx and no -R -J is used\n");
 									Return (GMT_RUNTIME_ERROR);
 								}
-								sprintf (buffer, "-R%s -J%s -O -K -L%s", GMT->common.R.string, GMT->common.J.string, mapscale);
+								snprintf(buffer, sizeof(buffer), "-R%s -J%s -O -K -L%s", GMT->common.R.string, GMT->common.J.string, mapscale);
 							}
-							if (module_options[0]) strcat (buffer, module_options);
-							strcat (buffer, " --GMT_HISTORY=readonly");
+							if (module_options[0]) gmt_strcat_n(buffer, sizeof(buffer), module_options);
+							gmt_strcat_n(buffer, sizeof(buffer), " --GMT_HISTORY=readonly");
 							GMT_Report (API, GMT_MSG_DEBUG, "RUNNING: gmt psbasemap %s\n", buffer);
 							status = GMT_Call_Module (API, "psbasemap", GMT_MODULE_CMD, buffer);	/* Plot the scale */
 							if (status) {
@@ -1731,7 +1731,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								}
 								if (n == 0 || size[0] == '-') sprintf (size, "%g", GMT->current.setting.font_annot[GMT_PRIMARY].size);
 								if (n == 0 || font[0] == '-') sprintf (font, "%d", GMT->current.setting.font_annot[GMT_PRIMARY].id);
-								sprintf (tmp, "%s,%s,", size, font);
+								snprintf(tmp, sizeof(tmp), "%s,%s,", size, font);
 								did_old = true;
 							}
 							else {
@@ -1754,7 +1754,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							if (Ctrl->F.debug) pslegend_drawbase (GMT, PSL, Ctrl->D.refpoint->x, Ctrl->D.refpoint->x + Ctrl->D.R.dim[GMT_X], row_base_y);
 							if (n == 0 || xx[0] == '-') sprintf (xx, "%g", col_left_x);
 							if (n == 0 || yy[0] == '-') sprintf (yy, "%g", row_base_y);
-							if (n == 0 || tmp[0] == '-') sprintf (tmp, "%gp,%d,%s", GMT->current.setting.font_annot[GMT_PRIMARY].size, GMT->current.setting.font_annot[GMT_PRIMARY].id, txtcolor);
+							if (n == 0 || tmp[0] == '-') snprintf(tmp, sizeof(tmp), "%gp,%d,%s", GMT->current.setting.font_annot[GMT_PRIMARY].size, GMT->current.setting.font_annot[GMT_PRIMARY].id, txtcolor);
 							if (n == 0 || angle[0] == '-') sprintf (angle, "0");
 							if (n == 0 || key[0] == '-') sprintf (key, "TL");
 							if (n == 0 || lspace[0] == '-') sprintf (lspace, "%gi", one_line_spacing);
@@ -1765,7 +1765,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								S[PAR] = D[PAR]->table[0]->segment[n_para] = GMT_Alloc_Segment (GMT->parent, GMT_WITH_STRINGS, krow[PAR], 0U, NULL, S[PAR]);
 							}
 							if ((D[PAR] = pslegend_get_dataset_pointer (API, D[PAR], GMT_IS_TEXT, 1U, n_par_total, 0U, true)) == NULL) return (API->error);
-							sprintf (buffer, "%s %s %s %s %s %s %s %s", xx, yy, angle, tmp, key, lspace, tw, jj);
+							snprintf(buffer, sizeof(buffer), "%s %s %s %s %s %s %s %s", xx, yy, angle, tmp, key, lspace, tw, jj);
 							S[PAR] = pslegend_get_segment (D, PAR, ++n_para);	/* We store the header as one of the text records for simplicity */
 							GMT_Report (API, GMT_MSG_DEBUG, "PAR: %s\n", buffer);
 							S[PAR]->header = strdup (buffer);
@@ -1836,18 +1836,18 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								}
 								else {	/* Got line length, select defaults for other things */
 									length = Ctrl->S.scale * get_the_size (GMT, A, line_size, 1.0);	/* The length of the line */
-									strcpy (B, PSLEGEND_FRONT_TICK);		/* One centered tick */
+									gmt_strcpy_n(B, sizeof(B), PSLEGEND_FRONT_TICK);		/* One centered tick */
 									tlen = PSLEGEND_FRONT_TICK_SCL * length;		/* The default length of the tick is 30% of length */
 								}
 								if ((c = strchr (symbol, '+')) != NULL)	/* Pass along all the given modifiers */
-									strcpy (sub, c);
+									gmt_strcpy_n(sub, sizeof(sub), c);
 								else	/* The necessary arguments not supplied, provide reasonable defaults */
-									sprintf (sub, PSLEGEND_FRONT_SYMBOL);	/* Box to the left of the line is our default front symbol */
+									snprintf(sub, sizeof(sub), PSLEGEND_FRONT_SYMBOL);	/* Box to the left of the line is our default front symbol */
 								x = 0.5 * length;
 								/* Place pen and fill colors in segment header */
-								sprintf (buffer, "-Sf%s/%gi%s", B, tlen, sub);
-								if (txt_c[0] != '-') {strcat (buffer, " -G"); strcat (buffer, txt_c);}
-								strcat (buffer, " -W"); strcat (buffer, (txt_d[0] != '-') ? txt_d : gmt_putpen (GMT, &GMT->current.setting.map_default_pen));	/* Always give an explicit pen (given or default) so this segment does not inherit the previous entry's pen */
+								snprintf(buffer, sizeof(buffer), "-Sf%s/%gi%s", B, tlen, sub);
+								if (txt_c[0] != '-') {gmt_strcat_n(buffer, sizeof(buffer), " -G"); gmt_strcat_n(buffer, sizeof(buffer), txt_c);}
+								gmt_strcat_n(buffer, sizeof(buffer), " -W"); gmt_strcat_n(buffer, sizeof(buffer), (txt_d[0] != '-') ? txt_d : gmt_putpen (GMT, &GMT->current.setting.map_default_pen));	/* Always give an explicit pen (given or default) so this segment does not inherit the previous entry's pen */
 								/* Prepare next output segment */
 								if ((D[FRONT] = pslegend_get_dataset_pointer (API, D[FRONT], GMT_IS_LINE, GMT_SMALL_CHUNK, 2U, 2U, false)) == NULL) return (API->error);
 								S[FRONT] = pslegend_get_segment (D, FRONT, n_fronts);	/* Next front segment */
@@ -1867,8 +1867,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								if ((D[QLINE] = pslegend_get_dataset_pointer (API, D[QLINE], GMT_IS_LINE, GMT_SMALL_CHUNK, 2U, 2U, false)) == NULL) return (API->error);
 								x = 0.5 * length;
 								/* Place pen and fill colors in segment header */
-								sprintf (buffer, "-S%s", symbol);
-								strcat (buffer, " -W"); strcat (buffer, (txt_d[0] != '-') ? txt_d : gmt_putpen (GMT, &GMT->current.setting.map_default_pen));	/* Always give an explicit pen (given or default) so this segment does not inherit the previous entry's pen */
+								snprintf(buffer, sizeof(buffer), "-S%s", symbol);
+								gmt_strcat_n(buffer, sizeof(buffer), " -W"); gmt_strcat_n(buffer, sizeof(buffer), (txt_d[0] != '-') ? txt_d : gmt_putpen (GMT, &GMT->current.setting.map_default_pen));	/* Always give an explicit pen (given or default) so this segment does not inherit the previous entry's pen */
 								S[QLINE] = pslegend_get_segment (D, QLINE, n_quoted_lines);	/* Next quoted line segment */
 								S[QLINE]->header = strdup (buffer);
 								GMT_Report (API, GMT_MSG_DEBUG, "QLINE: %s\n", buffer);
@@ -1886,8 +1886,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								if ((D[DLINE] = pslegend_get_dataset_pointer (API, D[DLINE], GMT_IS_LINE, GMT_SMALL_CHUNK, 2U, 2U, false)) == NULL) return (API->error);
 								x = 0.5 * length;
 								/* Place pen and fill colors in segment header */
-								sprintf (buffer, "-S%s", symbol);
-								strcat (buffer, " -W"); strcat (buffer, (txt_d[0] != '-') ? txt_d : gmt_putpen (GMT, &GMT->current.setting.map_default_pen));	/* Always give an explicit pen (given or default) so this segment does not inherit the previous entry's pen */
+								snprintf(buffer, sizeof(buffer), "-S%s", symbol);
+								gmt_strcat_n(buffer, sizeof(buffer), " -W"); gmt_strcat_n(buffer, sizeof(buffer), (txt_d[0] != '-') ? txt_d : gmt_putpen (GMT, &GMT->current.setting.map_default_pen));	/* Always give an explicit pen (given or default) so this segment does not inherit the previous entry's pen */
 								S[DLINE] = pslegend_get_segment (D, DLINE, n_decorated_lines);	/* Next decorated line segment */
 								S[DLINE]->header = strdup (buffer);
 								GMT_Report (API, GMT_MSG_DEBUG, "DLINE: %s\n", buffer);
@@ -1909,7 +1909,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								if (strchr ("eEjJrRmw", symbol[0]) && strchr (size, '/'))	/* Got command-line symbol syntax like dir/major/minor for ellipse, rect, rotrect, wedge, or math angle; replace with commas */
 									gmt_strrepc (size, '/', ',');
 								if (symbol[0] == 'k' || symbol[0] == 'K')	/* Custom symbols need the full name after k */
-									sprintf (sub, "%s", symbol);
+									snprintf(sub, sizeof(sub), "%s", symbol);
 								else	/* Just the symbol code is needed */
 									sprintf (sub, "%c", symbol[0]);
 								if (symbol[0] == 'E' || symbol[0] == 'e') {	/* Ellipse */
@@ -1959,31 +1959,31 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 										i = 0;
 										while (size[i] != '/' && size[i]) i++;
 										size[i++] = '\0';	/* So gmt_M_to_inch won't complain */
-										sprintf (sub, "%s%s+jc+e", symbol, &size[i]);
+										snprintf(sub, sizeof(sub), "%s%s+jc+e", symbol, &size[i]);
 									}
 									else if ((c = strchr (symbol, '+')) != NULL) {	/* GMT5 syntax: Pass along all the given modifiers */
-										strcpy (sub, symbol);
+										gmt_strcpy_n(sub, sizeof(sub), symbol);
 										if ((c = strstr (sub, "+j")) != NULL && c[2] != 'c') {	/* Got justification, check if it is +jc */
 											GMT_Report (API, GMT_MSG_ERROR, "Vector justification changed from +j%c to +jc\n", c[2]);
 											c[2] = 'c';	/* Replace with centered justification */
 										}
 										else	/* Add +jc */
-											strcat (sub, "+jc");
+											gmt_strcat_n(sub, sizeof(sub), "+jc");
 									}
 									else {	/* The necessary arguments not supplied, so we make a reasonable default */
 										double hs = PSLEGEND_VECTOR_SIZE * x;	/* Max head size is 40% of length */
 										if (hs > (H / 0.57735026919)) hs = H / 0.57735026919;	/* Truncate if head width is too large compared to H */
-										sprintf (sub, PSLEGEND_VECTOR_ARG, hs);	/* Remember, the format has %gi to set this in inches */
+										snprintf(sub, sizeof(sub), PSLEGEND_VECTOR_ARG, hs);	/* Remember, the format has %gi to set this in inches */
 									}
-									if (txt_c[0] == '-') strcat (sub, "+g-");
-									else { strcat (sub, "+g"); strcat (sub, txt_c);}
-									if (txt_d[0] == '-') strcat (sub, "+p-");
+									if (txt_c[0] == '-') gmt_strcat_n(sub, sizeof(sub), "+g-");
+									else { gmt_strcat_n(sub, sizeof(sub), "+g"); gmt_strcat_n(sub, sizeof(sub), txt_c);}
+									if (txt_d[0] == '-') gmt_strcat_n(sub, sizeof(sub), "+p-");
 									else {	/* Set vector head pen to half the size of vector pen */
 										struct GMT_PEN pen;
 										gmt_M_memset (&pen, 1, struct GMT_PEN);	/* Wipe the pen */
 										gmt_getpen (GMT, txt_d, &pen);
 										pen.width *= PSLEGEND_VECTOR_PEN;
-										strcat (sub, "+p"); strcat (sub, gmt_putpen (API->GMT, &pen));
+										gmt_strcat_n(sub, sizeof(sub), "+p"); gmt_strcat_n(sub, sizeof(sub), gmt_putpen (API->GMT, &pen));
 									}
 									S[SYM]->data[2][0] = az1;
 									S[SYM]->data[3][0] = x;
@@ -2034,15 +2034,15 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 									if (!strchr (symbol, '+'))  {	/* The necessary arguments not supplied! */
 										sprintf (sub, "m%gi+b+e", PSLEGEND_MATH_SIZE * x);	/* Double heads, head size 100% of radius */
 									}
-									if (txt_c[0] == '-') strcat (sub, "+g-");
-									else { strcat (sub, "+g"); strcat (sub, txt_c);}
-									if (txt_d[0] == '-') strcat (sub, "+p-");
+									if (txt_c[0] == '-') gmt_strcat_n(sub, sizeof(sub), "+g-");
+									else { gmt_strcat_n(sub, sizeof(sub), "+g"); gmt_strcat_n(sub, sizeof(sub), txt_c);}
+									if (txt_d[0] == '-') gmt_strcat_n(sub, sizeof(sub), "+p-");
 									else {	/* Set vector head pen to half the size of vector pen */
 										struct GMT_PEN pen;
 										gmt_M_memset (&pen, 1, struct GMT_PEN);	/* Wipe the pen */
 										gmt_getpen (GMT, txt_d, &pen);
 										pen.width *= PSLEGEND_VECTOR_PEN;
-										strcat (sub, "+p"); strcat (sub, gmt_putpen (API->GMT, &pen));
+										gmt_strcat_n(sub, sizeof(sub), "+p"); gmt_strcat_n(sub, sizeof(sub), gmt_putpen (API->GMT, &pen));
 									}
 									//S[SYM]->data[GMT_X][0] -= dx;
 									S[SYM]->data[2][0] = x;
@@ -2078,8 +2078,8 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 									S[SYM]->data[2][0] = x;
 								}
 								/* Place pen and fill colors in segment header */
-								sprintf (buffer, "-G"); strcat (buffer, txt_c);
-								strcat (buffer, " -W"); strcat (buffer, txt_d);
+								sprintf (buffer, "-G"); gmt_strcat_n(buffer, sizeof(buffer), txt_c);
+								gmt_strcat_n(buffer, sizeof(buffer), " -W"); gmt_strcat_n(buffer, sizeof(buffer), txt_d);
 								S[SYM]->header = strdup (buffer);
 								GMT_Report (API, GMT_MSG_DEBUG, "SYM: %s\n", buffer);
 								GMT_Report (API, GMT_MSG_DEBUG, "SYM: %s\n", sub);
@@ -2095,7 +2095,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 							if (n_scan == 7) {	/* Place symbol text */
 								if ((D[TXT] = pslegend_get_dataset_pointer (API, D[TXT], GMT_IS_NONE, 1U, GMT_SMALL_CHUNK, 2U, true)) == NULL) return (API->error);
 								S[TXT] = pslegend_get_segment (D, TXT, 0);	/* Since there will only be one table with one segment for each set, except for fronts */
-								sprintf (buffer, "%gp,%d,%s BL %s", GMT->current.setting.font_annot[GMT_PRIMARY].size, GMT->current.setting.font_annot[GMT_PRIMARY].id, txtcolor, text);
+								snprintf(buffer, sizeof(buffer), "%gp,%d,%s BL %s", GMT->current.setting.font_annot[GMT_PRIMARY].size, GMT->current.setting.font_annot[GMT_PRIMARY].id, txtcolor, text);
 								S[TXT]->data[GMT_X][krow[TXT]] = x_off + off_tt;
 								S[TXT]->data[GMT_Y][krow[TXT]] = row_base_y + d_off + s_shift;
 								S[TXT]->text[krow[TXT]++] = strdup (buffer);
@@ -2124,7 +2124,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 								S[PAR] = D[PAR]->table[0]->segment[n_para] = GMT_Alloc_Segment (GMT->parent, GMT_WITH_STRINGS, n_par_lines, 0U, NULL, NULL);
 							if (!flush_paragraph) {	/* No header record, create one and add as segment header */
 								d_off = 0.5 * (Ctrl->D.spacing - FONT_HEIGHT_PRIMARY) * GMT->current.setting.font_annot[GMT_PRIMARY].size / PSL_POINTS_PER_INCH;
-								sprintf (buffer, "%g %g 0 %gp,%d,%s TL %gi %gi j", col_left_x, row_base_y - d_off, GMT->current.setting.font_annot[GMT_PRIMARY].size, GMT->current.setting.font_annot[GMT_PRIMARY].id, txtcolor, one_line_spacing, Ctrl->D.R.dim[GMT_X] - 2.0 * Ctrl->C.off[GMT_X]);
+								snprintf(buffer, sizeof(buffer), "%g %g 0 %gp,%d,%s TL %gi %gi j", col_left_x, row_base_y - d_off, GMT->current.setting.font_annot[GMT_PRIMARY].size, GMT->current.setting.font_annot[GMT_PRIMARY].id, txtcolor, one_line_spacing, Ctrl->D.R.dim[GMT_X] - 2.0 * Ctrl->C.off[GMT_X]);
 								S[PAR]->header = strdup (buffer);
 								GMT_Report (API, GMT_MSG_DEBUG, "PAR: %s\n", buffer);
 							}
@@ -2142,7 +2142,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 						case 'V':	/* Vertical line from here to next V: V offset pen */
 							n_scan = gmt_sscanf_n(&line[2], "%s %s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 							if (n_scan == 1) {	/* Assume user forgot to give offset as he/she wants 0 */
-								strcpy (txt_b, txt_a);
+								gmt_strcpy_n(txt_b, sizeof(txt_b), txt_a);
 								strcpy (txt_a, "0");
 							}
 							if (v_line_draw_now) {	/* Second time, now draw line */
@@ -2216,7 +2216,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 		if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_LINE, GMT_IN|GMT_IS_REFERENCE, D[FRONT], string) != GMT_NOERROR) {
 			Return (API->error);
 		}
-		sprintf (buffer, "-R0/%g/0/%g %s -O -K -N -Sf0.1i %s --GMT_HISTORY=readonly", GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], J_arg, string);
+		snprintf(buffer, sizeof(buffer), "-R0/%g/0/%g %s -O -K -N -Sf0.1i %s --GMT_HISTORY=readonly", GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], J_arg, string);
 		GMT_Report (API, GMT_MSG_DEBUG, "RUNNING: FRONT: gmt %s %s\n", plot_points[ID], buffer);
 		if (GMT_Call_Module (API, plot_points[ID], GMT_MODULE_CMD, buffer) != GMT_NOERROR) {	/* Plot the fronts */
 			Return (API->error);
@@ -2238,7 +2238,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 		if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_LINE, GMT_IN|GMT_IS_REFERENCE, D[QLINE], string) != GMT_NOERROR) {
 			Return (API->error);
 		}
-		sprintf (buffer, "-R0/%g/0/%g %s -O -K -N -Sqn1 %s --GMT_HISTORY=readonly", GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], J_arg, string);
+		snprintf(buffer, sizeof(buffer), "-R0/%g/0/%g %s -O -K -N -Sqn1 %s --GMT_HISTORY=readonly", GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], J_arg, string);
 		GMT_Report (API, GMT_MSG_DEBUG, "RUNNING: QLINE: gmt %s %s\n", plot_points[ID], buffer);
 		if (GMT_Call_Module (API, plot_points[ID], GMT_MODULE_CMD, buffer) != GMT_NOERROR) {	/* Plot the quoted lines */
 			Return (API->error);
@@ -2260,7 +2260,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 		if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_LINE, GMT_IN|GMT_IS_REFERENCE, D[DLINE], string) != GMT_NOERROR) {
 			Return (API->error);
 		}
-		sprintf (buffer, "-R0/%g/0/%g %s -O -K -N -S~n1:+sc0.1 %s --GMT_HISTORY=readonly", GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], J_arg, string);
+		snprintf(buffer, sizeof(buffer), "-R0/%g/0/%g %s -O -K -N -S~n1:+sc0.1 %s --GMT_HISTORY=readonly", GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], J_arg, string);
 		GMT_Report (API, GMT_MSG_DEBUG, "RUNNING: DLINE: gmt %s %s\n", plot_points[ID], buffer);
 		if (GMT_Call_Module (API, plot_points[ID], GMT_MODULE_CMD, buffer) != GMT_NOERROR) {	/* Plot the decorated lines */
 			Return (API->error);
@@ -2283,7 +2283,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 			Return (API->error);
 		}
 		/* Because the sizes internally are in inches we must tell plot that inch is the current length unit */
-		sprintf (buffer, "-R0/%g/0/%g %s -O -K -N -S %s --PROJ_LENGTH_UNIT=inch --GMT_HISTORY=readonly", GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], J_arg, string);
+		snprintf(buffer, sizeof(buffer), "-R0/%g/0/%g %s -O -K -N -S %s --PROJ_LENGTH_UNIT=inch --GMT_HISTORY=readonly", GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], J_arg, string);
 		GMT_Report (API, GMT_MSG_DEBUG, "RUNNING: SYM: gmt %s %s\n", plot_points[ID], buffer);
 		if (GMT_Call_Module (API, plot_points[ID], GMT_MODULE_CMD, buffer) != GMT_NOERROR) {	/* Plot the symbols */
 			Return (API->error);
@@ -2307,7 +2307,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 		if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_NONE, GMT_IN|GMT_IS_REFERENCE, D[TXT], string) != GMT_NOERROR) {
 			Return (API->error);
 		}
-		sprintf (buffer, "-R0/%g/0/%g %s -O -K -N -F+f+j %s --GMT_HISTORY=readonly", GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], J_arg, string);
+		snprintf(buffer, sizeof(buffer), "-R0/%g/0/%g %s -O -K -N -F+f+j %s --GMT_HISTORY=readonly", GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], J_arg, string);
 		GMT_Report (API, GMT_MSG_DEBUG, "RUNNING: TXT: gmt %s %s\n", plot_text[ID], buffer);
 		if (GMT_Call_Module (API, plot_text[ID], GMT_MODULE_CMD, buffer) != GMT_NOERROR) {	/* Plot the symbol labels */
 			Return (API->error);
@@ -2330,7 +2330,7 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 		if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_TEXT, GMT_IN|GMT_IS_REFERENCE, D[PAR], string) != GMT_NOERROR) {
 			Return (API->error);
 		}
-		sprintf (buffer, "-R0/%g/0/%g %s -O -K -N -M -F+a+f+j %s --GMT_HISTORY=readonly", GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], J_arg, string);
+		snprintf(buffer, sizeof(buffer), "-R0/%g/0/%g %s -O -K -N -M -F+a+f+j %s --GMT_HISTORY=readonly", GMT->current.proj.rect[XHI], GMT->current.proj.rect[YHI], J_arg, string);
 		GMT_Report (API, GMT_MSG_DEBUG, "RUNNING: PAR: gmt %s %s\n", plot_text[ID], buffer);
 		if (GMT_Call_Module (API, plot_text[ID], GMT_MODULE_CMD, buffer) != GMT_NOERROR) {	/* Plot paragraphs */
 			Return (API->error);
@@ -2366,9 +2366,9 @@ EXTERN_MSC int GMT_pslegend (void *V_API, int mode, void *args) {
 			if (gmt_M_is_verbose (GMT, GMT_MSG_DEBUG)) {
 				char file[PATH_MAX] = {""};
 				if (API->tmp_dir)	/* Use the established temp directory */
-					sprintf (file, "%s/%s", API->tmp_dir, dname[id]);
+					snprintf(file, sizeof(file), "%s/%s", API->tmp_dir, dname[id]);
 				else	/* Must dump it in current directory */
-					sprintf (file, "%s", dname[id]);
+					snprintf(file, sizeof(file), "%s", dname[id]);
 				if (GMT_Write_Data (API, GMT_IS_DATASET, GMT_IS_FILE, GMT_IS_LINE, GMT_IO_RESET, NULL, file, D[id]) != GMT_NOERROR) {
 					GMT_Report (API, GMT_MSG_DEBUG, "Dumping data to %s failed\n", file);
 				}

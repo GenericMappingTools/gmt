@@ -857,7 +857,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSVELO_CTRL *Ctrl, struct GMT_OPT
 					c[0] = '\0';	/* Temporarily chop off the font specification */
 				}
  				if (strchr ("er", opt->arg[0])) {	/* Error ellipse with vector symbol for -Se and -Sr */
-					strncpy (txt, &opt->arg[1], GMT_LEN256);	/* Copy of the args after -Se|r */
+					gmt_strcpy_n(txt, sizeof(txt), &opt->arg[1]);	/* Copy of the args after -Se|r */
 					n = 0;
 					if (strchr (txt, '/')) {	/* We clearly have scale/confidence and possibly /fontsize (deprecated) */
 						while (txt[n] && txt[n] != '/') n++; txt[n++] = 0;	/* Hide the /confidence part */
@@ -873,7 +873,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSVELO_CTRL *Ctrl, struct GMT_OPT
 					if (opt->arg[1]) Ctrl->S.scale = gmt_M_to_inch (GMT, &opt->arg[1]);
 				}
 				else if (opt->arg[0] == 'w') {	/* Rotational wedge */
-					strncpy (txt, &opt->arg[1], GMT_LEN256);
+					gmt_strcpy_n(txt, sizeof(txt), &opt->arg[1]);
 					n = 0;
 					if (strchr (txt, '/')) {	/* We clearly have scale/wedgemag  */
 						while (txt[n] && txt[n] != '/') n++; txt[n++] = 0;	/* Hide the /wedgemag part */

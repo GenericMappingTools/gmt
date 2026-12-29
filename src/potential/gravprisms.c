@@ -1087,7 +1087,7 @@ EXTERN_MSC int GMT_gravprisms (void *V_API, int mode, void *args) {
 		}
 		gmt_M_free (GMT, x_obs);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Create %s\n", Ctrl->G.file);
-		sprintf (remark, "Calculated 3-D %s", kind[Ctrl->F.mode]);
+		snprintf(remark, sizeof(remark), "Calculated 3-D %s", kind[Ctrl->F.mode]);
 		if (GMT_Set_Comment (API, GMT_IS_GRID, GMT_COMMENT_IS_REMARK, remark, G)) {
 			error = API->error;
 			goto end_it_all;

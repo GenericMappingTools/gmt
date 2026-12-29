@@ -927,7 +927,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDVIEW_CTRL *Ctrl, struct GMT_OP
 					char txt_a[GMT_LEN256] = {""};
 					n = j+1;
 					while (opt->arg[n] && opt->arg[n] != ',' && opt->arg[n] != '/') n++;	/* Wind until end or , or / */
-					strncpy (txt_a, opt->arg, n);	txt_a[n] = '\0';
+					gmt_substr_n(txt_a, sizeof(txt_a), opt->arg, n);
 					if (gmt_colorname2index (GMT, txt_a) >= 0)	/* Found a colorname: reset j to 0 and parse normally */
 						j = id = 0;
 					else	/* Got a type, set the id index accordingly */
@@ -1148,18 +1148,18 @@ EXTERN_MSC int GMT_grdview(void *V_API, int mode, void *args) {
 					Return (API->error);
 			}
 			else
-				strcpy (data_file, Ctrl->I.file);
+				gmt_strcpy_n(data_file, sizeof(data_file), Ctrl->I.file);
 		}
 		else if (Topo->data) {	/* If not NULL it means we have a tiled and blended grid, use as is */
 			if (GMT_Open_VirtualFile (API, GMT_IS_GRID, GMT_IS_SURFACE, GMT_IN|GMT_IS_REFERENCE, Topo, data_file))
 				Return (API->error);
 		}
 		else
-				strcpy (data_file, Ctrl->In.file);
+				gmt_strcpy_n(data_file, sizeof(data_file), Ctrl->In.file);
 
 		/* Prepare the grdgradient arguments using selected -A -N */
 		gmt_filename_set (data_file);	/* Replace any spaces with ASCII 29 */
-		sprintf (cmd, "%s -G%s -A%s -N%s+a%s -R%.16g/%.16g/%.16g/%.16g --GMT_HISTORY=readonly",
+		snprintf(cmd, sizeof(cmd), "%s -G%s -A%s -N%s+a%s -R%.16g/%.16g/%.16g/%.16g --GMT_HISTORY=readonly",
 			data_file, int_grd, Ctrl->I.azimuth, Ctrl->I.method, Ctrl->I.ambient, wesn[XLO], wesn[XHI], wesn[YLO], wesn[YHI]);
 		/* Call the grdgradient module */
 		GMT_Report (API, GMT_MSG_INFORMATION, "Calling grdgradient with args %s\n", cmd);

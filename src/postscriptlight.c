@@ -1025,7 +1025,7 @@ static void psl_set_path_arrays (struct PSL_CTRL *PSL, const char *prefix, doubl
 		if (((i+1)%10) == 0) PSL_command (PSL, "\n\t");
 	}
 	PSL_command (PSL, "] def\n");
-	sprintf (txt, "%s_n", prefix);
+	snprintf(txt, sizeof(txt), "%s_n", prefix);
 	psl_set_int_array (PSL, txt, n, npath);
 }
 
@@ -4947,7 +4947,7 @@ int PSL_beginplot (struct PSL_CTRL *PSL, FILE *fp, int orientation, int overlay,
 	if (overlay) {	/* Must issue PSL header - this is the start of a new panel */
 		if (change_charset) {
 			PSL_comment (PSL, "Encode fonts using selected character set: %s\n", PSL->init.encoding);
-			sprintf (PSL_encoding, "PSL_%s", PSL->init.encoding);	/* Prepend the PSL_ prefix */
+			snprintf(PSL_encoding, sizeof(PSL_encoding), "PSL_%s", PSL->init.encoding);	/* Prepend the PSL_ prefix */
 			err = psl_place_encoding (PSL, PSL_encoding);
 			if (err) return err;
 			psl_def_font_encoding (PSL);		/* Initialize book-keeping for font encoding and write font macros */
@@ -5002,7 +5002,7 @@ int PSL_beginplot (struct PSL_CTRL *PSL, FILE *fp, int orientation, int overlay,
 
 		PSL_command (PSL, "%%%%BeginProlog\n");
 		psl_bulkcopy (PSL, "PSL_prologue");	/* General PS code */
-		sprintf (PSL_encoding, "PSL_%s", PSL->init.encoding);	/* Prepend the PSL_ prefix */
+		snprintf(PSL_encoding, sizeof(PSL_encoding), "PSL_%s", PSL->init.encoding);	/* Prepend the PSL_ prefix */
 		err = psl_place_encoding (PSL, PSL_encoding);
 		if (err) return err;
 		psl_def_font_encoding (PSL);		/* Initialize book-keeping for font encoding and write font macros */
@@ -5782,7 +5782,7 @@ int PSL_deftextdim (struct PSL_CTRL *PSL, const char *dim, double fontsize, char
 					PSL_command (PSL, "PSL_last_width neg 0 G ");	/* Rewind position to orig baseline */
 				else if (supersub)	/* Need to remember the width of the subscript */
 					PSL_command (PSL, "/PSL_last_width %d F%d (%s) sw def\n", psl_ip (PSL, small_size), font, ptr);	/* Compute width of subscript text */
-				if (ptr[0]) strcpy (previous, ptr);	/* Keep copy of possibly previous text */
+				if (ptr[0]) snprintf(previous, sizeof(previous), "%s", ptr);	/* Keep copy of possibly previous text */
 			}
 			else
 				last_sub = (last_sup || ptr[0] == 0) ? supersub : false;	/* Only true when this is a possibility */
@@ -5799,7 +5799,7 @@ int PSL_deftextdim (struct PSL_CTRL *PSL, const char *dim, double fontsize, char
 					PSL_command (PSL, "PSL_last_width neg 0 G ");	/* Rewind position to orig baseline */
 				else if (supersub)	/* Need to remember the width of the superscript */
 					PSL_command (PSL, "/PSL_last_width %d F%d (%s) sw def\n", psl_ip (PSL, small_size), font, ptr);	/* Compute width of subscript text */
-				if (ptr[0]) strcpy (previous, ptr);	/* Keep copy of possibly previous text */
+				if (ptr[0]) snprintf(previous, sizeof(previous), "%s", ptr);	/* Keep copy of possibly previous text */
 			}
 			else
 				last_sup = (last_sub || ptr[0] == 0) ? supersub : false;	/* Only true when this is a possibility */
@@ -6109,7 +6109,7 @@ int PSL_plottext (struct PSL_CTRL *PSL, double x, double y, double fontsize, cha
 					PSL_command (PSL, "PSL_last_width neg 0 G ");	/* Rewind position to orig baseline */
 				else if (supersub)	/* Need to remember the width of the subscript */
 					PSL_command (PSL, "/PSL_last_width %d F%d (%s) sw def\n", psl_ip (PSL, small_size), font, ptr);	/* Compute width of subscript text */
-				if (ptr[0]) strcpy (previous, ptr);	/* Keep copy of possibly previous text */
+				if (ptr[0]) snprintf(previous, sizeof(previous), "%s", ptr);	/* Keep copy of possibly previous text */
 			}
 			else
 				last_sub = (last_sup || ptr[0] == 0) ? supersub : false;	/* Only true when this is a possibility */
@@ -6126,7 +6126,7 @@ int PSL_plottext (struct PSL_CTRL *PSL, double x, double y, double fontsize, cha
 					PSL_command (PSL, "PSL_last_width neg 0 G ");	/* Rewind position to orig baseline */
 				else if (supersub)	/* Need to remember the width of the superscript */
 					PSL_command (PSL, "/PSL_last_width %d F%d (%s) sw def\n", psl_ip (PSL, small_size), font, ptr);	/* Compute width of subscript text */
-				if (ptr[0]) strcpy (previous, ptr);	/* Keep copy of possibly previous text */
+				if (ptr[0]) snprintf(previous, sizeof(previous), "%s", ptr);	/* Keep copy of possibly previous text */
 			}
 			else
 				last_sup = (last_sub || ptr[0] == 0) ? supersub : false;	/* Only true when this is a possibility */

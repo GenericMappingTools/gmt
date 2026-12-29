@@ -842,10 +842,10 @@ EXTERN_MSC int GMT_grdcut (void *V_API, int mode, void *args) {
 			Out = gmt_new_record (GMT, NULL, record);	/* The trailing text output record */
 			gmt_format_region (GMT, record, wesn_new);	/* Typeset the -Rw/e/s/n part */
 			gmt_ascii_format_inc (GMT, inc, h->inc[GMT_X], type);
-			strcat (record, " -I"); strcat (record, inc);
+			gmt_strcat_n(record, sizeof(record), " -I"); gmt_strcat_n(record, sizeof(record), inc);
 			type = gmt_get_column_type (GMT, GMT_IN, GMT_Y);
 			gmt_ascii_format_inc (GMT, inc, h->inc[GMT_Y], type);
-			strcat (record, "/");	strcat (record, inc);	/* dlat or yinc */
+			gmt_strcat_n(record, sizeof(record), "/");	gmt_strcat_n(record, sizeof(record), inc);	/* dlat or yinc */
 		}
 		else {
 			Out = gmt_new_record (GMT, out, NULL);	/* The numerical output record */
@@ -1036,7 +1036,7 @@ EXTERN_MSC int GMT_grdcut (void *V_API, int mode, void *args) {
 
 	if (gmt_M_is_verbose (GMT, GMT_MSG_INFORMATION)) {
 		char format[GMT_BUFSIZ];
-		sprintf (format, "\t%s\t%s\t%s\t%s\t%s\t%s\t%%d\t%%d\n", GMT->current.setting.format_float_out,
+		snprintf(format, sizeof(format), "\t%s\t%s\t%s\t%s\t%s\t%s\t%%d\t%%d\n", GMT->current.setting.format_float_out,
 		         GMT->current.setting.format_float_out, GMT->current.setting.format_float_out,
 		         GMT->current.setting.format_float_out, GMT->current.setting.format_float_out,
 		         GMT->current.setting.format_float_out);
@@ -1092,7 +1092,7 @@ EXTERN_MSC int GMT_grdcut (void *V_API, int mode, void *args) {
 				sprintf (driver, "-of GTiff -co COMPRESS=DEFLATE");
 			else
 				sprintf (driver, "-of netCDF -co COMPRESS=DEFLATE -co FORMAT=NC4 -co ZLEVEL=%d -a_nodata NaN", GMT->current.setting.io_nc4_deflation_level);
-			sprintf (cmd, "gdal_translate -projwin %.10lg %.10lg %.10lg %.10lg %s %c%s%c %c%s%c", wesn_new[XLO], wesn_new[YHI], wesn_new[XHI], wesn_new[YLO], driver,
+			snprintf(cmd, sizeof(cmd), "gdal_translate -projwin %.10lg %.10lg %.10lg %.10lg %s %c%s%c %c%s%c", wesn_new[XLO], wesn_new[YHI], wesn_new[XHI], wesn_new[YLO], driver,
 					quote, Ctrl->In.file, quote, quote, Ctrl->G.file, quote);
 			if (c) c[0] = '=';	/* Restore full file name */
 			if (b) b[0] = '+';	/* Restore band requests */
@@ -1102,11 +1102,11 @@ EXTERN_MSC int GMT_grdcut (void *V_API, int mode, void *args) {
 				while ((gmt_strtok_n(GMT, &b[2], ",", &pos, p, sizeof(p)))) {
 					band = atoi (p) + 1;	/* We start counting at 0, GDAL at 1 */
 					sprintf (the_band, " -b %d", band);
-					strcat (cmd, the_band);
+					gmt_strcat_n(cmd, sizeof(cmd), the_band);
 				}
 			}
 			GMT_Report (API, GMT_MSG_INFORMATION, "The gdal_translate command: \n%s\n", cmd);
-			if (system (cmd)) {	/* Execute the gdal_translate command */
+			if ((gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd))) {	/* Execute the gdal_translate command */
 				GMT_Report (API, GMT_MSG_ERROR, "Error calling %s", cmd);
 				Return (GMT_RUNTIME_ERROR);
 			}

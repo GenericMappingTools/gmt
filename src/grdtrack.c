@@ -753,7 +753,7 @@ EXTERN_MSC int GMT_grdtrack (void *V_API, int mode, void *args) {
 	/*---------------------------- This is the grdtrack main code ----------------------------*/
 
 	cmd = GMT_Create_Cmd (API, options);
-	sprintf (run_cmd, "# %s %s", GMT->init.module_name, cmd);	/* Build command line argument string */
+	snprintf(run_cmd, sizeof(run_cmd), "# %s %s", GMT->init.module_name, cmd);	/* Build command line argument string */
 	gmt_M_free (GMT, cmd);
 
 	GMT_Report (API, GMT_MSG_INFORMATION, "Processing input grid(s)\n");

@@ -812,7 +812,7 @@ EXTERN_MSC int GMT_x2sys_cross (void *V_API, int mode, void *args) {
 							continue;	/* Skip this crossover */
 					}
 					if (first_crossover) {
-						sprintf (line, "%s - %s", trk_name[A], trk_name[B]);
+						snprintf(line, sizeof(line), "%s - %s", trk_name[A], trk_name[B]);
 						GMT_Put_Record (API, GMT_WRITE_SEGMENT_HEADER, line);
 						first_crossover = false;
 					}
@@ -996,21 +996,21 @@ EXTERN_MSC int GMT_x2sys_cross (void *V_API, int mode, void *args) {
 					if (first_header) {	/* Write the header record */
 						char *cmd = NULL, *c = GMT->current.setting.io_col_separator;
 						t_or_i = (got_time) ? 't' : 'i';
-						sprintf (line, "Tag: %s", Ctrl->T.TAG);
+						snprintf(line, sizeof(line), "Tag: %s", Ctrl->T.TAG);
 						GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, line);
 						cmd = GMT_Create_Cmd (API, options);
-						sprintf (line, "Command: %s %s", THIS_MODULE_CLASSIC_NAME, cmd);	/* Build command line argument string */
+						snprintf(line, sizeof(line), "Command: %s %s", THIS_MODULE_CLASSIC_NAME, cmd);	/* Build command line argument string */
 						gmt_M_free (GMT, cmd);
 						GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, line);
-						sprintf (line, "%s%s%s%s%c_1%s%c_2%sdist_1%sdist_2%shead_1%shead_2%svel_1%svel_2",
+						snprintf(line, sizeof(line), "%s%s%s%s%c_1%s%c_2%sdist_1%sdist_2%shead_1%shead_2%svel_1%svel_2",
 							s->info[s->out_order[s->x_col]].name, c, s->info[s->out_order[s->y_col]].name, c, t_or_i, c, t_or_i, c, c, c, c, c, c);
 						for (j = 0; j < n_data_col; j++) {
 							col = col_number[j];
 							if (Ctrl->Z.active)
-								sprintf (item, "%s%s_1%s%s_2", c, s->info[s->out_order[col]].name, c, s->info[s->out_order[col]].name);
+								snprintf(item, sizeof(item), "%s%s_1%s%s_2", c, s->info[s->out_order[col]].name, c, s->info[s->out_order[col]].name);
 							else
-								sprintf (item, "%s%s_X%s%s_M", c, s->info[s->out_order[col]].name, c, s->info[s->out_order[col]].name);
-							strcat (line, item);
+								snprintf(item, sizeof(item), "%s%s_X%s%s_M", c, s->info[s->out_order[col]].name, c, s->info[s->out_order[col]].name);
+							gmt_strcat_n(line, sizeof(line), item);
 						}
 						GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, line);
 						first_header = false;
@@ -1030,8 +1030,8 @@ EXTERN_MSC int GMT_x2sys_cross (void *V_API, int mode, void *args) {
 								strcpy (stop[k], "NaN");
 							}
 						}
-						sprintf (info, "%s/%s/%g %s/%s/%g", l_start[SET_A], stop[SET_A], dist[SET_A][n_rec[SET_A]-1], l_start[SET_B], stop[SET_B], dist[SET_B][n_rec[SET_B]-1]);
-						sprintf (line, x2sys_header, trk_name[A], data_set[SET_A].year, trk_name[B], data_set[SET_B].year, info);
+						snprintf(info, sizeof(info), "%s/%s/%g %s/%s/%g", l_start[SET_A], stop[SET_A], dist[SET_A][n_rec[SET_A]-1], l_start[SET_B], stop[SET_B], dist[SET_B][n_rec[SET_B]-1]);
+						snprintf(line, sizeof(line), x2sys_header, trk_name[A], data_set[SET_A].year, trk_name[B], data_set[SET_B].year, info);
 						GMT_Put_Record (API, GMT_WRITE_SEGMENT_HEADER, line);
 						first_crossover = false;
 					}

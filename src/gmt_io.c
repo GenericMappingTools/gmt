@@ -416,11 +416,11 @@ GMT_LOCAL bool gmtio_traverse_dir (const char *file, char *path) {
 		if (d_namlen == 2 && F->d_name[0] == '.' && F->d_name[1] == '.') continue;	/* Skip parent dir */
 #ifdef HAVE_SYS_DIR_H_
 		if (F->d_type == DT_DIR) {	/* Entry is a directory; must search this directory recursively */
-			sprintf (path, "%s/%s", savedpath, F->d_name);
+			snprintf(path, PATH_MAX, "%s/%s", savedpath, F->d_name);
 			ok = gmtio_traverse_dir (file, path);
 		}
 		else if (d_namlen == len && !strcmp (F->d_name, file)) {	/* Found the file in this dir (i.e., F_OK) */
-			sprintf (path, "%s/%s", savedpath, file);
+			snprintf(path, PATH_MAX, "%s/%s", savedpath, file);
 			ok = true;
 		}
 #endif /* HAVE_SYS_DIR_H_ */
@@ -612,7 +612,8 @@ GMT_LOCAL unsigned int gmtio_ogr_decode_aspatial_values (struct GMT_CTRL *GMT, c
 /*! Duplicate in to out, then find the first space not inside quotes and truncate string there */
 GMT_LOCAL void gmtio_copy_and_truncate_quotes (char *out, char *in) {
 	bool quote = false;
-	while (*in && (quote || *in != ' ')) {
+	char *end = out + GMT_BUFSIZ - 1;	/* All callers pass char[GMT_BUFSIZ] */
+	while (*in && out < end && (quote || *in != ' ')) {
 		*out++ = *in;	/* Copy char */
 		if (*in++ == '\"') quote = !quote;	/* Wind to next space except skip if inside double quotes */
 	}
@@ -621,7 +622,7 @@ GMT_LOCAL void gmtio_copy_and_truncate_quotes (char *out, char *in) {
 
 GMT_LOCAL void gmtio_copy_and_truncate (char *out, char *in) {
 	if (strchr (in, ' ') && !strchr (in, '\"'))	/* Has spaces yet no quotes... assume we can get the line as is */
-		strcpy (out, in);
+		snprintf(out, GMT_BUFSIZ, "%s", in);
 	else
 		gmtio_copy_and_truncate_quotes (out, in);
 }
@@ -1007,8 +1008,8 @@ GMT_LOCAL unsigned int gmtio_assign_aspatial_cols (struct GMT_CTRL *GMT) {
 				tvalue[len-1] = '\0';
 				pos = 1;
 			}
-			if (nt) strcat (GMT->current.io.curr_trailing_text, GMT->current.setting.io_col_separator);
-			strncat (GMT->current.io.curr_trailing_text, &tvalue[pos], GMT_BUFSIZ-1);
+			if (nt) gmt_strcat_n(GMT->current.io.curr_trailing_text, sizeof(GMT->current.io.curr_trailing_text), GMT->current.setting.io_col_separator);
+			gmt_strcat_n(GMT->current.io.curr_trailing_text, sizeof(GMT->current.io.curr_trailing_text), &tvalue[pos]);
 			GMT->current.io.record.text = GMT->current.io.curr_trailing_text;	/* Since it may not have been set */
 			nt++;
 		}
@@ -1031,11 +1032,11 @@ GMT_LOCAL unsigned int gmtio_type_index (unsigned int type) {
 void gmt_list_aspatials (struct GMT_CTRL *GMT, char buffer[]) {
 	char item[GMT_LEN64] = {""};
 	unsigned int type;
-	sprintf (buffer, "Aspatial columns:");
+	snprintf(buffer, GMT_BUFSIZ, "Aspatial columns:");
 	for (unsigned int k = 0; k < GMT->common.a.n_aspatial; k++) {
 		type = gmtio_type_index (GMT->common.a.type[k]);
-		sprintf (item, " %s[%s]", GMT->common.a.name[k], GMT_type[type]);
-		strcat (buffer, item);
+		snprintf(item, sizeof(item), " %s[%s]", GMT->common.a.name[k], GMT_type[type]);
+		gmt_strcat_n(buffer, GMT_BUFSIZ, item);
 	}
 }
 
@@ -2352,7 +2353,7 @@ GMT_LOCAL int gmtio_scanf_clock (struct GMT_CTRL *GMT, char *s, double *val) {
 		char item[GMT_LEN32] = {""};
 		strncpy (item, s, 2U);			if (item[0]) hh = atoi (item), k++;
 		strncpy (item, &s[2], 2U);		if (item[0]) mm = atoi (item), k++;
-		strncpy (item, &s[4], GMT_LEN32);	if (item[0]) ss = atof (item), k++;
+		gmt_strcpy_n(item, sizeof(item), &s[4]);	if (item[0]) ss = atof (item), k++;
 	}
 	if (k == 0) return (GMT_NOTSET);
 	if (hh < 0 || hh > hh_limit) return (GMT_NOTSET);
@@ -2646,11 +2647,11 @@ int gmt_scanf_float (struct GMT_CTRL *GMT, char *s, double *val) {
 	if (k == 1) return (GMT_IS_NAN);	/* A string ending in e would be invalid  */
 	/* Make a copy of s in scopy, mapping the d or D to an e */
 	j = strlen (s);
-	if (j > GMT_LEN64) return (GMT_IS_NAN);
+	if (j >= GMT_LEN64) return (GMT_IS_NAN);
 	j -= k;
 	strncpy (scopy, s, j);
 	scopy[j] = 'e';
-	strncpy (&scopy[j+1], &p[1], GMT_LEN64-1);
+	gmt_strcpy_n(&scopy[j+1], sizeof(scopy)-j-1, &p[1]);
 	x = strtod (scopy, &p);
 	if (p[0] != 0) return (GMT_IS_NAN);
 	*val = x;
@@ -2925,9 +2926,9 @@ GMT_LOCAL void gmtio_build_text_from_ogr (struct GMT_CTRL *GMT, struct GMT_DATAS
 			case GMT_IS_W:	/* Format -W<pen> */
 			case GMT_IS_Z:	/* Format -Z<value> */
 				virt_col = abs (GMT->common.a.col[col]) - 1;	/* So -3 becomes 2 etc */
-				if (space) strcat (buffer, " ");
-				strncat (buffer, sflag[virt_col], GMT_BUFSIZ-1);
-				strncat (buffer, T[GMT->common.a.ogr[col]], GMT_BUFSIZ-1);
+				if (space) gmt_strcat_n(buffer, GMT_BUFSIZ, " ");
+				gmt_strcat_n(buffer, GMT_BUFSIZ, sflag[virt_col]);
+				gmt_strcat_n(buffer, GMT_BUFSIZ, T[GMT->common.a.ogr[col]]);
 				space = true;
 				break;
 			default:	/* Regular column cases are skipped */
@@ -2945,8 +2946,8 @@ GMT_LOCAL void gmtio_build_segheader_from_ogr (struct GMT_CTRL *GMT, unsigned in
 	gmtio_build_text_from_ogr (GMT, S, buffer);	/* Fill in the buffer for -D, -G, Z etc */
 
 	if (gmt_polygon_is_hole (GMT, S))		/* Indicate this is a polygon hole [Default is perimeter] */
-		strcat (buffer, " -Ph");
-	if (S->header && buffer[0] && strcmp (S->header, buffer)) {strcat (buffer, " "); strncat (buffer, S->header, GMT_BUFSIZ-1);}	/* Append rest of previous header */
+		gmt_strcat_n(buffer, sizeof(buffer), " -Ph");
+	if (S->header && buffer[0] && strcmp (S->header, buffer)) {gmt_strcat_n(buffer, sizeof(buffer), " "); gmt_strcat_n(buffer, sizeof(buffer), S->header);}	/* Append rest of previous header */
 	if (S->header) gmt_M_str_free (S->header);
 	S->header = strdup (buffer);
 }
@@ -3571,7 +3572,7 @@ GMT_LOCAL unsigned int gmtio_examine_current_record (struct GMT_CTRL *GMT, char 
 		if (gmt_M_is_verbose (GMT, GMT_MSG_INFORMATION) && col <= 50) {	/* Tell user how we interpreted their first record, but not for excessively long records */
 			k = gmtio_get_type_name_index (got);
 			if (col>1) strcat (message, ",");
-			strncat (message, GMT_coltype_name[k], GMT_BUFSIZ-1);
+			gmt_strcat_n(message, sizeof(message), GMT_coltype_name[k]);
 			if (col == 50) strcat (message, ",...");
 		}
 		*tpos = pos;
@@ -3625,7 +3626,7 @@ GMT_LOCAL unsigned int gmtio_examine_current_record (struct GMT_CTRL *GMT, char 
 				k = gmtio_get_coltype_name_index (GMT, GMT_IN, pos);
 				if (pos < 50) {
 					if (pos) strcat (message, ",");
-					strncat (message, GMT_coltype_name[k], GMT_BUFSIZ-1);
+					gmt_strcat_n(message, sizeof(message), GMT_coltype_name[k]);
 					if (pos == 49) strcat (message, ",...");
 				}
 			}
@@ -3642,7 +3643,7 @@ GMT_LOCAL unsigned int gmtio_examine_current_record (struct GMT_CTRL *GMT, char 
 				k = gmtio_get_coltype_name_index (GMT, GMT_OUT, col);
 				if (pos < 50) {
 					if (pos) strcat (message, ",");
-					strncat (message, GMT_coltype_name[k], GMT_BUFSIZ-1);
+					gmt_strcat_n(message, sizeof(message), GMT_coltype_name[k]);
 					if (pos == 49) strcat (message, ",...");
 				}
 			}
@@ -3774,13 +3775,13 @@ GMT_LOCAL void *gmtio_ascii_input (struct GMT_CTRL *GMT, FILE *fp, uint64_t *n, 
 						gmt_fgets (GMT, &line[1], GMT_BUFSIZ-1, fp);	/* Start at position 1 since # placed already and required for gmtio_ogr_parser to work */
 						gmtio_ogr_parser (GMT, line);	/* Parsed a GMT/OGR record */
 						gmtio_build_text_from_ogr (GMT, NULL, GMT->current.io.segment_header);	/* Fill in the buffer for -D, -G, Z etc */
-						if (strstr (line, "@H")) strcat (GMT->current.io.segment_header, " -Ph");	/* Sometimes a @P or @H record instead */
+						if (strstr (line, "@H")) gmt_strcat_n(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), " -Ph");	/* Sometimes a @P or @H record instead */
 						/* May also have a second comment record with just @P or @ H so check for this case */
 						if ((c = fgetc (fp)) == '#') {	/* Possibly, this record starts with a comment character # */
 							line[0] = (char)c;	/* Since we ate the # already we place it here manually */
 							gmt_fgets (GMT, &line[1], GMT_BUFSIZ-1, fp);	/* Start at position 1 since # placed already and required for gmtio_ogr_parser to work */
 							gmtio_ogr_parser (GMT, line);	/* Parse a possible GMT/OGR record (just returns if no OGR data there) */
-							if (strstr (line, "@H")) strcat (GMT->current.io.segment_header, " -Ph");	/* Add the hole designation to the polygon option */
+							if (strstr (line, "@H")) gmt_strcat_n(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), " -Ph");	/* Add the hole designation to the polygon option */
 						}
 						else	/* Not a comment record; put that character back on the stream and move on */
 							ungetc (c, fp);
@@ -3850,7 +3851,7 @@ GMT_LOCAL void *gmtio_ascii_input (struct GMT_CTRL *GMT, FILE *fp, uint64_t *n, 
 					}
 					else if (n_cols_this_record == 0 && start_of_text) {	/* All text */
 						GMT->current.io.input = &gmtlib_ascii_textinput;	/* Override and use ASCII text mode */
-						strcpy (GMT->current.io.curr_trailing_text, line);
+						gmt_strcpy_n(GMT->current.io.curr_trailing_text, sizeof(GMT->current.io.curr_trailing_text), line);
 						GMT->current.io.record.text = GMT->current.io.curr_trailing_text;
 						GMT->current.io.record.data = NULL;
 						*n = 1ULL;			/* We always return 1 item as there are no columns */
@@ -4018,11 +4019,11 @@ GMT_LOCAL int gmtio_write_table (struct GMT_CTRL *GMT, void *dest, unsigned int 
 	append = (dest_type == GMT_IS_FILE && dest && ((char *)dest)[0] == '>');	/* Want to append to existing file */
 
 	if (use_GMT_io) {	/* Use GMT->current.io.info settings to determine if input is ASCII/binary, else it defaults to ASCII */
-		strcpy (open_mode, (append) ? GMT->current.io.a_mode : GMT->current.io.w_mode);
+		gmt_strcpy_n(open_mode, sizeof(open_mode), (append) ? GMT->current.io.a_mode : GMT->current.io.w_mode);
 		ASCII = !GMT->common.b.active[GMT_OUT];
 	}
 	else {			/* Force ASCII mode */
-		strcpy (open_mode, (append) ? "a" : "w");
+		gmt_strcpy_n(open_mode, sizeof(open_mode), (append) ? "a" : "w");
 		ASCII = true;
 		GMT->current.io.output = GMT->session.output_ascii;	/* Override and use ASCII mode */
 	}
@@ -4240,7 +4241,7 @@ GMT_LOCAL int gmtio_nc_inq_varid (int ncid, const char *varnm, int *grpid, int *
 	char str[GMT_LEN64];
 	int status;
 
-	strcpy (str, varnm);
+	gmt_strcpy_n(str, sizeof(str), varnm);
 	if ((pstr = strrchr (str, '/'))) {
 		pstr[0] = '\0';
 		status = nc_inq_grp_full_ncid (ncid, str, grpid);
@@ -5131,9 +5132,9 @@ int gmtlib_write_dataset (struct GMT_CTRL *GMT, void *dest, unsigned int dest_ty
 
 	if (dest_type == GMT_IS_FILE && dest && ((char *)dest)[0] == '>') append = 1;	/* Want to append to existing file */
 	if (use_GMT_io)	/* Use GMT->current.io.info settings to determine if input is ASCII/binary, else it defaults to ASCII */
-		strcpy (open_mode, (append) ? GMT->current.io.a_mode : GMT->current.io.w_mode);
+		gmt_strcpy_n(open_mode, sizeof(open_mode), (append) ? GMT->current.io.a_mode : GMT->current.io.w_mode);
 	else			/* Force ASCII mode */
-		strcpy (open_mode, (append) ? "a" : "w");
+		gmt_strcpy_n(open_mode, sizeof(open_mode), (append) ? "a" : "w");
 	GMT->current.io.record_type[GMT_OUT] = D->type;
 
 	gmt_check_abstime_format (GMT, D, 20);	/* If some columns are absolute time destined for ASCII formatting, we may need to change FORMAT_CLOCK_OUT template */
@@ -5276,11 +5277,11 @@ FILE * gmt_fopen (struct GMT_CTRL *GMT, const char *filename, const char *mode) 
 					snprintf (cmd, GMT_BUFSIZ+GMT_LEN256, "ogr2ogr -f \"GMT\" \"%s\" \"%s\"", GMT->current.io.tempfile, c);
 #endif
 					GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Running %s\n", cmd);
-					if ((error = system (cmd))) {
+					if ((error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd)))) {
 						GMT_Report (GMT->parent, GMT_MSG_ERROR, "System call [%s] FAILED with error %d.\n", cmd, error);
 						return NULL;
 					}
-					sprintf (GMT->current.io.filename[GMT_IN], "%s <converted from %s via ogr2ogr>", GMT->current.io.tempfile, c);
+					snprintf(GMT->current.io.filename[GMT_IN], sizeof(GMT->current.io.filename[GMT_IN]), "%s <converted from %s via ogr2ogr>", GMT->current.io.tempfile, c);
 					c = GMT->current.io.tempfile;	/* Open this temporary instead */
 				}
 				fd = fopen (c, mode);
@@ -5470,14 +5471,14 @@ char *gmtlib_getuserpath (struct GMT_CTRL *GMT, const char *stem, char *path) {
 	if (stem[0] == '/')
 #endif
 	{
-		if (!access (stem, R_OK)) return (strcpy (path, stem));	/* Yes, found it */
+		if (!access (stem, R_OK)) { snprintf(path, PATH_MAX, "%s", stem); return (path); }	/* Yes, found it */
 		return (NULL);	/* No file found, give up */
 	}
 
 	/* In isolation mode (when GMT->session.TMPDIR is defined), we first look there */
 
 	if (GMT->session.TMPDIR) {
-		sprintf (path, "%s/%s", GMT->session.TMPDIR, stem);
+		snprintf(path, PATH_MAX, "%s/%s", GMT->session.TMPDIR, stem);
 		if (!access (path, R_OK)) return (path);
 	}
 
@@ -5486,13 +5487,13 @@ char *gmtlib_getuserpath (struct GMT_CTRL *GMT, const char *stem, char *path) {
 
 	if (!access (stem, R_OK)) {
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Found file %s\n", stem);
-		return (strcpy (path, stem));	/* Yes, found it */
+		{ snprintf(path, PATH_MAX, "%s", stem); return (path); }	/* Yes, found it */
 	}
 
 	/* If still not found, see if there is a file in the GMT_{HOME,USER}DIR directories */
 
 	if (GMT->session.HOMEDIR) {
-		sprintf (path, "%s/%s", GMT->session.HOMEDIR, stem);
+		snprintf(path, PATH_MAX, "%s/%s", GMT->session.HOMEDIR, stem);
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Look for file %s\n", path);
 		if (!access (path, R_OK)) {
 			GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Found file %s\n", path);
@@ -5501,17 +5502,17 @@ char *gmtlib_getuserpath (struct GMT_CTRL *GMT, const char *stem, char *path) {
 	}
 	if (GMT->session.USERDIR) {
 		if (strstr (stem, ".SRTMGL1.")) /* Special srtm1 subdirs */
-			sprintf (path, "%s/server/srtm1/%s", GMT->session.USERDIR, stem);
+			snprintf(path, PATH_MAX, "%s/server/srtm1/%s", GMT->session.USERDIR, stem);
 		else if (strstr (stem, ".SRTMGL3.")) /* Special srtm3 subdirs */
-			sprintf (path, "%s/server/srtm3/%s", GMT->session.USERDIR, stem);
+			snprintf(path, PATH_MAX, "%s/server/srtm3/%s", GMT->session.USERDIR, stem);
 		else {
-			sprintf (path, "%s/%s", GMT->session.USERDIR, stem);
+			snprintf(path, PATH_MAX, "%s/%s", GMT->session.USERDIR, stem);
 			GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Look for file %s\n", path);
 			if (!access (path, R_OK)) {
 				GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Found file %s\n", path);
 				return (path);
 			}
-			sprintf (path, "%s/server/%s", GMT->session.USERDIR, stem);
+			snprintf(path, PATH_MAX, "%s/server/%s", GMT->session.USERDIR, stem);
 			GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Look for file %s\n", path);
 			if (!access (path, R_OK)) {
 				GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Found file %s\n", path);
@@ -5520,7 +5521,7 @@ char *gmtlib_getuserpath (struct GMT_CTRL *GMT, const char *stem, char *path) {
 		}
 	}
 	if (GMT->session.CACHEDIR) {
-		sprintf (path, "%s/%s", GMT->session.CACHEDIR, stem);
+		snprintf(path, PATH_MAX, "%s/%s", GMT->session.CACHEDIR, stem);
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Look for file %s\n", path);
 		if (!access (path, R_OK)) {
 			GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Found file %s\n", path);
@@ -5554,7 +5555,7 @@ char *gmt_getdatapath (struct GMT_CTRL *GMT, const char *stem, char *path, int m
 
 	if (!access (stem, F_OK)) {	/* Yes, found it */
 		if (mode == F_OK || gmtio_file_is_readable (GMT, (char *)stem)) {	/* Yes, found it or can read it */
-			strcpy (path, stem);
+			snprintf(path, PATH_MAX, "%s", stem);
 			if (mode == R_OK) GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Found readable file %s\n", path);
 			return (path);
 		}
@@ -5587,12 +5588,12 @@ char *gmt_getdatapath (struct GMT_CTRL *GMT, const char *stem, char *path, int m
 #ifdef HAVE_DIRENT_H_
 			if (dir[L-1] == '/' || (gmt_M_compat_check (GMT, 4) && dir[L-1] == '*')) {	/* Must search recursively from this dir */
 				N = (dir[L-1] == '/') ? L - 1 : L - 2;
-				strncpy (path, dir, N);	path[N] = 0;
+				gmt_substr_n(path, PATH_MAX, dir, N);
 				found = gmtio_traverse_dir (stem, path);
 			}
 			else {
 #endif /* HAVE_DIRENT_H_ */
-				sprintf (path, "%s/%s", dir, stem);
+				snprintf(path, PATH_MAX, "%s/%s", dir, stem);
 				found = (!access (path, F_OK));
 #ifdef HAVE_DIRENT_H_
 			}
@@ -5620,11 +5621,11 @@ char *gmt_getdatapath (struct GMT_CTRL *GMT, const char *stem, char *path, int m
 		if (subdir == NULL) return (NULL);	/* No dirs found, give up */
 		d = 0;
 		while (!found && subdir[d]) {	/* Look through planetary subdirectories under /server (e.g. /server/earth) */
-			sprintf (path, "%s/%s/", udir[3], subdir[d]);
+			snprintf(path, PATH_MAX, "%s/%s/", udir[3], subdir[d]);
 			if ((subsubdir = gmtlib_get_dirs (GMT, path))) {	/* Now look in any sub-subdirs (e.g., /server/earth/earth_relief) */
 				unsigned int s = 0;
 				while (!found && subsubdir[s]) {
-					sprintf (path, "%s/%s/%s/%s", udir[3], subdir[d], subsubdir[s], stem);
+					snprintf(path, PATH_MAX, "%s/%s/%s/%s", udir[3], subdir[d], subsubdir[s], stem);
 					found = (!access (path, F_OK));
 					s++;
 				}
@@ -5656,7 +5657,7 @@ char *gmt_getsharepath (struct GMT_CTRL *GMT, const char *subdir, const char *st
 
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "GMT: 0. Will try to find subdir=%s stem = %s suffix=%s\n", subdir, stem, suffix);
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "GMT: 1. gmt_getsharepath trying current dir\n");
-	sprintf (path, "%s%s", stem, suffix);
+	snprintf(path, PATH_MAX, "%s%s", stem, suffix);
 
 	if (!access (path, mode)) {	/* Yes, found it in current directory */
 		/* But is it nonzero size? */
@@ -5682,11 +5683,11 @@ try_other_paths:
 	if (GMT->session.USERDIR) {
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "GMT: 2. gmt_getsharepath trying USERDIR %s\n", GMT->session.USERDIR);
 		/* Try to get file from $GMT_USERDIR */
-		sprintf (path, "%s/%s%s", GMT->session.USERDIR, stem, suffix);
+		snprintf(path, PATH_MAX, "%s/%s%s", GMT->session.USERDIR, stem, suffix);
 		if (!access (path, mode)) return (path);
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "GMT: 3. gmt_getsharepath trying USERDIR subdir %s/%s\n", GMT->session.USERDIR, subdir);
 		/* Try to get file from $GMT_USERDIR/subdir */
-		sprintf (path, "%s/%s/%s%s", GMT->session.USERDIR, subdir, stem, suffix);
+		snprintf(path, PATH_MAX, "%s/%s/%s%s", GMT->session.USERDIR, subdir, stem, suffix);
 		if (!access (path, mode)) return (path);
 	}
 
@@ -5694,14 +5695,14 @@ try_other_paths:
 
 	if (subdir) {
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "GMT: 4. gmt_getsharepath trying SHAREDIR subdir %s/%s\n", GMT->session.SHAREDIR, subdir);
-		sprintf (path, "%s/%s/%s%s", GMT->session.SHAREDIR, subdir, stem, suffix);
+		snprintf(path, PATH_MAX, "%s/%s/%s%s", GMT->session.SHAREDIR, subdir, stem, suffix);
 		if (!access (path, R_OK)) return (path);
 	}
 
 	/* Lastly try to get file from $GMT_SHAREDIR */
 
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "GMT: 5. gmt_getsharepath trying SHAREDIR %s\n", GMT->session.SHAREDIR);
-	sprintf (path, "%s/%s%s", GMT->session.SHAREDIR, stem, suffix);
+	snprintf(path, PATH_MAX, "%s/%s%s", GMT->session.SHAREDIR, stem, suffix);
 	if (!access (path, R_OK)) return (path);
 
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "GMT: 6. gmt_getsharepath failed\n");
@@ -5793,7 +5794,7 @@ int gmt_access (struct GMT_CTRL *GMT, const char* filename, int mode) {
 	if (mode == R_OK || mode == F_OK) {	/* Look in special directories when reading or just checking for existence */
 		char path[PATH_MAX] = {""};
 		if ((k_data = gmt_remote_no_extension (GMT->parent, filename)) != GMT_NOTSET)	/* A remote @filename_xxm|s grid without extension */
-			strcat (file, GMT->parent->remote_info[k_data].ext);	/* Must supply the .extension */
+			gmt_strcat_n(file, sizeof(file), GMT->parent->remote_info[k_data].ext);	/* Must supply the .extension */
 		return (gmt_getdatapath (GMT, file, path, mode) ? 0 : GMT_NOTSET);
 	}
 	/* If we get here then mode is bad (X_OK)? */
@@ -5871,7 +5872,7 @@ void * gmtlib_ascii_textinput (struct GMT_CTRL *GMT, FILE *fp, uint64_t *n, int 
 	gmt_strstrip (line, false); /* Eliminate DOS endings and trailing white space */
 
 	gmtio_set_current_record (GMT, line);
-	strcpy (GMT->current.io.curr_trailing_text, GMT->current.io.curr_text);
+	gmt_strcpy_n(GMT->current.io.curr_trailing_text, sizeof(GMT->current.io.curr_trailing_text), GMT->current.io.curr_text);
 	GMT->current.io.record.text = GMT->current.io.curr_trailing_text;
 
 	GMT->current.io.status = GMT_IO_DATA_RECORD;
@@ -6477,9 +6478,9 @@ void gmt_add_to_record (struct GMT_CTRL *GMT, char *record, double val, uint64_t
 		record[0] = '\0';
 		sep -= 10;
 	}
-	if (sep & 1) strcat (record, GMT->current.setting.io_col_separator);
-	strcat (record, word);
-	if (sep & 2) strcat (record, GMT->current.setting.io_col_separator);
+	if (sep & 1) gmt_strcat_n(record, GMT_BUFSIZ, GMT->current.setting.io_col_separator);
+	gmt_strcat_n(record, GMT_BUFSIZ, word);
+	if (sep & 2) gmt_strcat_n(record, GMT_BUFSIZ, GMT->current.setting.io_col_separator);
 }
 
 /*! . */
@@ -6495,9 +6496,9 @@ void gmt_cat_to_record (struct GMT_CTRL *GMT, char *record, char *word, unsigned
 		record[0] = '\0';
 		sep -= 10;
 	}
-	if (sep & 1) strcat (record, GMT->current.setting.io_col_separator);
-	strcat (record, word);
-	if (sep & 2) strcat (record, GMT->current.setting.io_col_separator);
+	if (sep & 1) gmt_strcat_n(record, GMT_BUFSIZ, GMT->current.setting.io_col_separator);
+	gmt_strcat_n(record, GMT_BUFSIZ, word);
+	if (sep & 2) gmt_strcat_n(record, GMT_BUFSIZ, GMT->current.setting.io_col_separator);
 }
 
 /*! . */
@@ -7025,7 +7026,7 @@ int gmtlib_clock_C_format (struct GMT_CTRL *GMT, char *form, struct GMT_CLOCK_IO
 			}
 		}
 		if (mode && S->twelve_hr_clock) {	/* Finally add %s for the am, pm string */
-			sprintf (fmt, "%%s");
+			snprintf(fmt, sizeof(fmt), "%%s");
 			strcat (S->format, fmt);
 		}
 	}
@@ -7069,22 +7070,22 @@ int gmtlib_date_C_format (struct GMT_CTRL *GMT, char *form, struct GMT_DATE_IO *
 		else					/* Numerical formatting of week or year  */
 			(mode) ? snprintf (S->format, GMT_LEN64, "%%%d.%dd", k, k) : snprintf (S->format, GMT_LEN64, "%%%dd", k);
 		if (S->item_order[1] >= 0) {	/* Need another item */
-			if (S->delimiter[0][0]) strcat (S->format, S->delimiter[0]);
+			if (S->delimiter[0][0]) gmt_strcat_n(S->format, sizeof(S->format), S->delimiter[0]);
 			if (S->mw_text && S->item_order[0] == 1) {	/* Prepare for "Week ##" format */
-				sprintf (fmt, "%%s ");
-				strcat (S->format, fmt);
+				snprintf(fmt, sizeof(fmt), "%%s ");
+				gmt_strcat_n(S->format, sizeof(S->format), fmt);
 			}
 			else
-				strcat (S->format, "W");
+				gmt_strcat_n(S->format, sizeof(S->format), "W");
 			if (S->compact)
 				sprintf (fmt, "%%d");
 			else
 				(mode) ? sprintf (fmt, "%%02d") : sprintf (fmt, "%%2d");
-			strcat (S->format, fmt);
+			gmt_strcat_n(S->format, sizeof(S->format), fmt);
 			if (S->item_order[2] >= 0) {	/* and ISO day of week */
-				if (S->delimiter[1][0]) strcat (S->format, S->delimiter[1]);
+				if (S->delimiter[1][0]) gmt_strcat_n(S->format, sizeof(S->format), S->delimiter[1]);
 				sprintf (fmt, "%%1d");
-				strcat (S->format, fmt);
+				gmt_strcat_n(S->format, sizeof(S->format), fmt);
 			}
 		}
 	}
@@ -7094,45 +7095,45 @@ int gmtlib_date_C_format (struct GMT_CTRL *GMT, char *form, struct GMT_DATE_IO *
 		if (S->mw_text && S->item_order[0] == 1) {	/* Prepare for "Monthname" format */
 			if (mode == 0) {
 				if (no_delim)
-					sprintf (S->format, "%%3s");
+					snprintf(S->format, sizeof(S->format), "%%3s");
 				else
 					snprintf (S->format, GMT_LEN64, "%%[^%s]", S->delimiter[0]);
 			}
 			else
-				sprintf (S->format, "%%s");
+				snprintf(S->format, sizeof(S->format), "%%s");
 		}
 		else if (S->compact)			/* Numerical formatting of month or year w/o leading zeros */
 			sprintf (S->format, "%%d");
 		else					/* Numerical formatting of month or year */
 			(mode) ? snprintf (S->format, GMT_LEN64, "%%%d.%dd", k, k) : snprintf (S->format, GMT_LEN64, "%%%dd", k);
 		if (S->item_order[1] >= 0) {	/* Need more items */
-			if (S->delimiter[0][0]) strcat (S->format, S->delimiter[0]);
+			if (S->delimiter[0][0]) gmt_strcat_n(S->format, sizeof(S->format), S->delimiter[0]);
 			k = (S->item_order[1] == 0 && !S->Y2K_year) ? ywidth : 2;
 			if (S->item_order[1] == 3) k = 3;	/* Day of year */
 			if (S->mw_text && S->item_order[1] == 1) {	/* Prepare for "Monthname" format */
 				if (mode == 0) {
 					if (no_delim)
-						sprintf (fmt, "%%3s");
+						snprintf(fmt, sizeof(fmt), "%%3s");
 					else
 						snprintf (fmt, GMT_LEN64, "%%[^%s]", S->delimiter[1]);
 				}
-				else sprintf (fmt, "%%s");
+				else snprintf(fmt, sizeof(fmt), "%%s");
 			}
 			else if (S->compact && !S->Y2K_year)		/* Numerical formatting of month or 4-digit year w/o leading zeros */
 				sprintf (fmt, "%%d");
 			else
 				(mode) ? snprintf (fmt, GMT_LEN64, "%%%d.%dd", k, k) : snprintf (fmt, GMT_LEN64, "%%%dd", k);
-			strcat (S->format, fmt);
+			gmt_strcat_n(S->format, sizeof(S->format), fmt);
 			if (S->item_order[2] >= 0) {	/* .. and even more */
-				if (S->delimiter[1][0]) strcat (S->format, S->delimiter[1]);
+				if (S->delimiter[1][0]) gmt_strcat_n(S->format, sizeof(S->format), S->delimiter[1]);
 				k = (S->item_order[2] == 0 && !S->Y2K_year) ? ywidth : 2;
 				if (S->mw_text && S->item_order[2] == 1)	/* Prepare for "Monthname" format */
-					sprintf (fmt, "%%s");
+					snprintf(fmt, sizeof(fmt), "%%s");
 				else if (S->compact)			/* Numerical formatting of month or year w/o leading zeros */
 					sprintf (fmt, "%%d");
 				else
 					(mode) ? snprintf (fmt, GMT_LEN64, "%%%d.%dd", k, k) : snprintf (fmt, GMT_LEN64, "%%%dd", k);
-				strcat (S->format, fmt);
+				gmt_strcat_n(S->format, sizeof(S->format), fmt);
 			}
 		}
 	}
@@ -7155,7 +7156,7 @@ int gmtlib_geo_C_format (struct GMT_CTRL *GMT) {
 		 /* here we depend on FORMAT_FLOAT_OUT begin set.  This will not be true when FORMAT_GEO_MAP is parsed but will be
 		  * handled at the end of gmt_begin.  For gmtset and --PAR later we will be OK as well. */
 		if (!GMT->current.setting.format_float_out[0]) return (GMT_NOERROR); /* Quietly return and deal with this later in gmt_begin */
-		sprintf (S->format, "%s", GMT->current.setting.format_float_out);
+		snprintf(S->format, sizeof(S->format), "%s", GMT->current.setting.format_float_out);
 	}
 	else {			/* Some form of dd:mm:ss */
 		char fmt[GMT_LEN64] = {""};
@@ -7164,19 +7165,19 @@ int gmtlib_geo_C_format (struct GMT_CTRL *GMT) {
         else
             sprintf (S->format, "%%d");
         if (S->order[1] >= 0) {	/* Need minutes too */
-			strcat (S->format, S->delimiter[0]);
-			strcat (S->format, "%02d");
+			gmt_strcat_n(S->format, sizeof(S->format), S->delimiter[0]);
+			gmt_strcat_n(S->format, sizeof(S->format), "%02d");
 		}
 		if (S->order[2] >= 0) {	/* .. and seconds */
-			strcat (S->format, S->delimiter[1]);
-			strcat (S->format, "%02d");
+			gmt_strcat_n(S->format, sizeof(S->format), S->delimiter[1]);
+			gmt_strcat_n(S->format, sizeof(S->format), "%02d");
 		}
 		if (S->n_sec_decimals) {	/* even add format for fractions of second (or minutes or degrees) */
 			snprintf (fmt, GMT_LEN64, ".%%%d.%dd", S->n_sec_decimals, S->n_sec_decimals);
-			strcat (S->format, fmt);
+			gmt_strcat_n(S->format, sizeof(S->format), fmt);
 		}
 		/* Finally add %s for the W,E,S,N string (or NULL) for post-value hemisphere */
-		strcat (S->format, "%s");
+		gmt_strcat_n(S->format, sizeof(S->format), "%s");
 	}
 	return (GMT_NOERROR);
 }
@@ -7207,7 +7208,7 @@ int gmtlib_plot_C_format (struct GMT_CTRL *GMT) {
 			S->format[len] = (char)GMT->current.setting.ps_encoding.code[GMT->current.setting.map_degree_symbol];
 			S->format[len+1] = '\0';
 		}
-		strcat (S->format, "%s");
+		gmt_strcat_n(S->format, sizeof(S->format), "%s");
 	}
 	else {			/* Must cover all the 6 forms of dd[:mm[:ss]][.xxx] */
 		char fmt[GMT_LEN256] = {""};
@@ -7379,9 +7380,9 @@ int gmt_scanf (struct GMT_CTRL *GMT, char *s, unsigned int expectation, double *
 			if (s[callen-1] == 'T') {	/* Got <date>T with no <clock> */
 				clocklen = 0;
 				if (GMT->current.io.date_input.watch)	/* Watch for shit like 2013-23-OCT */
-					strncpy (calstring, s, callen);
+					gmt_substr_n(calstring, sizeof(calstring), s, callen);
 				else
-					strncpy (calstring, s, callen-1);
+					gmt_substr_n(calstring, sizeof(calstring), s, callen-1);
 			}
 			else if (s[0] == 'T') {	/* Got T<clock> presumably, with no <date> */
 				strncpy (clockstring, &s[1], GMT_LEN64-1);
@@ -7832,7 +7833,7 @@ void gmt_extract_label (struct GMT_CTRL *GMT, char *line, char *label, struct GM
 	unsigned int i = 0, k, j, j0;
 	char *p = NULL, q[2] = {'\"', '\''};
 
-	if (G && G->tvalue && G->tvalue[0]) { strcpy (label, G->tvalue[0]); return ;}	/* Had an OGR segment label */
+	if (G && G->tvalue && G->tvalue[0]) { snprintf(label, GMT_BUFSIZ, "%s", G->tvalue[0]); return ;}	/* Had an OGR segment label */
 	if (gmt_parse_segment_item (GMT, line, "-L", label)) return;	/* Found -L */
 
 	label[0] = '\0';	/* Remove previous label */
@@ -7843,8 +7844,7 @@ void gmt_extract_label (struct GMT_CTRL *GMT, char *line, char *label, struct GM
 		if ((p = strchr (&line[i], q[k]))) {	/* Gave several double/single-quoted words as label */
 			for (j0 = j = i + 1; line[j] != q[k]; j++);
 			if (line[j] == q[k]) {	/* Found the matching quote */
-				strncpy (label, &line[j0], j-j0);
-				label[j-j0] = '\0';
+				snprintf(label, GMT_BUFSIZ, "%.*s", (int)(j-j0), &line[j0]);
 				done = true;
 			}
 			else {			/* Missing the matching quote */
@@ -7943,7 +7943,7 @@ void gmtlib_write_newheaders (struct GMT_CTRL *GMT, FILE *fp, uint64_t n_cols) {
 				sprintf (record, "col1[0]");
 			for (col = first; col < n_cols; col++) {
 				snprintf (txt, GMT_LEN64, "\tcol%" PRIu64 "[%" PRIu64 "]", col+1, col);
-				strcat (record, txt);
+				gmt_strcat_n(record, sizeof(record), txt);
 			}
 			gmtlib_write_tableheader (GMT, fp, record);
 		}
@@ -8263,7 +8263,7 @@ struct GMT_DATATABLE *gmtlib_read_table(struct GMT_CTRL *GMT, void *source, unsi
 		}
 		else
 			n_expected_fields = GMT_MAX_COLUMNS;
-		strcpy (open_mode, GMT->current.io.r_mode);
+		gmt_strcpy_n(open_mode, sizeof(open_mode), GMT->current.io.r_mode);
 		ASCII = !GMT->common.b.active[GMT_IN];
 	}
 	else {			/* Force ASCII mode */
@@ -8322,7 +8322,7 @@ struct GMT_DATATABLE *gmtlib_read_table(struct GMT_CTRL *GMT, void *source, unsi
 		return (NULL);
 	}
 
-	strcpy (GMT->current.io.filename[GMT_IN], file);
+	gmt_strcpy_n(GMT->current.io.filename[GMT_IN], sizeof(GMT->current.io.filename[GMT_IN]), file);
 	/* Skip binary header first, if binary and there is a header given in # of bytes */
 	if (GMT->common.b.active[GMT_IN]) {
 		if (GMT->current.setting.io_n_header_items) {
@@ -9623,9 +9623,9 @@ int gmt_load_aspatial_string (struct GMT_CTRL *GMT, struct GMT_OGR *G, uint64_t 
 	len = strlen (G->tvalue[id]);
 	gmt_M_memset (out, GMT_BUFSIZ, char);
 	if (G->tvalue[id][0] == '\"' && G->tvalue[id][len-1] == '\"')	/* Skip opening and closing quotes */
-		strncpy (out, &G->tvalue[id][1], len-2);
+		gmt_substr_n(out, GMT_BUFSIZ, &G->tvalue[id][1], len-2);	/* All callers pass char[GMT_BUFSIZ] */
 	else
-		strcpy (out, G->tvalue[id]);
+		snprintf(out, GMT_BUFSIZ, "%s", G->tvalue[id]);
 	return (1);
 }
 
@@ -9737,18 +9737,15 @@ char ** gmt_get_dir_list (struct GMT_CTRL *GMT, char *path, char *ext) {
 	(void)closedir (D);
 #elif defined(WIN32)
 	char text[PATH_MAX] = {""};
-	int left;
 	HANDLE hFind;
 	WIN32_FIND_DATA FindFileData;
 
 	if (access (path, F_OK)) return NULL;	/* Quietly skip non-existent directories */
 	snprintf (text, PATH_MAX, "%s/*", path);
-	left = PATH_MAX - (int)strlen (path) - 2;
-	left -= ((ext) ? (int)strlen (ext) : 2);
 	if (ext)
-		strncat (text, ext, left);	/* Look for files with given ending in this dir */
+		gmt_strcat_n(text, sizeof(text), ext);	/* Look for files with given ending in this dir */
 	else
-		strncat (text, ".*", left);	/* Look for all files in this dir */
+		gmt_strcat_n(text, sizeof(text), ".*");	/* Look for all files in this dir */
 	if ((hFind = FindFirstFile(text, &FindFileData)) == INVALID_HANDLE_VALUE) {
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Failure while opening directory %s\n", path);
 		return NULL;
@@ -9904,7 +9901,7 @@ int gmt_mkdir (const char *path)
 		perror ("gmt_mkdir (too long) error");
 		return GMT_NOTSET;
 	}
-	strcpy (_path, path);	/* Copy string so its mutable */
+	gmt_strcpy_n(_path, sizeof(_path), path);	/* Copy string so its mutable */
 
 	/* Iterate the string */
 	p = (_path[1] == ':') ? _path + 3 : _path + 1;  /* Skip any leading X: drive designators */
@@ -10216,7 +10213,7 @@ unsigned int gmtlib_is_time (struct GMT_CTRL *GMT, char *text) {
 		/* Find the 'T' if present */
 		if ((c = strstr (p, "OCT"))) {	/* Watch out for the second T instead */
 	 		char *q = gmt_strrep (string, "OCT", "Oct");
-	 		strncpy (string, q, GMT_LEN128);
+	 		gmt_strcpy_n(string, sizeof(string), q);
 	 		gmt_M_str_free (q);
 			p = &string[start];	/* Start of arg after skipping sign */
 	 	}

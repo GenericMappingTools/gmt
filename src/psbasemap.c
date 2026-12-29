@@ -307,7 +307,7 @@ EXTERN_MSC int GMT_psbasemap (void *V_API, int mode, void *args) {
 		S->n_rows = dim[GMT_ROW];
 		D->table[0]->n_headers = 1;
 		D->table[0]->header = gmt_M_memory (GMT, NULL, 1U, char *);
-		sprintf (msg, " Geographical coordinates for a (%s) rectangular plot domain outline polygon", kind[GMT->common.R.oblique]);
+		snprintf(msg, sizeof(msg), " Geographical coordinates for a (%s) rectangular plot domain outline polygon", kind[GMT->common.R.oblique]);
 		D->table[0]->header[0] = strdup (msg);
 		GMT->current.setting.io_header[GMT_OUT] = true;	/* Turn on table headers on output */
 		if (GMT_Write_Data (API, GMT_IS_DATASET, GMT_IS_FILE, GMT_IS_POLYGON, GMT_WRITE_SET, NULL, Ctrl->A.file, D) != GMT_NOERROR) {

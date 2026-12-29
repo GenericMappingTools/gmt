@@ -442,9 +442,9 @@ EXTERN_MSC int GMT_mgd77header (void *V_API, int mode, void *args) {
 				}
 			}
 		}
-		snprintf (value, BUFSIZ, "%s9999", value); i++;
+		gmt_strcat_n(value, sizeof(value), "9999"); i++;
 		while (i < 30) { /* MGD77 format can store up to this many 10x10 identifiers */
- 			sprintf (value,"%s,   0",value);
+ 			gmt_strcat_n(value, sizeof(value), ",   0");
 			i++;
 		}
 		sprintf (name,"Ten_Degree_Identifier");
@@ -452,7 +452,7 @@ EXTERN_MSC int GMT_mgd77header (void *V_API, int mode, void *args) {
 		strncpy (MGD77_Header_Lookup[id].ptr[MGD77_M77_SET],value,MGD77_Header_Lookup[id].length);
 
 		/* Add survey identifier and file creation date */
-		sprintf (value,"%.8s",list[argno]);
+		snprintf(value, sizeof(value),"%.8s",list[argno]);
 		sprintf (name,"Survey_Identifier");
 		id = MGD77_Get_Header_Item (GMT, &M, name);
 		strncpy (MGD77_Header_Lookup[id].ptr[MGD77_M77_SET],value,MGD77_Header_Lookup[id].length);
@@ -468,7 +468,7 @@ EXTERN_MSC int GMT_mgd77header (void *V_API, int mode, void *args) {
 		else if (counter[mt2_col]) value[1] = '5';
 		if (counter[f_col]) value[2] = '5';
 		else if (counter[g_col]) value[2] = '5';
-		strcpy(params,value);
+		gmt_strcpy_n(params, sizeof(params),value);
 		sprintf (name,"Parameters_Surveyed_Code");
 		id = MGD77_Get_Header_Item (GMT, &M, name);
 		strncpy (MGD77_Header_Lookup[id].ptr[MGD77_M77_SET],value,MGD77_Header_Lookup[id].length);
@@ -526,7 +526,7 @@ EXTERN_MSC int GMT_mgd77header (void *V_API, int mode, void *args) {
 			if (fp == NULL) {
 				fprintf (GMT->session.std[GMT_OUT], "-------------------------------");
 				fprintf (GMT->session.std[GMT_OUT], " Cruise: %8s ", M.NGDC_id);
-				sprintf (buffer, " Cruise: %8s ", M.NGDC_id);	fprintf (GMT->session.std[GMT_OUT], "%s", buffer);
+				snprintf(buffer, sizeof(buffer), " Cruise: %8s ", M.NGDC_id);	fprintf (GMT->session.std[GMT_OUT], "%s", buffer);
 				fprintf (GMT->session.std[GMT_OUT], "-------------------------------\n");
 			}
 			if (Ctrl->M.mode == RAW_HEADER)

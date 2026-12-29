@@ -313,7 +313,7 @@ EXTERN_MSC int GMT_grdvs30 (void *V_API, int mode, void *args) {
 		Return (API->error);
 
 	/* Prepare the grdlandmask arguments */
-	sprintf (cmd, "-G%s -I%.16g/%.16g -Df -R%.16g/%.16g/%.16g/%.16g --GMT_HISTORY=false ",
+	snprintf(cmd, sizeof(cmd), "-G%s -I%.16g/%.16g -Df -R%.16g/%.16g/%.16g/%.16g --GMT_HISTORY=false ",
 	         mask_grd, G->header->inc[GMT_X], G->header->inc[GMT_Y], wesn[XLO], wesn[XHI], wesn[YLO], wesn[YHI]);
 
 	GMT_Report (API, GMT_MSG_LONG_VERBOSE, "Calling grdlandmask with args %s\n", cmd);
@@ -332,10 +332,10 @@ EXTERN_MSC int GMT_grdvs30 (void *V_API, int mode, void *args) {
 		Return (API->error);
 
 	/* Prepare the grdgradient arguments */
-	sprintf (cmd, "-S%s -n+bg -fg -D -R%.16g/%.16g/%.16g/%.16g --GMT_HISTORY=false ",
+	snprintf(cmd, sizeof(cmd), "-S%s -n+bg -fg -D -R%.16g/%.16g/%.16g/%.16g --GMT_HISTORY=false ",
 	         grad_grd, wesn[XLO], wesn[XHI], wesn[YLO], wesn[YHI]);
 
-	strcat (cmd, Ctrl->In.file);
+	gmt_strcat_n(cmd, sizeof(cmd), Ctrl->In.file);
 	GMT_Report (API, GMT_MSG_LONG_VERBOSE, "Calling grdgradient with args %s\n", cmd);
 	if (GMT_Call_Module (API, "grdgradient", GMT_MODULE_CMD, cmd))
 		Return (API->error);
@@ -352,10 +352,10 @@ EXTERN_MSC int GMT_grdvs30 (void *V_API, int mode, void *args) {
 			Return (API->error);
 
 		/* Prepare the grdmask arguments */
-		sprintf (cmd, "-G%s -I%f/%f -R%.16g/%.16g/%.16g/%.16g -N1/0/0 --GMT_HISTORY=false ",
+		snprintf(cmd, sizeof(cmd), "-G%s -I%f/%f -R%.16g/%.16g/%.16g/%.16g -N1/0/0 --GMT_HISTORY=false ",
 				 crat_grd, G->header->inc[GMT_X], G->header->inc[GMT_Y], wesn[XLO], wesn[XHI], wesn[YLO], wesn[YHI]);
 
-		strcat (cmd, Ctrl->C.file);
+		gmt_strcat_n(cmd, sizeof(cmd), Ctrl->C.file);
 		GMT_Report (API, GMT_MSG_LONG_VERBOSE, "Calling grdmask with args %s\n", cmd);
 		if (GMT_Call_Module (API, "grdmask", GMT_MODULE_CMD, cmd))
 			Return (API->error);

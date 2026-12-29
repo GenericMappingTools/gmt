@@ -1129,7 +1129,7 @@ GMT_LOCAL int gmtapi_init_sharedlibs (struct GMTAPI_CTRL *API) {
 	n_custom_libs = 1;	/* Always have at least one shared gmt library */
 	if (API->external) {	/* Determine the path to this library */
 		if (GMT->init.runtime_libdir) {	/* Successfully determined runtime dir for shared libs */
-			sprintf (path, "%s/%s", GMT->init.runtime_libdir, GMT_CORE_LIB_NAME);
+			snprintf(path, sizeof(path), "%s/%s", GMT->init.runtime_libdir, GMT_CORE_LIB_NAME);
 			API->lib[0].path = strdup (path);
 		}
 		else	/* Rely on the OS to find it */
@@ -1152,9 +1152,9 @@ GMT_LOCAL int gmtapi_init_sharedlibs (struct GMTAPI_CTRL *API) {
 #ifdef SUPPORT_EXEC_IN_BINARY_DIR
 		if ( running_in_bindir_src && access (GMT_BINARY_DIR_SRC_DEBUG "/plugins", R_OK|X_OK) == 0 ) {
 			/* Running in build dir: search plugins in build-dir/src/plugins */
-			strncat (plugindir, GMT_BINARY_DIR_SRC_DEBUG "/plugins", PATH_MAX-1);
+			gmt_strcat_n(plugindir, sizeof(plugindir), GMT_BINARY_DIR_SRC_DEBUG "/plugins");
 #ifdef XCODER
-			strcat (plugindir, "/Debug");	/* The Xcode plugin subdir path for Debug */
+			gmt_strcat_n(plugindir, sizeof(plugindir), "/Debug");	/* The Xcode plugin subdir path for Debug */
 #endif
 		}
 		else
@@ -1172,7 +1172,7 @@ GMT_LOCAL int gmtapi_init_sharedlibs (struct GMTAPI_CTRL *API) {
 		}
 		if (!GMT->init.runtime_plugindir) GMT->init.runtime_plugindir = strdup (plugindir);
 		if (!GMT->init.runtime_library) {	/* Last call, probably in Xcode */
-			sprintf (path, "%s/%s", GMT->init.runtime_libdir, GMT_CORE_LIB_NAME);
+			snprintf(path, sizeof(path), "%s/%s", GMT->init.runtime_libdir, GMT_CORE_LIB_NAME);
 			GMT->init.runtime_library = strdup (path);
 		}
 		GMT_Report (API, GMT_MSG_DEBUG, "Loading GMT plugins from: %s\n", plugindir);
@@ -1208,7 +1208,7 @@ GMT_LOCAL int gmtapi_init_sharedlibs (struct GMTAPI_CTRL *API) {
 	if (GMT->session.CUSTOM_LIBS) {	/* We specified custom shared libraries */
 		k = (unsigned int)strlen (GMT->session.CUSTOM_LIBS) - 1;	/* Index of last char in CUSTOM_LIBS */
 		if (GMT->session.CUSTOM_LIBS[k] == '/' || GMT->session.CUSTOM_LIBS[k] == '\\') {	/* We gave CUSTOM_LIBS as a subdirectory, add all files found inside it to shared libs list */
-			strcpy (plugindir, GMT->session.CUSTOM_LIBS);
+			gmt_strcpy_n(plugindir, sizeof(plugindir), GMT->session.CUSTOM_LIBS);
 			plugindir[k] = '\0';	/* Chop off trailing slash */
 			GMT_Report (API, GMT_MSG_DEBUG, "Loading custom GMT plugins from: %s\n", plugindir);
 			for (e = 0; e < n_extensions; e++) {
@@ -1795,7 +1795,7 @@ GMT_LOCAL char ** gmtapi_process_keys (void *V_API, const char *string, char typ
 	n = kk;	/* May have lost some NULLs.  Make a revised string for debug output */
 	for (k = 0; k < n; k++) {
 		if (k) strcat (revised, ",");
-		strncat (revised, s[k], GMT_LEN128-1);
+		gmt_strcat_n(revised, sizeof(revised), s[k]);
 	}
 	if (revised[0]) GMT_Report (API, GMT_MSG_DEBUG, "gmtapi_process_keys: Revised keys string is %s\n", revised);
 	*n_items = (unsigned int)n;	/* Total number of remaining keys for this module */
@@ -2502,8 +2502,8 @@ GMT_LOCAL void gmtapi_update_grd_item (struct GMTAPI_CTRL *API, unsigned int mod
 
 	gmt_M_memset (buffer, GMT_BUFSIZ, char);    /* Start with a clean slate */
 	if (mode & GMT_COMMENT_IS_OPTION) { /* Must start with gmt and module name since it is not part of the option args */
-		strncat (buffer, "gmt ", GMT_BUFSIZ);
-		strncat (buffer, API->GMT->init.module_name, GMT_BUFSIZ-4);
+		gmt_strcat_n(buffer, sizeof(buffer), "gmt ");
+		gmt_strcat_n(buffer, sizeof(buffer), API->GMT->init.module_name);
 		lim -= strlen (buffer) + 1; /* Remaining characters that we can use */
 		strncat (buffer, " ", lim);
 	}
@@ -6082,7 +6082,7 @@ start_over_import_cube:		/* We may get here if we cannot honor a GMT_IS_REFERENC
 				the_file = strdup (S_obj->filename);		/* Duplicate filename since we may change it */
 				nc_z_named = strchr (the_file, '?');	/* Maybe given a specific variable? */
 				if (nc_z_named) {	/* Gave a specific layer. Keep variable name and truncate the filename */
-					strcpy (cube_layer, &nc_z_named[1]);	/* Place variable name in cube_layer string */
+					gmt_strcpy_n(cube_layer, sizeof(cube_layer), &nc_z_named[1]);	/* Place variable name in cube_layer string */
 					nc_z_named[0] = '\0';	/* Chop off layer name for now */
 				}
 				if (gmt_nc_read_cube_info (GMT, the_file, w_range, &n_layers, &level, z_name)) {	/* Learn the basics about the cube */
@@ -6090,7 +6090,7 @@ start_over_import_cube:		/* We may get here if we cannot honor a GMT_IS_REFERENC
 					gmt_M_str_free (the_file);
 					return_null (API, GMT_RUNTIME_ERROR);
 				}
-				sprintf (file, "%s?%s[0]", the_file, cube_layer);	/* Read cube header from the first layer in the cube */
+				snprintf(file, sizeof(file), "%s?%s[0]", the_file, cube_layer);	/* Read cube header from the first layer in the cube */
 				/* Read the first layer grid */
 				if ((G = GMT_Read_Data (API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_ONLY, NULL, file, NULL)) == NULL) {
 					gmt_M_str_free (the_file);
@@ -6109,10 +6109,10 @@ start_over_import_cube:		/* We may get here if we cannot honor a GMT_IS_REFERENC
 				}
 				U_obj->header->n_bands = n_layers;
 				U_obj->mode = mode;
-				if (nc_z_named) strncpy (U_obj->name, cube_layer, GMT_GRID_VARNAME_LEN80);	/* Remember this name if given */
-				strncpy (U_obj->units, z_name, GMT_GRID_UNIT_LEN80);	/* Place the cube's z-unit (for z-dimension) */
+				if (nc_z_named) gmt_strcpy_n(U_obj->name, sizeof(U_obj->name), cube_layer);	/* Remember this name if given */
+				gmt_strcpy_n(U_obj->units, sizeof(U_obj->units), z_name);	/* Place the cube's z-unit (for z-dimension) */
 				HH = gmt_get_H_hidden (U_obj->header);
-				strncpy (HH->name, the_file, GMT_GRID_NAME_LEN256);	/* Filename minus any specified variable */
+				gmt_strcpy_n(HH->name, sizeof(HH->name), the_file);	/* Filename minus any specified variable */
 				if (nc_z_named) nc_z_named[0] = '?';	/* Restore layer name in file name */
 				gmt_M_str_free (the_file);
 				if (GMT_Destroy_Data (API, &G)) {	/* Must use GMT_Destroy_Data since G was registered in GMT_Read_Data */
@@ -6152,7 +6152,7 @@ start_over_import_cube:		/* We may get here if we cannot honor a GMT_IS_REFERENC
 			GMT_Report (API, GMT_MSG_INFORMATION, "Reading cube from file %s\n", S_obj->filename);
 			for (k = k0; k <= k1; k++) {	/* Read the required layers into individual grid structures */
 				/* Get the k'th layer from 3D cube possibly via a selected variable name */
-				sprintf (file, "%s?%s[%" PRIu64 "]", HH->name, U_obj->name, k);
+				snprintf(file, sizeof(file), "%s?%s[%" PRIu64 "]", HH->name, U_obj->name, k);
 				/* Read in the layer as a temporary grid */
 				if ((G = GMT_Read_Data (API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_GRID_ALL, S_obj->wesn, file, NULL)) == NULL) {
 					GMT_Report (API, GMT_MSG_ERROR, "gmtapi_import_cube: Unable to read layer %" PRIu64 " from file %s.\n", k, file);
@@ -8080,7 +8080,7 @@ GMT_LOCAL int gmtapi_colors2cpt (struct GMTAPI_CTRL *API, char **str, unsigned i
 
 	if (h) { /* Restore hinge modifier and append it to filename */
 		h[0] = '+';
-		strcat (tmp_file, h);
+		gmt_strcat_n(tmp_file, sizeof(tmp_file), h);
 	}
 	gmt_M_str_free (*str);		/* Because it was allocated with strdup */
 	*str = strdup (tmp_file);	/* Pass out the temp file name instead */
@@ -8349,15 +8349,15 @@ char * gmtlib_create_header_item (struct GMTAPI_CTRL *API, unsigned int mode, vo
 	char *txt = (mode & GMT_COMMENT_IS_OPTION) ? GMT_Create_Cmd (API, arg) : (char *)arg;
 	static char buffer[GMT_BUFSIZ];
 	gmt_M_memset (buffer, GMT_BUFSIZ, char);
-	if (mode & GMT_COMMENT_IS_TITLE) strcat (buffer, "  Title :");
+	if (mode & GMT_COMMENT_IS_TITLE) gmt_strcat_n(buffer, sizeof(buffer), "  Title :");
 	if (mode & GMT_COMMENT_IS_COMMAND) {
-		strcat (buffer, " Command : gmt ");
+		gmt_strcat_n(buffer, sizeof(buffer), " Command : gmt ");
 		if (strlen(API->GMT->init.module_name) < 500)		/* 500, just to shut up a Coverity issue */
-			strcat (buffer, API->GMT->init.module_name);
-		strcat (buffer, " ");
+			gmt_strcat_n(buffer, sizeof(buffer), API->GMT->init.module_name);
+		gmt_strcat_n(buffer, sizeof(buffer), " ");
 	}
-	if (mode & GMT_COMMENT_IS_REMARK) strcat (buffer, " Remark : ");
-	if (mode & GMT_COMMENT_IS_MULTISEG) strcat (buffer, "> ");
+	if (mode & GMT_COMMENT_IS_REMARK) gmt_strcat_n(buffer, sizeof(buffer), " Remark : ");
+	if (mode & GMT_COMMENT_IS_MULTISEG) gmt_strcat_n(buffer, sizeof(buffer), "> ");
 	lim = GMT_BUFSIZ - strlen (buffer) - 1;	/* Max characters left */
 	strncat (buffer, txt, lim);
 	if (mode & GMT_COMMENT_IS_OPTION) gmt_M_free (API->GMT, txt);
@@ -9631,7 +9631,7 @@ void * GMT_Read_Data (void *V_API, unsigned int family, unsigned int method, uns
 					gmt_M_str_free (input);
 					return_null (API, GMT_FILE_NOT_FOUND);	/* Failed to find the file anywhere */
 				}
-				if (m && q) {q[0] = '+'; strncat (CPT_file, q, PATH_MAX-1);}	/* Add back the z modifiers */
+				if (m && q) {q[0] = '+'; gmt_strcat_n(CPT_file, sizeof(CPT_file), q);}	/* Add back the z modifiers */
 			}
 			else	/* Got color list, now a temp CPT instead */
 				strncpy (CPT_file, file, PATH_MAX-1);
@@ -9653,7 +9653,7 @@ void * GMT_Read_Data (void *V_API, unsigned int family, unsigned int method, uns
 			first = gmt_download_file_if_not_found (API->GMT, input, 0);	/* Deal with downloadable GMT data sets first */
 			strncpy (file, &input[first], PATH_MAX-1);
 			if ((k_data = gmt_remote_no_extension (API, input)) != GMT_NOTSET)	/* A remote @earth_relief_xxm|s grid without extension */
-				strcat (file, API->remote_info[k_data].ext);	/* Must supply the .extension */
+				gmt_strcat_n(file, sizeof(file), API->remote_info[k_data].ext);	/* Must supply the .extension */
 			if ((in_ID = GMT_Register_IO (API, family|module_input, method, geometry, GMT_IN, wesn, file)) == GMT_NOTSET) {
 				gmt_M_str_free (input);
 				return_null (API, API->error);
@@ -12552,9 +12552,9 @@ GMT_LOCAL char * gmtapi_fft_file_name_with_suffix (struct GMT_CTRL *GMT, char *n
 	if (j) len += strlen (&name[j]);
 	len += (1 + strlen(suffix));
 	if ((GMT_BUFSIZ - len) > 0) {	/* Have enough space */
-		strcat (file, "_");
-		strcat (file, suffix);
-		if (j) strncat (file, &name[j], PATH_MAX-1);
+		gmt_strcat_n(file, sizeof(file), "_");
+		gmt_strcat_n(file, sizeof(file), suffix);
+		if (j) gmt_strcat_n(file, sizeof(file), &name[j]);
 	}
 	else
 		GMT_Report (GMT->parent, GMT_MSG_WARNING, "File name [ %s] way too long - trouble in gmtapi_fft_file_name_with_suffix\n", file);
@@ -12645,7 +12645,7 @@ GMT_LOCAL void gmtapi_fft_grd_save_fft (struct GMT_CTRL *GMT, struct GMT_GRID *G
 	}
 
 	strcpy (Out->header->x_units, "xunit^(-1)");	strcpy (Out->header->y_units, "yunit^(-1)");
-	strcpy (Out->header->z_units, G->header->z_units);
+	gmt_strcpy_n(Out->header->z_units, sizeof(Out->header->z_units), G->header->z_units);
 	strcpy (Out->header->remark, "Applied fftshift: kx,ky = (0,0) now at (n_columns/2 + 1,n_rows/2");
 
 	offset = Out->header->size / 2;
@@ -12856,7 +12856,7 @@ int GMT_Call_Module (void *V_API, const char *module, int mode, void *args) {
 
 	/* Here we call a named module */
 
-	strncat (gmt_module, module, GMT_LEN64-5);		/* Concatenate GMT_-prefix and module name to get function name */
+	gmt_strcat_n(gmt_module, sizeof(gmt_module), module);		/* Concatenate GMT_-prefix and module name to get function name */
 	for (lib = 0; lib < API->n_shared_libs; lib++) {	/* Look for gmt_module in any of the shared libs */
 		*(void **) (&p_func) = gmtapi_get_module_func (API, gmt_module, lib);
 		if (p_func) break;	/* Found it in this shared library */
@@ -12865,7 +12865,7 @@ int GMT_Call_Module (void *V_API, const char *module, int mode, void *args) {
 		status = GMT_NOT_A_VALID_MODULE;	/* Most likely, but we will try again: */
 		if (strncasecmp (module, "gmt", 3)) {	/* For any module not already starting with "gmt..." */
 			char gmt_module[GMT_LEN64] = "gmt";
-			strncat (gmt_module, module, GMT_LEN64-4);	/* Prepend "gmt" to module and try again */
+			gmt_strcat_n(gmt_module, sizeof(gmt_module), module);	/* Prepend "gmt" to module and try again */
 			status = GMT_Call_Module (V_API, gmt_module, mode, args);	/* Recursive call to try with the 'gmt' prefix this time */
 		}
 	}
@@ -12955,7 +12955,7 @@ const char *gmt_get_module_group (void *V_API, char *module) {
 		if (group) return (group);	/* Found it in this shared library, return the group */
 	}
 	/* If we get here we did not found it.  Try to prefix module with gmt */
-	strncat (gmt_module, module, GMT_LEN32-4);		/* Concatenate gmt and module name to get function name */
+	gmt_strcat_n(gmt_module, sizeof(gmt_module), module);		/* Concatenate gmt and module name to get function name */
 	for (lib = 0; lib < API->n_shared_libs; lib++) {	/* Look for gmt_module in any of the shared libs */
 		group = gmtapi_get_shared_module_group (API, gmt_module, lib);
 		if (group) {	/* Found it in this shared library, adjust module name and return the group */
@@ -12987,7 +12987,7 @@ GMT_LOCAL const char *gmtapi_retrieve_module_keys (void *V_API, char *module) {
 		if (keys) return (keys);	/* Found it in this shared library, return the keys */
 	}
 	/* If we get here we did not found it.  Try to prefix module with gmt */
-	strncat (gmt_module, module, GMT_LEN32-4);		/* Concatenate gmt and module name to get function name */
+	gmt_strcat_n(gmt_module, sizeof(gmt_module), module);		/* Concatenate gmt and module name to get function name */
 	for (lib = 0; lib < API->n_shared_libs; lib++) {	/* Look for gmt_module in any of the shared libs */
 		keys = gmtapi_get_shared_module_keys (API, gmt_module, lib);
 		if (keys) {	/* Found it in this shared library, adjust module name and return the keys */
@@ -13023,7 +13023,7 @@ GMT_LOCAL int gmtapi_extract_argument (char *optarg, char *argument, char **key,
 		if (colon && (c = strchr (inarg, ':')))  /* Chop off :<more arguments> from quoted/decorated lines or contour setups **/
 			c[0] = '\0';
 		/* We know that what remains is simply -S[~q][fx] or -G[fx] followed by a filename (or not) */
-		strcpy (argument, inarg);	/* Any colon-string will be added back in GMT_Encode_Options */
+		snprintf(argument, GMT_BUFSIZ, "%s", inarg);	/* Any colon-string will be added back in GMT_Encode_Options */
 		gmt_M_str_free (inarg);
 		/* Also return 1 or 2, depending on -G vs -S */
 		*n_pre = (k >= 0 && L > K_MODIFIER && key[k][K_MODIFIER] > 0 && isdigit (key[k][K_MODIFIER])) ? (int)(key[k][K_MODIFIER]-'0') : 0;
@@ -13035,7 +13035,7 @@ GMT_LOCAL int gmtapi_extract_argument (char *optarg, char *argument, char **key,
 		*n_pre = (L > K_MODIFIER && key[k][K_MODIFIER] && isdigit (key[k][K_MODIFIER])) ? (int)(key[k][K_MODIFIER]-'0') : 0;
 		if ((*n_pre || key[k][K_MODIFIER] == 0) && (c = strchr (inarg, '+'))) {	/* Strip off trailing +<modifiers> */
 			c[0] = 0;
-			strcpy (argument, inarg);
+			snprintf(argument, GMT_BUFSIZ, "%s", inarg);
 			c[0] = '+';
 			if (!argument[0]) *takes_mod = GMTAPI_MOD_NORMAL;	/* Flag that option is missing the arg and needs it later */
 		}
@@ -13043,19 +13043,19 @@ GMT_LOCAL int gmtapi_extract_argument (char *optarg, char *argument, char **key,
 			char code[3] = {"+?"};
 			code[1] = key[k][K_MODIFIER];
 			if ((c = strstr (inarg, code))) {	/* Found +<modifier> */
-				strcpy (argument, inarg);
+				snprintf(argument, GMT_BUFSIZ, "%s", inarg);
 				if (!c[2] || c[2] == '+') *takes_mod = GMTAPI_MOD_NORMAL;	/* Flag that option had no argument that KEY was looking for */
 				pos = (unsigned int) (c - inarg + 2);	/* Position of this modifier's argument. E.g., -E+f<file> will have pos = 2 as start of <file> */
 			}
 			else	/* No modifier involved */
-				strcpy (argument, inarg);
+				snprintf(argument, GMT_BUFSIZ, "%s", inarg);
 		}
 		else
-			strcpy (argument, inarg);
+			snprintf(argument, GMT_BUFSIZ, "%s", inarg);
 		if (!argument[0]) *takes_mod = GMTAPI_MOD_NORMAL;   /* Flag that option is missing the arg and needs it later */
 	}
 	else
-		strcpy (argument, inarg);
+		snprintf(argument, GMT_BUFSIZ, "%s", inarg);
 
 	gmt_M_str_free (inarg);
 
@@ -13602,9 +13602,9 @@ struct GMT_RESOURCE *GMT_Encode_Options(void *V_API, const char *module_name, in
 				info[n_items].pos = pos = (direction == GMT_IN) ? input_pos++ : output_pos++;
 				/* Explicitly add the missing marker (e.g., ?) to the option argument */
 				if (mod_pos) {	/* Must expand something like 300k+s+d+u into 300k+s?+d+u (assuming +s triggered this test) */
-					strncpy (txt, opt->arg, mod_pos);
-					strcat (txt, "?");
-					if (opt->arg[mod_pos]) strcat (txt, &opt->arg[mod_pos]);
+					gmt_substr_n(txt, sizeof(txt), opt->arg, mod_pos);
+					gmt_strcat_n(txt, sizeof(txt), "?");
+					if (opt->arg[mod_pos]) gmt_strcat_n(txt, sizeof(txt), &opt->arg[mod_pos]);
 				}
 				else if (strip)	/* Special case for quoted and decorated lines with colon separating label info */
 					snprintf (txt, GMT_LEN256, "%s?%s", argument, &opt->arg[2]);
@@ -14187,7 +14187,7 @@ GMT_LOCAL void gmtapi_wrap_the_line (struct GMTAPI_CTRL *API, int level, FILE *f
 
 #ifdef DEBUG_USAGE_OPTIONS
 	{	/* Breaks usage string into one word per line.  See gmt_usage_messages.sh in the sandbox/guru repo for what to do next */
-		strcpy (message, in_line);
+		gmt_strcpy_n(message, sizeof(message), in_line);
 		gmt_strrepc (message, ' ', '\n');
 		API->print_func (fp, message);  /* Do the printing */
 		return;
@@ -14202,31 +14202,31 @@ GMT_LOCAL void gmtapi_wrap_the_line (struct GMTAPI_CTRL *API, int level, FILE *f
 		go = false;   /* Already indented and ready to go */
 	}
 	next_level = (keep_same_indent) ? level : level + 1;	/* Do we indent when we wrap or not */
-	for (j = 0; go && j < gmtapi_indent[level]; j++) strcat (message, " ");	/* Starting spaces */
+	for (j = 0; go && j < gmtapi_indent[level]; j++) gmt_strcat_n(message, sizeof(message), " ");	/* Starting spaces */
 	current_width = gmtapi_indent[level];
 	for (k = 0; W[k].word; k++) {	/* As long as there are more words... */
 		width = (gmtapi_space (W[k+1].space)) ? API->terminal_width : API->terminal_width - 1;	/* May need one space for ellipsis at end */
 		if (force || (current_width + strlen (W[k].word) + W[k].space) < width) {	/* Word will fit on current line */
 			if (gmtapi_space (W[k].space))	/* This word requires a leading space */
-				strcat (message, " ");
-			strcat (message, W[k].word);
+				gmt_strcat_n(message, sizeof(message), " ");
+			gmt_strcat_n(message, sizeof(message), W[k].word);
 			current_width += (int)(strlen (W[k].word) + gmtapi_space (W[k].space));	/* Update line width so far */
 			free (W[k].word);	/* Free the word we are done with */
 			if (W[k+1].word == NULL)	/* Finalize the last line */
-				strcat (message, "\n");
+				gmt_strcat_n(message, sizeof(message), "\n");
 			force = false;  /* In case it was set */
 		}
 		else {	/* Must split at the current break point and continue on next line */
 			if (W[k].space) { /* No break character needed since space separation is expected */
-				strcat (message, "\n");	/* Move to new line */
-				for (j = 0; j < gmtapi_indent[next_level]; j++) strcat (message, " ");	/* Initial indent plus possibly next indent*/
+				gmt_strcat_n(message, sizeof(message), "\n");	/* Move to new line */
+				for (j = 0; j < gmtapi_indent[next_level]; j++) gmt_strcat_n(message, sizeof(message), " ");	/* Initial indent plus possibly next indent*/
 				current_width = gmtapi_indent[next_level];	/* Indent plus next indent */
 			}
 			else {	/* Split in the middle of an option so append breakline and start new line with ellipsis after indent */
-				strcat (message, GMT_LINE_BREAK);
-				strcat (message, "\n");
-				for (j = 0; j < gmtapi_indent[next_level]; j++) strcat (message, " ");	/* Initial indent plus possibly next indent */
-				strcat (message, GMT_LINE_CONT);		/* And the ellipsis */
+				gmt_strcat_n(message, sizeof(message), GMT_LINE_BREAK);
+				gmt_strcat_n(message, sizeof(message), "\n");
+				for (j = 0; j < gmtapi_indent[next_level]; j++) gmt_strcat_n(message, sizeof(message), " ");	/* Initial indent plus possibly next indent */
+				gmt_strcat_n(message, sizeof(message), GMT_LINE_CONT);		/* And the ellipsis */
 				current_width = gmtapi_indent[next_level];	/* Indent plus the next indent */
 			}
 			W[k].space = 0;	/* Can be no leading space if starting a the line */
@@ -15592,7 +15592,7 @@ int GMT_Put_Vector (void *V_API, struct GMT_VECTOR *V, unsigned int col, unsigne
 			GMT_Report (API, GMT_MSG_ERROR, "Given string array is NULL\n");
 			return_error (API, GMT_MEMORY_ERROR);
 		}
-		strncpy (text, dt[0], GMT_LEN64);	/* Since gmt_scanf may try to temporarily change the string... */
+		gmt_strcpy_n(text, sizeof(text), dt[0]);	/* Since gmt_scanf may try to temporarily change the string... */
 		if ((L = strlen (text)) == 0) {
 			GMT_Report (API, GMT_MSG_ERROR, "Given blank string in array\n");
 			return_error (API, GMT_MEMORY_ERROR);
@@ -15614,7 +15614,7 @@ int GMT_Put_Vector (void *V_API, struct GMT_VECTOR *V, unsigned int col, unsigne
 		}
 		/* Do the conversion to double precision */
 		for (row = 0; row < V->n_rows; row++) {
-			strncpy (text, dt[row], GMT_LEN64);
+			gmt_strcpy_n(text, sizeof(text), dt[row]);
 			if ((got = gmt_scanf (API->GMT, text, L_type, &value)) == GMT_IS_NAN) {
 				n_bad++;	/* Check for bad conversions */
 				value = API->GMT->session.d_NaN;
@@ -16109,7 +16109,7 @@ int GMT_Get_FilePath (void *V_API, unsigned int family, unsigned int direction, 
 	if ((mode & GMT_FILE_CHECK) == 0) {	/* Pass the local path back */
 		GMT_Report (API, GMT_MSG_DEBUG, "Replace file %s with %s\n", file, local_path);
 		if (c) /* Also append any file directives via modifiers */
-			strncat (local_path, c, PATH_MAX-1);
+			gmt_strcat_n(local_path, sizeof(local_path), c);
 		gmt_M_str_free (*file_ptr);
 		*file_ptr = strdup (local_path);
 	}

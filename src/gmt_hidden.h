@@ -32,6 +32,8 @@
 #ifndef GMT_HIDDEN_H
 #define GMT_HIDDEN_H
 
+#include "gmt_common_string.h"	/* Defines PATH_MAX if the system does not */
+
 static inline struct GMT_DATASET_HIDDEN     * gmt_get_DD_hidden (struct GMT_DATASET *p)     {return (p->hidden);}
 static inline struct GMT_DATATABLE_HIDDEN   * gmt_get_DT_hidden (struct GMT_DATATABLE *p)   {return (p->hidden);}
 static inline struct GMT_DATASEGMENT_HIDDEN * gmt_get_DS_hidden (struct GMT_DATASEGMENT *p) {return (p->hidden);}
@@ -157,7 +159,7 @@ struct GMT_GRID_HEADER_HIDDEN {
 	unsigned int BC[4];                   /* Boundary condition applied on each side via pad [0 = not set, 1 = natural, 2 = periodic, 3 = data] */
 	unsigned int grdtype;                 /* 0 for Cartesian, > 0 for geographic and depends on 360 periodicity [see GMT_enum_grdtype in gmt_grd.h] */
 	unsigned int reset_pad;               /* true in cases where we need a subset from a memory grid and must compute node index separately */
-	char name[GMT_GRID_NAME_LEN256];      /* Actual name of the file after any ?<varname> and =<stuff> has been removed */
+	char name[PATH_MAX];                  /* Actual name of the file after any ?<varname> and =<stuff> has been removed */
 	char varname[GMT_GRID_VARNAME_LEN80]; /* NetCDF: variable name */
 	char *title;					      /* Title string not limited to GMT_GRID_TITLE_LEN80 characters */
 	char *cpt; 						      /* Name of default CPT for a remote grid subset written via grdcut */

@@ -828,7 +828,7 @@ EXTERN_MSC int GMT_grdselect (void *V_API, int mode, void *args) {
 			}
 		}
 		else {	/* Only wanted to list the grid files that passed the tests */
-			sprintf (record, "%s", opt->arg);
+			snprintf(record, sizeof(record), "%s", opt->arg);
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 		}
 	}
@@ -918,13 +918,13 @@ EXTERN_MSC int GMT_grdselect (void *V_API, int mode, void *args) {
 		else {	/* Give the string -Rw/e/s/n[/b/t] only */
 			char text[GMT_LEN64] = {""};
 			sprintf (record, "-R");
-			gmt_ascii_format_col (GMT, text, wesn[XLO], GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, wesn[XHI], GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, wesn[YLO], GMT_OUT, GMT_Y);	strcat (record, text);	strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, wesn[YHI], GMT_OUT, GMT_Y);	strcat (record, text);
+			gmt_ascii_format_col (GMT, text, wesn[XLO], GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, wesn[XHI], GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, wesn[YLO], GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, wesn[YHI], GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);
 			if (is_cube) {	/* Must also report the z-range */
-				gmt_ascii_format_col (GMT, text, wesn[ZLO], GMT_OUT, GMT_Z);	strcat (record, text);	strcat (record, "/");
-				gmt_ascii_format_col (GMT, text, wesn[ZHI], GMT_OUT, GMT_Z);	strcat (record, text);
+				gmt_ascii_format_col (GMT, text, wesn[ZLO], GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+				gmt_ascii_format_col (GMT, text, wesn[ZHI], GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
 			}
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 		}

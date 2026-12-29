@@ -260,13 +260,13 @@ GMT_LOCAL void gmtgrdio_expand_filename (struct GMT_CTRL *GMT, const char *file,
 		}
 		if (found) {	/* file ended in a recognized shorthand extension */
 			--i;
-			sprintf (fname, "%s=%s", file, GMT->session.shorthand[i].format);
+			snprintf(fname, PATH_MAX, "%s=%s", file, GMT->session.shorthand[i].format);
 		}
 		else
-			strcpy (fname, file);
+			snprintf(fname, PATH_MAX, "%s", file);
 	}
 	else	/* Simply copy the full name */
-		strcpy (fname, file);
+		snprintf(fname, PATH_MAX, "%s", file);
 }
 
 enum Grid_packing_mode {
@@ -1090,7 +1090,7 @@ int gmt_grd_get_format (struct GMT_CTRL *GMT, char *file, struct GMT_GRID_HEADER
 	size_t i = 0, j;
 	int val;
 	unsigned int direction = (magic) ? GMT_IN : GMT_OUT, pos = 0;
-	char tmp[GMT_LEN512] = {""};	/* But it's copied at most 256 chars into header->name so 256 should do */
+	char tmp[PATH_MAX] = {""};
 	char *c = NULL, *f = NULL, *ext = NULL;	/* Various char pointers used to deal with file modifiers */
 	struct GMT_GRID_HEADER_HIDDEN *HH = gmt_get_H_hidden (header);
 
@@ -1128,10 +1128,10 @@ int gmt_grd_get_format (struct GMT_CTRL *GMT, char *file, struct GMT_GRID_HEADER
 		if (header->type == GMT_GRID_IS_GD && HH->name[i+2] && HH->name[i+2] == '?') {	/* A SUBDATASET request for GDAL */
 			char *pch = strstr(&HH->name[i+3], "::");
 			if (pch) {		/* The file name was omitted within the SUBDATASET. Must put it there for GDAL */
-				strncpy (tmp, &HH->name[i+3], pch - &HH->name[i+3] + 1);
-				strcat (tmp, "\"");	strncat(tmp, HH->name, i-1);	strcat(tmp, "\"");
-				if (strlen(&pch[1]) < (GMT_LEN512-strlen(tmp)-1)) strncat (tmp, &pch[1], GMT_LEN512-1);
-				strncpy (HH->name, tmp, GMT_LEN256-1);
+				gmt_substr_n(tmp, sizeof(tmp), &HH->name[i+3], pch - &HH->name[i+3] + 1);
+				gmt_strcat_n(tmp, sizeof(tmp), "\"");	strncat(tmp, HH->name, MIN(i-1, sizeof(tmp)-strlen(tmp)-1));	gmt_strcat_n(tmp, sizeof(tmp), "\"");
+				gmt_strcat_n(tmp, sizeof(tmp), &pch[1]);
+				gmt_strcpy_n(HH->name, sizeof(HH->name), tmp);
 			}
 			else
 				memmove (HH->name, &HH->name[i+3], strlen(&HH->name[i+3])+1);
@@ -1164,7 +1164,7 @@ int gmt_grd_get_format (struct GMT_CTRL *GMT, char *file, struct GMT_GRID_HEADER
 					return (GMT_GRDIO_FILE_NOT_FOUND);
 		}
 		else		/* Writing: store truncated pathname */
-			strncpy (HH->name, tmp, GMT_LEN256-1);
+			gmt_strcpy_n(HH->name, sizeof(HH->name), tmp);
 	} /* if (header->name[i]) */
 	else if (magic) {	/* Reading: determine file format automatically based on grid content */
 		int choice = 0;
@@ -1214,7 +1214,7 @@ int gmt_grd_get_format (struct GMT_CTRL *GMT, char *file, struct GMT_GRID_HEADER
 	}
 	else {			/* Writing: get format type, scale, offset and missing value from GMT->current.setting.io_gridfile_format */
 		if (gmt_sscanf_n(HH->name, "%[^?]?%s", tmp, sizeof(tmp), HH->varname, sizeof(HH->varname)) > 1)
-			strncpy (HH->name, tmp, GMT_LEN256-1);    /* Strip off variable name */
+			gmt_strcpy_n(HH->name, sizeof(HH->name), tmp);    /* Strip off variable name */
 		/* parse grid format string: */
 		if ((val = gmtgrdio_parse_grd_format_scale (GMT, header, GMT->current.setting.io_gridfile_format)) != GMT_NOERROR)
 			return val;
@@ -2224,8 +2224,8 @@ void gmt_grd_init (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *header, struct 
 				txt = argv[i];
 			len += strlen (txt) + 1;
 			if (len >= GMT_BUFSIZ) continue;
-			strcat (command, " ");
-			strcat (command, txt);
+			gmt_strcat_n(command, sizeof(command), " ");
+			gmt_strcat_n(command, sizeof(command), txt);
 		}
 		strncpy (header->command, command, GMT_GRID_COMMAND_LEN320-1);
 		if (len < GMT_GRID_COMMAND_LEN320)	/* Fits in regular header string */
@@ -2300,7 +2300,6 @@ void gmt_grd_shift(struct GMT_CTRL *GMT, struct GMT_GRID *G, double shift) {
 
 void gmt_change_grid_history (struct GMTAPI_CTRL *API, unsigned int mode, struct GMT_GRID_HEADER *h, char *command) {
 	char *cmd = NULL;
-	size_t L;
 	struct GMT_GRID_HEADER_HIDDEN *HH = gmt_get_H_hidden (h);
 
 	switch (mode) {	/* Create the command history per -C directive */
@@ -2312,9 +2311,9 @@ void gmt_change_grid_history (struct GMTAPI_CTRL *API, unsigned int mode, struct
 			break;
 		case GMT_GRDHISTORY_OLD:	/* Only keep old command history */
 			if (HH->command)	/* Extra long previous command history */
-				strncpy (command, HH->command, GMT_BUFSIZ);
+				snprintf(command, GMT_BUFSIZ, "%s", HH->command);
 			else
-				strncpy (command, h->command, GMT_BUFSIZ);
+				snprintf(command, GMT_BUFSIZ, "%s", h->command);
 			break;
 		case GMT_GRDHISTORY_NEW:	/* Only keep new command history */
 			cmd = GMT_Create_Cmd (API, API->GMT->current.options);
@@ -2322,17 +2321,15 @@ void gmt_change_grid_history (struct GMTAPI_CTRL *API, unsigned int mode, struct
 			break;
 		case GMT_GRDHISTORY_BOTH:	/* Only keep old command history */
 			if (HH->command)	/* Extra long previous command history */
-				strncpy (command, HH->command, GMT_BUFSIZ);
+				snprintf(command, GMT_BUFSIZ, "%s", HH->command);
 			else
-				strncpy (command, h->command, GMT_BUFSIZ);
-			L = GMT_BUFSIZ - strlen (command) - 2;
+				snprintf(command, GMT_BUFSIZ, "%s", h->command);
 			cmd = GMT_Create_Cmd (API, API->GMT->current.options);
 			/* Append this module command string to the existing history */
-			strncat (command, "; ", L);
-			strncat (command, "gmt ", L);	L -= 4;
-			strncat (command, API->GMT->init.module_name, L);	L -= strlen (API->GMT->init.module_name) + 1;
-			strncat (command, " ", L);
-			strncat (command, cmd, L);
+			gmt_strcat_n(command, GMT_BUFSIZ, "; gmt ");
+			gmt_strcat_n(command, GMT_BUFSIZ, API->GMT->init.module_name);
+			gmt_strcat_n(command, GMT_BUFSIZ, " ");
+			gmt_strcat_n(command, GMT_BUFSIZ, cmd);
 			break;
 		default:	/* Just to please Coverity */
 			break;

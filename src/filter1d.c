@@ -398,7 +398,7 @@ static int parse (struct GMT_CTRL *GMT, struct FILTER1D_CTRL *Ctrl, struct GMT_O
 			case 'I':	/* DEPRECATED: Activate the ignore option.  This is now -di<value> and happens during reading */
 				if (gmt_M_compat_check (GMT, 4)) {	/* GMT4 LEVEL */
 					GMT_Report (API, GMT_MSG_COMPAT, "-I option is deprecated; use -di<ignoreval> instead.\n");
-					sprintf (txt, "i%s", opt->arg);
+					snprintf(txt, sizeof(txt), "i%s", opt->arg);
 					n_errors += gmt_parse_d_option (GMT, txt);
 				}
 				else

@@ -450,8 +450,8 @@ GMT_LOCAL int psconvert_parse_A_settings (struct GMT_CTRL *GMT, char *arg, struc
 	}
 	if (arg[k] && arg[k] != '+') {	/* Old-style margin directives no goes to -I instead */
 		for (j = k + 1; arg[j] && arg[j] != '+'; j++);	/* Wind to the end of margins */
-		strcat (I_option, "+m");
-		strncat (I_option, &arg[k], j-k);	/* Append margin argument */
+		gmt_strcat_n(I_option, sizeof(I_option), "+m");
+		strncat(I_option, &arg[k], MIN((size_t)(j-k), sizeof(I_option)-strlen(I_option)-1));	/* Append margin argument */
 	}
 	/* These are newer -A modifiers */
 	if (gmt_get_modifier_n(GMT, arg, 'i', string, sizeof(string)))	/* Just report the width/height of High-res BB*/
@@ -476,34 +476,34 @@ GMT_LOCAL int psconvert_parse_A_settings (struct GMT_CTRL *GMT, char *arg, struc
 
 	/* Harvest -N arguments, if any */
 	if (gmt_get_modifier_n(GMT, arg, 'f', string, sizeof(string))) {
-		strcat (N_option, "+f");
-		strcat (N_option, string);
+		gmt_strcat_n(N_option, sizeof(N_option), "+f");
+		gmt_strcat_n(N_option, sizeof(N_option), string);
 	}
 	if (gmt_get_modifier_n(GMT, arg, 'g', string, sizeof(string))) {
-		strcat (N_option, "+g");
-		strcat (N_option, string);
+		gmt_strcat_n(N_option, sizeof(N_option), "+g");
+		gmt_strcat_n(N_option, sizeof(N_option), string);
 	}
 	if (gmt_get_modifier_n(GMT, arg, 'k', string, sizeof(string))) {
-		strcat (N_option, "+k");
-		strcat (N_option, string);
+		gmt_strcat_n(N_option, sizeof(N_option), "+k");
+		gmt_strcat_n(N_option, sizeof(N_option), string);
 	}
 	if (gmt_get_modifier_n(GMT, arg, 'p', string, sizeof(string))) {
-		strcat (N_option, "+p");
-		strcat (N_option, string);
+		gmt_strcat_n(N_option, sizeof(N_option), "+p");
+		gmt_strcat_n(N_option, sizeof(N_option), string);
 	}
 
 	/* Harvest -I arguments, if any */
 	if (gmt_get_modifier_n(GMT, arg, 'm', string, sizeof(string))) {
-		strcat (I_option, "+m");
-		strcat (I_option, string);
+		gmt_strcat_n(I_option, sizeof(I_option), "+m");
+		gmt_strcat_n(I_option, sizeof(I_option), string);
 	}
 	if (gmt_get_modifier_n(GMT, arg, 's', string, sizeof(string))) {
-		strcat (I_option, "+s");
-		strcat (I_option, string);
+		gmt_strcat_n(I_option, sizeof(I_option), "+s");
+		gmt_strcat_n(I_option, sizeof(I_option), string);
 	}
 	if (gmt_get_modifier_n(GMT, arg, 'S', string, sizeof(string))) {
-		strcat (I_option, "+S");
-		strcat (I_option, string);
+		gmt_strcat_n(I_option, sizeof(I_option), "+S");
+		gmt_strcat_n(I_option, sizeof(I_option), string);
 	}
 	/* Now parse -A and possibly -I -N via backwards compatibility conversions */
 	n_errors += psconvert_parse_new_A_settings (GMT, A_option, Ctrl);
@@ -609,7 +609,7 @@ static void *New_Ctrl (struct GMT_CTRL *GMT) {	/* Allocate and initialize a new 
 	bool found_gs = false;
 	char line[GMT_LEN512] = {""}, file[GMT_LEN256] = {""};
 	FILE *fp = NULL;
-	sprintf(file, "%s/ghost_jll_path.txt", GMT->session.USERDIR);
+	snprintf(file, sizeof(file), "%s/ghost_jll_path.txt", GMT->session.USERDIR);
 	if ((fp = fopen (file, "r")) != NULL) {
 		while (fgets (line, GMT_LEN512, fp) && line[0] == '#') {}
 		fclose(fp);
@@ -875,8 +875,8 @@ static int parse(struct GMT_CTRL *GMT, struct PSCONVERT_CTRL *Ctrl, struct GMT_O
 				break;
 			case 'C':	/* Append extra custom GS options (repeatable) */
 				Ctrl->C.active = true;
-				if (Ctrl->C.arg[0]) strcat (Ctrl->C.arg, " ");
-				strncat (Ctrl->C.arg, opt->arg, GMT_LEN256-1);	/* Append to list of extra GS options */
+				if (Ctrl->C.arg[0]) gmt_strcat_n(Ctrl->C.arg, sizeof(Ctrl->C.arg), " ");
+				gmt_strcat_n(Ctrl->C.arg, sizeof(Ctrl->C.arg), opt->arg);	/* Append to list of extra GS options */
 				break;
 			case 'D':	/* Change output directory */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->D.active);
@@ -1210,7 +1210,7 @@ GMT_LOCAL int psconvert_pipe_HR_BB(struct GMTAPI_CTRL *API, struct PSCONVERT_CTR
 	struct popen2 *H = NULL;
 #endif
 
-	sprintf (cmd, "%s %s %s -", Ctrl->G.file, gs_BB, Ctrl->C.arg);	/* Set up gs command */
+	snprintf(cmd, sizeof(cmd), "%s %s %s -", Ctrl->G.file, gs_BB, Ctrl->C.arg);	/* Set up gs command */
 
 #ifdef _WIN32
 	if (_pipe(fd, 512, O_BINARY) == -1) {
@@ -1225,7 +1225,7 @@ GMT_LOCAL int psconvert_pipe_HR_BB(struct GMTAPI_CTRL *API, struct PSCONVERT_CTR
 		GMT_Report (API, GMT_MSG_ERROR, "Failed to close write end of pipe.\n");
 		return GMT_RUNTIME_ERROR;
 	}
-	if ((fp = popen (cmd, "w")) == NULL) {	/* Failed popen-job, exit */
+	if ((fp = (gmt_strfull(cmd, sizeof(cmd)) ? NULL : popen(cmd, "w"))) == NULL) {	/* Failed popen-job, exit */
 		GMT_Report(API, GMT_MSG_ERROR, "Cannot execute Ghostscript command.\n");
 		return GMT_RUNTIME_ERROR;
 	}
@@ -1344,7 +1344,7 @@ GMT_LOCAL int psconvert_pipe_HR_BB(struct GMTAPI_CTRL *API, struct PSCONVERT_CTR
 			buf[0] = '\0';
 			if (r != 0) {
 				sprintf(buf, "%d R\n", r);
-				if (xt != 0.0 || yt != 0.0) { sprintf(t, "%g %g T", xt, yt); strcat(buf, t); }
+				if (xt != 0.0 || yt != 0.0) { sprintf(t, "%g %g T", xt, yt); gmt_strcat_n(buf, sizeof(buf), t); }
 			}
 			else if (xt != 0.0 || yt != 0.0)
 				sprintf(buf, "%g %g T", xt, yt);
@@ -1392,11 +1392,11 @@ GMT_LOCAL int psconvert_pipe_ghost (struct GMTAPI_CTRL *API, struct PSCONVERT_CT
 	/* sprintf(cmd, "gswin64c -q -r300x300 -sDEVICE=ppmraw -sOutputFile=- -"); */
 	pix_w = urint (psconvert_smart_ceil (w * Ctrl->E.dpi / 72.0));
 	pix_h = urint (psconvert_smart_ceil (h * Ctrl->E.dpi / 72.0));
-	sprintf (cmd, "%s -r%g -g%dx%d ", Ctrl->G.file, Ctrl->E.dpi, pix_w, pix_h);
-	if (strlen(gs_params) < 450) strcat (cmd, gs_params);	/* We know it is but Coverity doesn't, and complains */
+	snprintf(cmd, sizeof(cmd), "%s -r%g -g%dx%d ", Ctrl->G.file, Ctrl->E.dpi, pix_w, pix_h);
+	if (strlen(gs_params) < 450) gmt_strcat_n(cmd, sizeof(cmd), gs_params);	/* We know it is but Coverity doesn't, and complains */
 
 	if (out_file[0] == '\0') {		/* Need to open a pipe to capture the popen output, which will contain the raster */
-		strcat (cmd, " -sDEVICE=ppmraw -sOutputFile=- -");
+		gmt_strcat_n(cmd, sizeof(cmd), " -sDEVICE=ppmraw -sOutputFile=- -");
 #ifdef _WIN32
 		if (_pipe(fd, 145227600, O_BINARY) == -1) {
 			GMT_Report (API, GMT_MSG_ERROR, "Failed to open the pipe.\n");
@@ -1410,7 +1410,7 @@ GMT_LOCAL int psconvert_pipe_ghost (struct GMTAPI_CTRL *API, struct PSCONVERT_CT
 			GMT_Report (API, GMT_MSG_ERROR, "Failed to close write end of pipe.\n");
 			return GMT_RUNTIME_ERROR;
 		}
-		if ((fp = popen (cmd, "w")) == NULL) {
+		if ((fp = (gmt_strfull(cmd, sizeof(cmd)) ? NULL : popen(cmd, "w"))) == NULL) {
 			GMT_Report (API, GMT_MSG_ERROR, "Cannot execute Ghostscript command.\n");
 			gmt_M_free (API->GMT, PS);
 			return GMT_RUNTIME_ERROR;
@@ -1423,8 +1423,8 @@ GMT_LOCAL int psconvert_pipe_ghost (struct GMTAPI_CTRL *API, struct PSCONVERT_CT
 #endif
 	}
 	else {	/* Only need a unidirectional pipe as supported by all since gs output is written to a file */
-		strncat (cmd, out_file, 1023);
-		if ((fp = popen (cmd, "w")) == NULL) {
+		gmt_strcat_n(cmd, sizeof(cmd), out_file);
+		if ((fp = (gmt_strfull(cmd, sizeof(cmd)) ? NULL : popen(cmd, "w"))) == NULL) {
 			GMT_Report (API, GMT_MSG_ERROR, "Cannot execute Ghostscript command.\n");
 			return GMT_RUNTIME_ERROR;
 		}
@@ -1562,24 +1562,24 @@ GMT_LOCAL int psconvert_in_mem_PS(struct GMTAPI_CTRL *API, struct PSCONVERT_CTRL
 
 	if (Ctrl->T.active) {		/* Then write the converted file into a file instead of storing it into a Image struct */
 		char t[PATH_MAX] = {""};
-		sprintf (t, " -sDEVICE=%s %s -sOutputFile=", device[Ctrl->T.device], device_options[Ctrl->T.device]);
-		strcat (out_file, t);
+		snprintf(t, sizeof(t), " -sDEVICE=%s %s -sOutputFile=", device[Ctrl->T.device], device_options[Ctrl->T.device]);
+		gmt_strcat_n(out_file, sizeof(out_file), t);
 		if (API->external && Ctrl->F.active && !gmt_M_file_is_memory (Ctrl->F.file)) {
 			strncpy (t, Ctrl->F.file, PATH_MAX-1);
 		}
 		else {
 			if (API->tmp_dir)	/* Use the established temp directory */
-				sprintf (t, "%s/psconvert_tmp", API->tmp_dir);
+				snprintf(t, sizeof(t), "%s/psconvert_tmp", API->tmp_dir);
 			else	/* Must dump it in current directory */
 				sprintf (t, "psconvert_tmp");
 		}
-		strncat (t, ext[Ctrl->T.device], 5);
+		gmt_strcat_n(t, sizeof(t), ext[Ctrl->T.device]);
 		if (API->external) {		/* Apparently we cannot have the output file name inside quotes */
-			strcat (out_file, t);		strcat (out_file, " -");
+			gmt_strcat_n(out_file, sizeof(out_file), t);		gmt_strcat_n(out_file, sizeof(out_file), " -");
 		}
 		else {
-			strncat (out_file, squote, 1);	strcat (out_file, t);	strncat (out_file, squote, 1);
-			strcat (out_file, " -");
+			gmt_strcat_n(out_file, sizeof(out_file), squote);	gmt_strcat_n(out_file, sizeof(out_file), t);	gmt_strcat_n(out_file, sizeof(out_file), squote);
+			gmt_strcat_n(out_file, sizeof(out_file), " -");
 		}
 	}
 	if (psconvert_pipe_ghost(API, Ctrl, gs_params, w, h, out_file)) {	/* Run Ghostscript to convert the PS to the desired output format */
@@ -1596,7 +1596,7 @@ GMT_LOCAL int psconvert_wrap_the_PS_sandwich (struct GMT_CTRL *GMT, char *main, 
 	FILE *fp = NULL;
 
 	/* Create a temporary file name for the sandwich file and open it for writing */
-	sprintf (newfile, "%s/psconvert_sandwich_%d.ps", GMT->parent->tmp_dir, (int)getpid());
+	snprintf(newfile, sizeof(newfile), "%s/psconvert_sandwich_%d.ps", GMT->parent->tmp_dir, (int)getpid());
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Creating %s\n", newfile);
 	if ((fp = fopen (newfile, "w")) == NULL) {
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Failed to create temporary file %s.\n", newfile);
@@ -1980,7 +1980,7 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 		excessK = delete = false;
 		*out_file = '\0'; /* truncate string */
 		if (gmt_M_file_is_memory (ps_names[k])) {	/* For now we create temp file from PS given via memory so code below will work */
-			sprintf (ps_file, "%s/psconvert_stream_%d.ps", API->tmp_dir, (int)getpid());
+			snprintf(ps_file, sizeof(ps_file), "%s/psconvert_stream_%d.ps", API->tmp_dir, (int)getpid());
 			if (gmt_copy (API, GMT_IS_POSTSCRIPT, GMT_OUT, ps_names[k], ps_file)) {
 				GMT_Report (API, GMT_MSG_ERROR, "Unable to make temp file %s from %s. Skipping.\n", ps_file, ps_names[k]);
 				continue;
@@ -2008,9 +2008,9 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 			int dump = true;
 			GMT_Report (API, GMT_MSG_INFORMATION, "Strip GMT time-stamp...\n");
 			if (GMT->current.setting.run_mode == GMT_MODERN)	/* Place temporary EPS files in session dir */
-				sprintf (no_U_file, "%s/psconvert_%db.eps", API->gwf_dir, (int)getpid());
+				snprintf(no_U_file, sizeof(no_U_file), "%s/psconvert_%db.eps", API->gwf_dir, (int)getpid());
 			else
-				sprintf (no_U_file, "%s/psconvert_%db.eps", Ctrl->D.dir, (int)getpid());
+				snprintf(no_U_file, sizeof(no_U_file), "%s/psconvert_%db.eps", Ctrl->D.dir, (int)getpid());
 			if (fp2) {fclose (fp2);		fp2 = NULL;}
 			if ((fp2 = fopen (no_U_file, "w+")) == NULL) {
 				unsigned int kk;
@@ -2075,14 +2075,14 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 			char *psfile_to_use = NULL;
 			GMT_Report (API, GMT_MSG_INFORMATION, "Find HiResBoundingBox ...\n");
 			if (GMT->current.setting.run_mode == GMT_MODERN)	/* Place BB file in session dir */
-				sprintf(BB_file, "%s/psconvert_%dc.bb", API->gwf_dir, (int)getpid());
+				snprintf(BB_file, sizeof(BB_file), "%s/psconvert_%dc.bb", API->gwf_dir, (int)getpid());
 			else
-				sprintf(BB_file, "%s/psconvert_%dc.bb", Ctrl->D.dir, (int)getpid());
+				snprintf(BB_file, sizeof(BB_file), "%s/psconvert_%dc.bb", Ctrl->D.dir, (int)getpid());
 			psfile_to_use = Ctrl->A.strip ? no_U_file : ((strlen (clean_PS_file) > 0) ? clean_PS_file : ps_file);
-			sprintf(cmd, "%s%s %s %s %c%s%c 2> %c%s%c",
+			snprintf(cmd, sizeof(cmd), "%s%s %s %s %c%s%c 2> %c%s%c",
 			        at_sign, Ctrl->G.file, gs_BB, Ctrl->C.arg, quote, psfile_to_use, quote, quote, BB_file, quote);
 			GMT_Report(API, GMT_MSG_DEBUG, "Running: %s\n", cmd);
-			sys_retval = system(cmd);		/* Execute the command that computes the tight BB */
+			sys_retval = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd));		/* Execute the command that computes the tight BB */
 			if (sys_retval) {
 				GMT_Report(API, GMT_MSG_ERROR, "System call [%s] returned error %d.\n", cmd, sys_retval);
 				fclose(fp);
@@ -2120,14 +2120,14 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 						GMT_Report(API, GMT_MSG_ERROR, "Unable to decode BoundingBox file %s (maybe no non-white features were plotted?)\n", BB_file);
 						fclose(fpb);	fpb = NULL;            /* so we don't accidentally close twice */
 						if (Ctrl->D.active)
-							sprintf (tmp_file, "%s/", Ctrl->D.dir);
-						strncat(tmp_file, &ps_file[pos_file], (size_t)(pos_ext - pos_file));
-						strcat(tmp_file, ext[Ctrl->T.device]);
-						sprintf(cmd, "%s%s %s %s%s -sDEVICE=%s %s -g1x1 -r%g -sOutputFile=%c%s%c %c%s%c",
+							snprintf(tmp_file, sizeof(tmp_file), "%s/", Ctrl->D.dir);
+						strncat(tmp_file, &ps_file[pos_file], MIN((size_t)(pos_ext - pos_file), sizeof(tmp_file)-strlen(tmp_file)-1));
+						gmt_strcat_n(tmp_file, sizeof(tmp_file), ext[Ctrl->T.device]);
+						snprintf(cmd, sizeof(cmd), "%s%s %s %s%s -sDEVICE=%s %s -g1x1 -r%g -sOutputFile=%c%s%c %c%s%c",
 						        at_sign, Ctrl->G.file, gs_params, Ctrl->C.arg, psconvert_alpha_bits(Ctrl), device[Ctrl->T.device],
 						        device_options[Ctrl->T.device], Ctrl->E.dpi, quote, tmp_file, quote, quote, ps_file, quote);
 						GMT_Report(API, GMT_MSG_DEBUG, "Running: %s\n", cmd);
-						sys_retval = system(cmd);		/* Execute the Ghostscript command */
+						sys_retval = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd));		/* Execute the Ghostscript command */
 						if (Ctrl->S.active) {
 							API->print_func(GMT->session.std[GMT_ERR], cmd);
 							API->print_func(GMT->session.std[GMT_ERR], "\n");
@@ -2195,13 +2195,13 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 
 		if (Ctrl->T.eps) {
 			GMT_Report(API, GMT_MSG_INFORMATION, "Format EPS file...\n");
-			if (Ctrl->D.active) sprintf(tmp_file, "%s/", Ctrl->D.dir);	/* Use specified output directory */
+			if (Ctrl->D.active) snprintf(tmp_file, sizeof(tmp_file), "%s/", Ctrl->D.dir);	/* Use specified output directory */
 			if (!Ctrl->F.active || return_image)
-				strncat(tmp_file, &ps_file[pos_file], (size_t)(pos_ext - pos_file));
+				strncat(tmp_file, &ps_file[pos_file], MIN((size_t)(pos_ext - pos_file), sizeof(tmp_file)-strlen(tmp_file)-1));
 			else
-				strcat(tmp_file, Ctrl->F.file);
+				gmt_strcat_n(tmp_file, sizeof(tmp_file), Ctrl->F.file);
 			if (strlen(tmp_file) < PATH_MAX-4)		/* To please Coverity */
-				strcat(tmp_file, ext[GS_DEV_EPS]);
+				gmt_strcat_n(tmp_file, sizeof(tmp_file), ext[GS_DEV_EPS]);
 			if (!Ctrl->O.active && (fpo = fopen(tmp_file, "w")) == NULL) {
 				GMT_Report(API, GMT_MSG_ERROR, "Unable to open file %s for writing\n", tmp_file);
 				continue;
@@ -2209,9 +2209,9 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 		}
 		else {
 			if (GMT->current.setting.run_mode == GMT_MODERN)	/* Place temporary EPS files in session dir */
-				sprintf(tmp_file, "%s/psconvert_%dd.eps", API->gwf_dir, (int)getpid());
+				snprintf(tmp_file, sizeof(tmp_file), "%s/psconvert_%dd.eps", API->gwf_dir, (int)getpid());
 			else
-				sprintf(tmp_file, "%s/psconvert_%dd.eps", Ctrl->D.dir, (int)getpid());
+				snprintf(tmp_file, sizeof(tmp_file), "%s/psconvert_%dd.eps", Ctrl->D.dir, (int)getpid());
 			if (!Ctrl->O.active && (fpo = fopen(tmp_file, "w+")) == NULL) {
 				GMT_Report(API, GMT_MSG_ERROR, "Unable to create a temporary file\n");
 				continue;
@@ -2764,19 +2764,19 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 				Ctrl->T.device = GS_DEV_PDF;
 				/* After conversion, we convert the tmp PDF file to desired format via a 2nd gs call */
 				GMT_Report(API, GMT_MSG_INFORMATION, "Convert to intermediate PDF...\n");
-				strncat(out_file, ps_file, (size_t)pos_ext);
-				strcat(out_file, "_intermediate");
+				strncat(out_file, ps_file, MIN((size_t)pos_ext, sizeof(out_file)-strlen(out_file)-1));
+				gmt_strcat_n(out_file, sizeof(out_file), "_intermediate");
 			}
 			else {	/* Output is the final result */
 				GMT_Report(API, GMT_MSG_INFORMATION, "Convert to %s...\n", tag);
 
-				if (Ctrl->D.active) sprintf(out_file, "%s/", Ctrl->D.dir);	/* Use specified output directory */
+				if (Ctrl->D.active) snprintf(out_file, sizeof(out_file), "%s/", Ctrl->D.dir);	/* Use specified output directory */
 				if (!Ctrl->F.active || return_image)
-					strncat(out_file, &ps_file[pos_file], (size_t)(pos_ext - pos_file));
+					strncat(out_file, &ps_file[pos_file], MIN((size_t)(pos_ext - pos_file), sizeof(out_file)-strlen(out_file)-1));
 				else
-					strcat(out_file, Ctrl->F.file);
+					gmt_strcat_n(out_file, sizeof(out_file), Ctrl->F.file);
 			}
-			strcat(out_file, ext[Ctrl->T.device]);
+			gmt_strcat_n(out_file, sizeof(out_file), ext[Ctrl->T.device]);
 
 			if (Ctrl->I.new_dpi_x) {	/* We have a resize request (was Ctrl->I.resize = true;) */
 				w_new = w * Ctrl->I.new_dpi_x / 72.0;
@@ -2801,7 +2801,7 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 			else
 				sprintf(resolution, "-g%dx%d -r%g", pix_w, pix_h, Ctrl->E.dpi);
 
-			sprintf(cmd, "%s%s %s %s%s -sDEVICE=%s %s %s -sOutputFile=%c%s%c %c%s%c",
+			snprintf(cmd, sizeof(cmd), "%s%s %s %s%s -sDEVICE=%s %s %s -sOutputFile=%c%s%c %c%s%c",
 			        at_sign, Ctrl->G.file, gs_params, Ctrl->C.arg, psconvert_alpha_bits(Ctrl), device[Ctrl->T.device],
 			        device_options[Ctrl->T.device], resolution, quote, out_file, quote, quote, Ctrl->O.active ? ps_file : tmp_file, quote);
 
@@ -2814,7 +2814,7 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 			GMT_Report(API, GMT_MSG_DEBUG, "Running: %s\n", cmd);
 			gmt_M_toc(GMT, "");
 			gmt_M_tic(GMT);				/* Start timer to measure mostly the Ghostscript run time */
-			sys_retval = system(cmd);
+			sys_retval = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd));
 			if (sys_retval) {
 				GMT_Report(API, GMT_MSG_ERROR, "System call [%s] returned error %d.\n", cmd, sys_retval);
 				gmt_remove_file(GMT, tmp_file);	/* Since we created a temporary file from the memdata */
@@ -2842,17 +2842,17 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 				char pdf_file[PATH_MAX] = {""};
 				GMT_Report(API, GMT_MSG_INFORMATION, "Convert PDF with transparency to %s...\n", tag);
 				Ctrl->T.device = dest_device;	/* Reset output device type */
-				strcpy(pdf_file, out_file);	/* Now the PDF is the infile */
+				gmt_strcpy_n(pdf_file, sizeof(pdf_file), out_file);	/* Now the PDF is the infile */
 				*out_file = '\0'; /* truncate string to build new output file */
-				if (Ctrl->D.active) sprintf(out_file, "%s/", Ctrl->D.dir);	/* Use specified output directory */
+				if (Ctrl->D.active) snprintf(out_file, sizeof(out_file), "%s/", Ctrl->D.dir);	/* Use specified output directory */
 				if (!Ctrl->F.active || return_image)
-					strncat(out_file, &ps_file[pos_file], (size_t)(pos_ext - pos_file));
+					strncat(out_file, &ps_file[pos_file], MIN((size_t)(pos_ext - pos_file), sizeof(out_file)-strlen(out_file)-1));
 				else
-					strcat(out_file, Ctrl->F.file);
+					gmt_strcat_n(out_file, sizeof(out_file), Ctrl->F.file);
 
-				strcat(out_file, ext[Ctrl->T.device]);
+				gmt_strcat_n(out_file, sizeof(out_file), ext[Ctrl->T.device]);
 				/* After conversion, convert the tmp PDF file to desired format via a 2nd gs call */
-				sprintf(cmd, "%s%s %s %s%s -sDEVICE=%s %s %s -sOutputFile=%c%s%c %c%s%c",
+				snprintf(cmd, sizeof(cmd), "%s%s %s %s%s -sDEVICE=%s %s %s -sOutputFile=%c%s%c %c%s%c",
 				        at_sign, Ctrl->G.file, gs_params, Ctrl->C.arg, psconvert_alpha_bits(Ctrl), device[Ctrl->T.device],
 				        device_options[Ctrl->T.device], resolution, quote, out_file, quote, quote, pdf_file, quote);
 				if (Ctrl->S.active) {	/* Print 2nd Ghostscript command */
@@ -2861,7 +2861,7 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 				}
 				/* Execute the 2nd Ghostscript command */
 				GMT_Report(API, GMT_MSG_DEBUG, "Running: %s\n", cmd);
-				sys_retval = system(cmd);
+				sys_retval = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd));
 				if (sys_retval) {
 					GMT_Report(API, GMT_MSG_ERROR, "System call [%s] returned error %d.\n", cmd, sys_retval);
 					Return (GMT_RUNTIME_ERROR);
@@ -2874,9 +2874,9 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 		if (GMT->current.setting.run_mode == GMT_MODERN || second_ps) {	/* Modern mode or -Tp where we also want to save the XXX.eps as a ps file */
 			if (Ctrl->T.ps) {	/* Under modern mode we can also save the PS file by renaming it */
 				out_file[0] = '\0'; /* truncate string to build new output file */
-				if (Ctrl->D.active) sprintf (out_file, "%s/", Ctrl->D.dir);	/* Use specified output directory */
-				strcat (out_file, Ctrl->F.file);
-				strcat (out_file, ".ps");
+				if (Ctrl->D.active) snprintf(out_file, sizeof(out_file), "%s/", Ctrl->D.dir);	/* Use specified output directory */
+				gmt_strcat_n(out_file, sizeof(out_file), Ctrl->F.file);
+				gmt_strcat_n(out_file, sizeof(out_file), ".ps");
 				if (Ctrl->O.active) {
 					GMT_Report (API, GMT_MSG_DEBUG, "Rename %s -> %s\n", ps_file, out_file);
 					if (gmt_rename_file (GMT, ps_file, out_file, GMT_RENAME_FILE))
@@ -2959,20 +2959,20 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 				So we'll move halph pixel inward. */
 			west += x_inc / 2.0;	north -= y_inc / 2.0;
 
-			if (Ctrl->D.active) sprintf (world_file, "%s/", Ctrl->D.dir);	/* Use specified output directory */
+			if (Ctrl->D.active) snprintf(world_file, sizeof(world_file), "%s/", Ctrl->D.dir);	/* Use specified output directory */
 			if (Ctrl->F.active) {		/* Must rip the raster file extension before adding the world one */
 				pos_ext = get_extension_period (out_file);	/* Get beginning of file extension */
 				out_file[pos_ext] = '\0';	/* Remove/restore extension to get world_file prefix */
-				strcat(world_file, out_file);
+				gmt_strcat_n(world_file, sizeof(world_file), out_file);
 				out_file[pos_ext] = '.';
 			}
 			else
-				strncat (world_file, &ps_file[pos_file], (size_t)(pos_ext - pos_file));
+				strncat(world_file, &ps_file[pos_file], MIN((size_t)(pos_ext - pos_file), sizeof(world_file)-strlen(world_file)-1));
 
 			s = ext[Ctrl->T.device];
 			wext = strdup(ext[Ctrl->T.device]);
 			wext[1] = s[1];		wext[2] = s[3];		wext[3] = 'w';
-			strcat (world_file, wext);
+			gmt_strcat_n(world_file, sizeof(world_file), wext);
 
 			if ((fpw = fopen (world_file, "w")) == NULL) {
 				GMT_Report (API, GMT_MSG_ERROR, "Unable to open file %s for writing\n", world_file);
@@ -2992,18 +2992,18 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 				char *delete_world_file = strdup (world_file);
 				pos_ext = get_extension_period (world_file);	/* Get beginning of file extension */
 				world_file[pos_ext] = '\0';
-				strcat (world_file, ".tiff");
+				gmt_strcat_n(world_file, sizeof(world_file), ".tiff");
 
 				if (GMT->current.setting.verbose < GMT_MSG_WARNING)	/* Shut up the gdal_translate (low level) verbosity */
 					quiet = " -quiet";
 				else
 					quiet = "";
 
-				sprintf (cmd, "gdal_translate -mo TIFFTAG_XRESOLUTION=%g -mo TIFFTAG_YRESOLUTION=%g -a_srs %c%s%c "
+				snprintf(cmd, sizeof(cmd), "gdal_translate -mo TIFFTAG_XRESOLUTION=%g -mo TIFFTAG_YRESOLUTION=%g -a_srs %c%s%c "
 				              "-co COMPRESS=LZW -co TILED=YES %s %c%s%c %c%s%c",
 					Ctrl->E.dpi, Ctrl->E.dpi, quote, proj4_cmd, quote, quiet, quote, out_file, quote, quote, world_file, quote);
 				gmt_M_str_free (proj4_cmd);
-				sys_retval = system (cmd);		/* Execute the gdal_translate command */
+				sys_retval = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd));		/* Execute the gdal_translate command */
 				GMT_Report (API, GMT_MSG_INFORMATION, "The gdal_translate command: \n%s\n", cmd);
 				if (sys_retval) {
 					GMT_Report (API, GMT_MSG_ERROR, "System call [%s] returned error %d.\n", cmd, sys_retval);
@@ -3019,17 +3019,17 @@ EXTERN_MSC int GMT_psconvert(void *V_API, int mode, void *args) {
 		else if (Ctrl->W.kml) {	/* Write a basic kml file */
 			char kml_file[PATH_MAX] = "";
 			if (Ctrl->D.active)
-				sprintf (kml_file, "%s/", Ctrl->D.dir);	/* Use specified output directory */
+				snprintf(kml_file, sizeof(kml_file), "%s/", Ctrl->D.dir);	/* Use specified output directory */
 			if (Ctrl->F.active) {		/* Must rip the raster file extension before adding the kml one */
 				pos_ext = get_extension_period (out_file);	/* Get beginning of file extension */
 				out_file[pos_ext] = '\0';
-				strcat (kml_file, out_file);
+				gmt_strcat_n(kml_file, sizeof(kml_file), out_file);
 				out_file[pos_ext] = '.';	/* Reset the extension */
 			}
 			else
-				strncat (kml_file, &ps_file[pos_file], (size_t)(pos_ext - pos_file));
+				strncat(kml_file, &ps_file[pos_file], MIN((size_t)(pos_ext - pos_file), sizeof(kml_file)-strlen(kml_file)-1));
 
-			strcat (kml_file, ".kml");
+			gmt_strcat_n(kml_file, sizeof(kml_file), ".kml");
 
 			if ((fpw = fopen (kml_file, "w")) == NULL) {
 				GMT_Report (API, GMT_MSG_ERROR, "Unable to open file %s for writing\n", kml_file);
@@ -3164,7 +3164,7 @@ GMT_LOCAL int psconvert_ghostbuster(struct GMTAPI_CTRL *API, struct PSCONVERT_CT
 	if (RegO == ERROR_SUCCESS) {
 		if ((rc = RegEnumKeyEx(hkey, 0, ver, &verlen, 0, NULL, NULL, NULL)) == ERROR_SUCCESS) {
 			RegCloseKey(hkey);
-			strcat(key, ver);
+			gmt_strcat_n(key, sizeof(key), ver);
 
 			/* Open the HKLM key, key, from which we wish to get data.
 			   But now we already know the registry bitage */
@@ -3188,7 +3188,7 @@ GMT_LOCAL int psconvert_ghostbuster(struct GMTAPI_CTRL *API, struct PSCONVERT_CT
 					if ((ptr = strstr(data, "\\gsdll")) != NULL) {
 						/* Truncate string and add affix gswinXXc.exe */
 						*ptr = '\0';
-						strcat(data, bits64 ? "\\gswin64c.exe" : "\\gswin32c.exe");
+						gmt_strcat_n(data, sizeof(data), bits64 ? "\\gswin64c.exe" : "\\gswin32c.exe");
 						if (!access(data, R_OK))
 							found = true;
 						else
@@ -3213,11 +3213,11 @@ GMT_LOCAL int psconvert_ghostbuster(struct GMTAPI_CTRL *API, struct PSCONVERT_CT
 
 	/* Fallback: check if we have a ghost in GMT/bin */
 	if (!found) {
-		sprintf(data, "%s/gswin64c.exe", API->GMT->init.runtime_bindir);
+		snprintf(data, sizeof(data), "%s/gswin64c.exe", API->GMT->init.runtime_bindir);
 		if (!access(data, R_OK))
 			found = true;
 		else {
-			sprintf(data, "%s/gswin32c.exe", API->GMT->init.runtime_bindir);
+			snprintf(data, sizeof(data), "%s/gswin32c.exe", API->GMT->init.runtime_bindir);
 			if (!access(data, R_OK))
 				found = true;
 		}

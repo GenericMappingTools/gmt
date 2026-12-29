@@ -783,7 +783,7 @@ EXTERN_MSC int GMT_mgd77track (void *V_API, int mode, void *args) {
 						cruise_id[n_id].lat = lat[rec];
 						cruise_id[n_id].angle = c_angle;
 
-						strncpy (cruise_id[n_id].text, name, 16U);
+						gmt_strcpy_n(cruise_id[n_id].text, sizeof(cruise_id[n_id].text), name);
 						n_id++;
 						if (n_id == n_alloc_c) {
 							size_t old_n_alloc = n_alloc_c;
@@ -841,11 +841,11 @@ EXTERN_MSC int GMT_mgd77track (void *V_API, int mode, void *args) {
 					this_julian = calendar.day_y;
 					if (this_julian != last_julian) {
 						mrk = MGD77TRACK_MARK_NEWDAY;
-						sprintf (label, "%s+%s", the_date, the_clock);
+						snprintf(label, sizeof(label), "%s+%s", the_date, the_clock);
 					}
 					else {
 						mrk = MGD77TRACK_MARK_SAMEDAY;
-						sprintf (label, "+%s", the_clock);
+						snprintf(label, sizeof(label), "+%s", the_clock);
 					}
 					gmt_setfill (GMT, &Ctrl->T.marker[mrk].s, 1);
 					PSL_plotsymbol (PSL, x, y, &(Ctrl->T.marker[mrk].marker_size), PSL_CIRCLE);

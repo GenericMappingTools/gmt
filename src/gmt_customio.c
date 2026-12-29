@@ -573,7 +573,7 @@ int gmtlib_is_native_grid (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *header)
 	if (stat (HH->name, &buf)) {
 		free_and_return (GMT_GRDIO_STAT_FAILED);		/* Inquiry about file failed somehow */
 	}
-	strncpy (HHt->name, HH->name, GMT_LEN256);
+	gmt_strcpy_n(HHt->name, sizeof(HHt->name), HH->name);
 	if ((status = gmt_native_read_grd_info (GMT, t_head)) != 0) {
 		free_and_return (GMT_GRDIO_READ_FAILED);	/* Failed to read header */
 	}

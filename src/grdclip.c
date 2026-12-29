@@ -385,18 +385,18 @@ EXTERN_MSC int GMT_grdclip (void *V_API, int mode, void *args) {
 		char format[GMT_BUFSIZ] = {""}, format2[GMT_BUFSIZ] = {""}, buffer[GMT_BUFSIZ] = {""};
 		strcpy (format, "%" PRIu64 " values ");
 		if (Ctrl->S.mode & GRDCLIP_BELOW || Ctrl->S.mode & GRDCLIP_BELOW_OR_EQUAL) {
-			sprintf (buffer, "< %s set to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
-			strcat (format, buffer);
+			snprintf(buffer, sizeof(buffer), "< %s set to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+			gmt_strcat_n(format, sizeof(format), buffer);
 			GMT_Report (API, GMT_MSG_INFORMATION, format, n_below, Ctrl->S.low, Ctrl->S.below);
 		}
 		if (Ctrl->S.mode & GRDCLIP_BETWEEN) {
 			strcpy (format, "%" PRIu64 " values ");
 			strcpy (format2, "%" PRIu64 " values ");
-			sprintf (buffer, "between %s and %s set to %s\n", GMT->current.setting.format_float_out,
+			snprintf(buffer, sizeof(buffer), "between %s and %s set to %s\n", GMT->current.setting.format_float_out,
 				GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
-			strcat (format, buffer);
-			sprintf (buffer, "equal to %s set to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
-			strcat (format2, buffer);
+			gmt_strcat_n(format, sizeof(format), buffer);
+			snprintf(buffer, sizeof(buffer), "equal to %s set to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+			gmt_strcat_n(format2, sizeof(format2), buffer);
 			for (k = 0; k < Ctrl->S.n_class; k++) {
 				if (Ctrl->S.class[k].replace)
 					GMT_Report (API, GMT_MSG_INFORMATION, format2, Ctrl->S.class[k].n_between, Ctrl->S.class[k].low, Ctrl->S.class[k].between);
@@ -406,7 +406,7 @@ EXTERN_MSC int GMT_grdclip (void *V_API, int mode, void *args) {
 		}
 		if (Ctrl->S.mode & GRDCLIP_ABOVE || Ctrl->S.mode & GRDCLIP_ABOVE_OR_EQUAL) {
 			strcpy (format, "%" PRIu64 " values ");
-			sprintf (buffer, "> %s set to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+			snprintf(buffer, sizeof(buffer), "> %s set to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 			GMT_Report (API, GMT_MSG_INFORMATION, format, n_above, Ctrl->S.high, Ctrl->S.above);
 		}
 	}

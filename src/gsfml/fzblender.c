@@ -408,7 +408,7 @@ EXTERN_MSC int GMT_fzblender (void *V_API, int mode, void *args) {
 
 	/*---------------------------- This is the fzblender main code ----------------------------*/
 	
-	sprintf (buffer, "%s_analysis.txt", Ctrl->T.prefix);
+	snprintf(buffer, sizeof(buffer), "%s_analysis.txt", Ctrl->T.prefix);
 	Ctrl->In.file = strdup (buffer);
 	GMT->current.setting.io_header[GMT_OUT] = 1;	/* To allow writing of headers */
 	
@@ -432,7 +432,7 @@ EXTERN_MSC int GMT_fzblender (void *V_API, int mode, void *args) {
 		}
 		if (Ctrl->D.active) {
 			/* Save the detrended temporary file */
-			sprintf (buffer, "%s_detrended.txt", Ctrl->T.prefix);
+			snprintf(buffer, sizeof(buffer), "%s_detrended.txt", Ctrl->T.prefix);
 			GMT_Report (API, GMT_MSG_VERBOSE, "Save detrended data to temporary file %s\n", buffer);
 			if (GMT_Write_Data (API, GMT_IS_DATASET, GMT_IS_FILE, GMT_IS_LINE, 0, NULL, buffer, Fin) != GMT_NOERROR) Return ((error = GMT_DATA_WRITE_ERROR));
 		}
@@ -448,7 +448,7 @@ EXTERN_MSC int GMT_fzblender (void *V_API, int mode, void *args) {
 		
 		GMT_Report (API, GMT_MSG_NORMAL, "Perform primary filtering\n");
 		//sprintf (buffer, "-F%s -E -N%d %s ->%s", Ctrl->F.args, POS_DR, p_in_string, p_out_string);
-		sprintf (buffer, "-F%s -N%d %s ->%s", Ctrl->F.args, POS_DR, source, destination);
+		snprintf(buffer, sizeof(buffer), "-F%s -N%d %s ->%s", Ctrl->F.args, POS_DR, source, destination);
 		GMT_Report (API, GMT_MSG_DEBUG, "Args to primary filter1d: %s\n", buffer);
 		if ((status = GMT_Call_Module (API, "filter1d", GMT_MODULE_CMD, buffer))) {
 			GMT_Report (API, GMT_MSG_NORMAL, "GMT SYNTAX ERROR:  Primary filtering failed with exit code %d!\n", status);
@@ -473,7 +473,7 @@ EXTERN_MSC int GMT_fzblender (void *V_API, int mode, void *args) {
 			}
 			if (Ctrl->D.active) {
 				/* Save the primary filtered file */
-				sprintf (buffer, "%s_primary_filter_P.txt", Ctrl->T.prefix);
+				snprintf(buffer, sizeof(buffer), "%s_primary_filter_P.txt", Ctrl->T.prefix);
 				GMT_Report (API, GMT_MSG_VERBOSE, "Save primary filtered detrended data to temporary file %s\n", buffer);
 				if (GMT_Write_Data (API, GMT_IS_DATASET, GMT_IS_FILE, GMT_IS_LINE, 0, NULL, buffer, D) != GMT_NOERROR) Return ((error = GMT_DATA_WRITE_ERROR));
 			}
@@ -484,7 +484,7 @@ EXTERN_MSC int GMT_fzblender (void *V_API, int mode, void *args) {
 			if (GMT_Open_VirtualFile (API, GMT_IS_DATASET, GMT_IS_LINE, GMT_OUT|GMT_IS_REFERENCE, NULL, destination) == GMT_NOTSET) {
 				Return (API->error);
 			}
-			sprintf (buffer, "-F%s -N%d %s ->%s", Ctrl->E.args, POS_DR, source, destination);
+			snprintf(buffer, sizeof(buffer), "-F%s -N%d %s ->%s", Ctrl->E.args, POS_DR, source, destination);
 			GMT_Report (API, GMT_MSG_DEBUG, "Args to secondary filter1d: %s\n", buffer);
 			if ((status = GMT_Call_Module (API, "filter1d", GMT_MODULE_CMD, buffer))) {
 				GMT_Report (API, GMT_MSG_NORMAL, "GMT SYNTAX ERROR:  Secondary filtering failed with exit code %d!\n", status);
@@ -507,7 +507,7 @@ EXTERN_MSC int GMT_fzblender (void *V_API, int mode, void *args) {
 			/* Save the primary or secondary filtered file */
 			char F = (Ctrl->E.active) ? 'S' : 'P';
 			char *str = (Ctrl->E.active) ? "secondary" : "primary";
-			sprintf (buffer, "%s_primary_filter_%c.txt", Ctrl->T.prefix, F);
+			snprintf(buffer, sizeof(buffer), "%s_primary_filter_%c.txt", Ctrl->T.prefix, F);
 			GMT_Report (API, GMT_MSG_VERBOSE, "Save %s filtered detrended data to temporary file %s\n", str, buffer);
 			if (GMT_Write_Data (API, GMT_IS_DATASET, GMT_IS_FILE, GMT_IS_LINE, 0, NULL, buffer, Fin) != GMT_NOERROR) Return ((error = GMT_DATA_WRITE_ERROR));
 		}
@@ -534,7 +534,7 @@ EXTERN_MSC int GMT_fzblender (void *V_API, int mode, void *args) {
 	}
 	
 	if (Ctrl->D.active && Ctrl->F.active) {
-		sprintf (buffer, "%s_filtered.txt", Ctrl->T.prefix);
+		snprintf(buffer, sizeof(buffer), "%s_filtered.txt", Ctrl->T.prefix);
 		Ctrl->D.file = strdup (buffer);
 		GMT_Report (API, GMT_MSG_NORMAL, "Filtered analysis results saved to %s\n", Ctrl->D.file);
 		if (GMT_Write_Data (API, GMT_IS_DATASET, GMT_IS_FILE, GMT_IS_LINE, 0, NULL, Ctrl->D.file, Fin) != GMT_NOERROR) Return ((error = GMT_DATA_WRITE_ERROR));
@@ -548,7 +548,7 @@ EXTERN_MSC int GMT_fzblender (void *V_API, int mode, void *args) {
 
 	GMT_Report (API, GMT_MSG_DEBUG, "Perform blending\n");
 	cmd = GMT_Create_Cmd (API, options);
-	sprintf (run_cmd, "# %s %s", GMT->init.module_name, cmd);	/* Build command line argument string */
+	snprintf(run_cmd, sizeof(run_cmd), "# %s %s", GMT->init.module_name, cmd);	/* Build command line argument string */
 	gmt_M_free (GMT, cmd);
 
 	Fout  = gmt_alloc_dataset (GMT, Fin, 0, N_BLEND_COLS, GMT_ALLOC_NORMAL);	/* Same table length as FZ, but with N_BLEND_COLS columns */
@@ -619,13 +619,13 @@ EXTERN_MSC int GMT_fzblender (void *V_API, int mode, void *args) {
 	
 		/* Update the header */
 
-		sprintf (buffer, "Blend result for trace FZ -L\"%s\" [segment %d]", Tin->segment[fz]->label, fz);
+		snprintf(buffer, sizeof(buffer), "Blend result for trace FZ -L\"%s\" [segment %d]", Tin->segment[fz]->label, fz);
 		Tout->segment[fz]->header = strdup (buffer);
 	}
 
 	/* Store final blended profiles */
 	
-	sprintf (buffer, "%s_blend.txt", Ctrl->T.prefix);
+	snprintf(buffer, sizeof(buffer), "%s_blend.txt", Ctrl->T.prefix);
 	Ctrl->T.file = strdup (buffer);
 	GMT_Report (API, GMT_MSG_NORMAL, "Save FZ blend results to %s\n", Ctrl->T.file);
 	if (GMT_Write_Data (API, GMT_IS_DATASET, GMT_IS_FILE, GMT_IS_LINE, 0, NULL, Ctrl->T.file, Fout) != GMT_NOERROR) Return ((error = GMT_DATA_WRITE_ERROR));

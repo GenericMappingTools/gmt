@@ -353,8 +353,8 @@ GMT_LOCAL int gmtparse_complete_options (struct GMT_CTRL *GMT, struct GMT_OPTION
 				B_replace = 2;                  /* Flag to let us know we are done with -B */
 			}
 			else {	/* One of possibly several -B<arg> options; concatenate and separate by RS */
-				if (B_string[0]) strcat (B_string, B_delim);	/* Add RS separator between args */
-				strncat (B_string, opt->arg, GMT_LEN256-1);
+				if (B_string[0]) gmt_strcat_n(B_string, sizeof(B_string), B_delim);	/* Add RS separator between args */
+				gmt_strcat_n(B_string, sizeof(B_string), opt->arg);
 			}
 		}
 		else {	/* Gave -R[<args>], -V[<args>] etc., so we either use or update the history and continue */
@@ -450,9 +450,9 @@ GMT_LOCAL struct GMT_OPTION *gmtparse_fix_gdal_files (struct GMT_OPTION *opt) {
 		char t[GMT_LEN256] = {""};
 		pch[0] = '\0';
 		strncpy (t, opt->arg, GMT_LEN256-1);
-		strcat (t, "=gd");
+		gmt_strcat_n(t, sizeof(t), "=gd");
 		pch[0] = '+';			/* Restore what we have erased 2 lines above */
-		strncat(t, pch, GMT_LEN256-1);
+		gmt_strcat_n(t, sizeof(t), pch);
 		gmt_M_str_free (opt->arg);	/* free it so that we can extend it */
 		opt->arg = strdup (t);
 	}
@@ -1011,7 +1011,7 @@ int GMT_Expand_Option (void *V_API, struct GMT_OPTION *opt, const char *arg) {
 	while (opt->arg[in]) {
 		if (opt->arg[in] == '\"') quote = !quote;
 		if (opt->arg[in] == '?' && !quote) {	/* Found an unquoted questionmark */
-			strcat (&buffer[out], arg);	/* Insert the given arg instead */
+			gmt_strcat_n(&buffer[out], sizeof(buffer)-out, arg);	/* Insert the given arg instead */
 			out += s_length;		/* Adjust next output location */
 		}
 		else	/* Regular text, copy one-by-one */

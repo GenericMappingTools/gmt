@@ -271,7 +271,7 @@ EXTERN_MSC int GMT_x2sys_binlist (void *V_API, int mode, void *args) {
 		GMT_Report (API, GMT_MSG_INFORMATION,
 		            "To undo equal-area projection, use -R%g/%g/%g/%g -JY%g/%s/360i\n",
 		            B.wesn[XLO], B.wesn[XHI], B.wesn[YLO], B.wesn[YHI], mid, EA_LAT);
-		sprintf (proj, "Y%g/%s/360", mid, EA_LAT);
+		snprintf(proj, sizeof(proj), "Y%g/%s/360", mid, EA_LAT);
 		gmt_parse_common_options (GMT, "J", 'J', proj);
 		if (gmt_M_err_pass (GMT, gmt_proj_setup (GMT, B.wesn), "")) {
 			x2sys_free_list (GMT, trk_name, n_tracks);
@@ -331,7 +331,7 @@ EXTERN_MSC int GMT_x2sys_binlist (void *V_API, int mode, void *args) {
 	}
 	gmt_set_tableheader (GMT, GMT_OUT, true);	/* Turn on -ho explicitly */
 	gmt_set_segmentheader (GMT, GMT_OUT, true);	/* Turn on segment headers on output */
-	sprintf (record, " %s", Ctrl->T.TAG);	/* Preserve the leading space for backwards compatibility */
+	snprintf(record, sizeof(record), " %s", Ctrl->T.TAG);	/* Preserve the leading space for backwards compatibility */
 	GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, record);
 	Out = gmt_new_record (GMT, out, NULL);	/* Since we only need to worry about numerics in this module */
 

@@ -720,7 +720,7 @@ static int parse(struct GMT_CTRL *GMT, struct MAPPROJECT_CTRL *Ctrl, struct GMT_
 				}
 				else {	/* to not given, set to - which means WGS-84 */
 					strcpy(to, "-");
-					strncpy(from, &opt->arg[k], GMT_LEN256);
+					gmt_strcpy_n(from, sizeof(from), &opt->arg[k]);
 				}
 				n_errors += gmt_M_check_condition(GMT, gmt_set_datum (GMT, to, &Ctrl->T.to) == -1 ||
 				                                  gmt_set_datum (GMT, from, &Ctrl->T.from) == -1,
@@ -902,9 +902,9 @@ static void add_J_scale_if_needed(struct GMT_CTRL *GMT, struct GMT_OPTION *optio
 		if (optF->option == 'F') {
 			for (optJ = options; optJ; optJ = optJ->next) {	/* Now search for -J */
 				if (optJ->option == 'J' && optJ->arg && !strchr(optJ->arg, '/')) {
-					strcpy(txt_a, optJ->arg);	/* Save the -J argument because we need to free it first (was a strdup)*/
+					gmt_strcpy_n(txt_a, sizeof(txt_a), optJ->arg);	/* Save the -J argument because we need to free it first (was a strdup)*/
 					free(optJ->arg);
-					optJ->arg = strdup(strcat(txt_a, "/1:1"));	/* Add /1:1 to the -J argument */
+					optJ->arg = strdup(gmt_strcat_n(txt_a, sizeof(txt_a), "/1:1"));	/* Add /1:1 to the -J argument */
 					return;
 				}
 			}
@@ -1194,7 +1194,7 @@ EXTERN_MSC int GMT_mapproject (void *V_API, int mode, void *args) {
 				if (GMT->current.proj.search && (error = gmt_map_perimeter_search (GMT, GMT->common.R.wesn, false)))
 					Return (GMT_RUNTIME_ERROR);
 				if (Ctrl->F.active) {	/* Convert to meter, then to chosen unit */
-					strncpy (unit_name, scale_unit_name, GMT_LEN64);
+					gmt_strcpy_n(unit_name, sizeof(unit_name), scale_unit_name);
 					xmin /= GMT->current.proj.scale[GMT_X];
 					xmax /= GMT->current.proj.scale[GMT_X];
 					ymin /= GMT->current.proj.scale[GMT_Y];
@@ -1297,14 +1297,14 @@ EXTERN_MSC int GMT_mapproject (void *V_API, int mode, void *args) {
 	}
 	if (gmt_M_is_verbose (GMT, GMT_MSG_INFORMATION) && !(geodetic_calc || Ctrl->T.active)) {
 		char message[GMT_LEN256] = {""};
-		sprintf (format, "%s/%s/%s/%s", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out,
+		snprintf(format, sizeof(format), "%s/%s/%s/%s", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out,
 		                                GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 		xmin = (Ctrl->C.active) ? GMT->current.proj.rect[XLO] - GMT->current.proj.origin[GMT_X] : GMT->current.proj.rect[XLO];
 		xmax = (Ctrl->C.active) ? GMT->current.proj.rect[XHI] - GMT->current.proj.origin[GMT_X] : GMT->current.proj.rect[XHI];
 		ymin = (Ctrl->C.active) ? GMT->current.proj.rect[YLO] - GMT->current.proj.origin[GMT_Y] : GMT->current.proj.rect[YLO];
 		ymax = (Ctrl->C.active) ? GMT->current.proj.rect[YHI] - GMT->current.proj.origin[GMT_Y] : GMT->current.proj.rect[YHI];
 		if (Ctrl->F.active) {	/* Convert to meter, then to chosen unit */
-			strncpy (unit_name, scale_unit_name, GMT_LEN64);
+			gmt_strcpy_n(unit_name, sizeof(unit_name), scale_unit_name);
 			xmin /= GMT->current.proj.scale[GMT_X];
 			xmax /= GMT->current.proj.scale[GMT_X];
 			ymin /= GMT->current.proj.scale[GMT_Y];
@@ -1333,9 +1333,9 @@ EXTERN_MSC int GMT_mapproject (void *V_API, int mode, void *args) {
 		if (Ctrl->N.active) {
 			char *auxlat[4] = {"authalic", "conformal", "meridional", "geocentric"};
 			strcpy (message, "Transform geodetic");
-			(Ctrl->I.active) ? strcat (message, " <- ") : strcat (message, " -> ");
-			strcat (message, auxlat[Ctrl->N.mode/2]);
-			strcat (message, " coordinates [degrees]\n");
+			(Ctrl->I.active) ? gmt_strcat_n(message, sizeof(message), " <- ") : gmt_strcat_n(message, sizeof(message), " -> ");
+			gmt_strcat_n(message, sizeof(message), auxlat[Ctrl->N.mode/2]);
+			gmt_strcat_n(message, sizeof(message), " coordinates [degrees]\n");
 		}
 		else {
 			char text[GMT_LEN256] = {""};
@@ -1344,18 +1344,18 @@ EXTERN_MSC int GMT_mapproject (void *V_API, int mode, void *args) {
 			gmt_ascii_format_one (GMT, S, GMT->common.R.wesn[YLO], gmt_M_type(GMT,GMT_IN,GMT_Y));
 			gmt_ascii_format_one (GMT, N, GMT->common.R.wesn[YHI], gmt_M_type(GMT,GMT_IN,GMT_Y));
 
-			sprintf (text, "%s/%s/%s/%s", W, E, S, N);
-			sprintf (message, "Transform %s", text);
-			(Ctrl->I.active) ? strcat (message, " <- ") : strcat (message, " -> ");
+			snprintf(text, sizeof(text), "%s/%s/%s/%s", W, E, S, N);
+			snprintf(message, sizeof(message), "Transform %s", text);
+			(Ctrl->I.active) ? gmt_strcat_n(message, sizeof(message), " <- ") : gmt_strcat_n(message, sizeof(message), " -> ");
 			gmt_ascii_format_one (GMT, W, xmin, gmt_M_type(GMT,GMT_OUT,GMT_X));
 			gmt_ascii_format_one (GMT, E, xmax, gmt_M_type(GMT,GMT_OUT,GMT_X));
 			gmt_ascii_format_one (GMT, S, ymin, gmt_M_type(GMT,GMT_OUT,GMT_Y));
 			gmt_ascii_format_one (GMT, N, ymax, gmt_M_type(GMT,GMT_OUT,GMT_Y));
-			sprintf (text, "%s/%s/%s/%s", W, E, S, N);
-			strcat (message, text);
-			strcat (message, " [");
-			strcat (message, unit_name);
-			strcat (message, "]\n");
+			snprintf(text, sizeof(text), "%s/%s/%s/%s", W, E, S, N);
+			gmt_strcat_n(message, sizeof(message), text);
+			gmt_strcat_n(message, sizeof(message), " [");
+			gmt_strcat_n(message, sizeof(message), unit_name);
+			gmt_strcat_n(message, sizeof(message), "]\n");
 		}
 		GMT_Report (API, GMT_MSG_INFORMATION, message);
 	}

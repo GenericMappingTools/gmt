@@ -552,7 +552,7 @@ EXTERN_MSC int GMT_pssolar (void *V_API, int mode, void *args) {
 			Ctrl->T.which = n;
 			pssolar_params (Ctrl, Sun);
 			S = gmt_get_smallcircle (GMT, -Sun->HourAngle, Sun->SolarDec, Sun->radius, n_pts);
-			sprintf (record, "%s terminator", terms[n]);
+			snprintf(record, sizeof(record), "%s terminator", terms[n]);
 			GMT_Put_Record (API, GMT_WRITE_SEGMENT_HEADER, record);
 			for (row = 0; row < S->n_rows; row++) {
 				out[GMT_X] = S->data[GMT_X][row];	out[GMT_Y] = S->data[GMT_Y][row];

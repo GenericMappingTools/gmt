@@ -789,7 +789,7 @@ EXTERN_MSC int GMT_fzanalyzer (void *V_API, int mode, void *args) {
 	for (m = 0; m < N_SHAPES; m++) comp[m] = gmt_M_memory (GMT, NULL, np_cross, double);	/* Will hold normalized G0, G1, and G2 model predictions */
 
 	cmd = GMT_Create_Cmd (API,options);
-	sprintf (run_cmd, "# %s %s", GMT->init.module_name, cmd);	/* Build command line argument string */
+	snprintf(run_cmd, sizeof(run_cmd), "# %s %s", GMT->init.module_name, cmd);	/* Build command line argument string */
 	gmt_M_free (GMT, cmd);
 
 	if (GMT_Init_IO (API, GMT_IS_DATASET, GMT_IS_LINE, GMT_OUT, GMT_ADD_DEFAULT, 0, options) != GMT_NOERROR) {	/* Establishes data output */
@@ -913,24 +913,24 @@ EXTERN_MSC int GMT_fzanalyzer (void *V_API, int mode, void *args) {
 				(int)irint(results[BEST_VARMD_B]), results[BEST_FSTAT_B], best_loc[LOC_TROUGH], results[BEST_WIDTH_T], results[BEST_FLANK_T],
 				results[BEST_AMPLT_T], (int)irint(results[BEST_VARMD_T]), results[BEST_FSTAT_T], best_loc[LOC_DATA],
 				results[BEST_WIDTH_D], best_loc[LOC_BLEND_E]);
-			strcpy (buffer, S->header);
+			gmt_strcpy_n(buffer, sizeof(buffer), S->header);
 			free (S->header);
 			gmt_chop (buffer);
-			strcat (buffer, add);
+			gmt_strcat_n(buffer, sizeof(buffer), add);
 			S->header = strdup (buffer);
 		}
 	}
 	GMT_Report (API, GMT_MSG_NORMAL, "Process FZ cross-profile %s\n", S->label);
 
 	/* Save crosstrack profiles and models to file */
-	sprintf (buffer, "%s_cross.txt", Ctrl->T.prefix);
+	snprintf(buffer, sizeof(buffer), "%s_cross.txt", Ctrl->T.prefix);
 	file = strdup (buffer);
 	if (GMT_Write_Data (API, GMT_IS_DATASET, GMT_IS_FILE, GMT_IS_LINE, 0, NULL, file, Xin) != GMT_NOERROR) Return ((error = GMT_DATA_WRITE_ERROR));
 	GMT_Destroy_Data (API, &Xin);
 	free (file);
 
 	/* Store FZ trace analysis  */
-	sprintf (buffer, "%s_analysis.txt", Ctrl->T.prefix);
+	snprintf(buffer, sizeof(buffer), "%s_analysis.txt", Ctrl->T.prefix);
 	file = strdup (buffer);
 	if (GMT_Write_Data (API, GMT_IS_DATASET, GMT_IS_FILE, GMT_IS_LINE, 0, NULL, file, Fin) != GMT_NOERROR) Return ((error = GMT_DATA_WRITE_ERROR));
 	GMT_Destroy_Data (API, &Fin);
@@ -939,7 +939,7 @@ EXTERN_MSC int GMT_fzanalyzer (void *V_API, int mode, void *args) {
 	if (Ctrl->S.active) {	/* Store parameters  */
 		FILE *fp = NULL;
 		char *assign = NULL, *equal = NULL, *shell[2] = {"sh/bash", "[t]cshell"};
-		sprintf (buffer, "%s_par.txt", Ctrl->T.prefix);
+		snprintf(buffer, sizeof(buffer), "%s_par.txt", Ctrl->T.prefix);
 		file = strdup (buffer);
 		if ((fp = fopen (file, "w")) == NULL) {
 			GMT_Report (API, GMT_MSG_NORMAL, "Syntax error:  Unable to create file %s\n", file);

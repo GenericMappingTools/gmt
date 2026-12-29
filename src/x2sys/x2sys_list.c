@@ -530,97 +530,97 @@ EXTERN_MSC int GMT_x2sys_list (void *V_API, int mode, void *args) {
 	gmt_set_segmentheader (GMT, GMT_OUT, true);	/* Turn on segment headers on output */
 	if (!GMT->common.b.active[GMT_OUT]) {	/* Write 3 header records */
 		char *cmd = NULL;
-		sprintf (record, "Tag: %s %s", Ctrl->T.TAG, Ctrl->C.col);
+		snprintf(record, sizeof(record), "Tag: %s %s", Ctrl->T.TAG, Ctrl->C.col);
 		GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, record);
 		cmd = GMT_Create_Cmd (API, options);
-		sprintf (record, "Command: %s %s", THIS_MODULE_CLASSIC_NAME, cmd);	/* Build command line argument string */
+		snprintf(record, sizeof(record), "Command: %s %s", THIS_MODULE_CLASSIC_NAME, cmd);	/* Build command line argument string */
 		GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, record);
 		gmt_M_free (GMT, cmd);
 		GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, "");
 		record[0] = 0;	/* Clean slate */
 		for (i = j = 0; i < n_items; i++, j++) {	/* Overwrite the above settings */
-			if (i > 0) strcat (record, GMT->current.setting.io_col_separator);
+			if (i > 0) gmt_strcat_n(record, sizeof(record), GMT->current.setting.io_col_separator);
 			switch (Ctrl->F.flags[i]) {	/* acdhitTvxyz */
 				case 'a':	/* Angle between tracks */
-					strcat (record, "angle");
+					gmt_strcat_n(record, sizeof(record), "angle");
 					break;
 				case 'c':	/* Crossover value */
-					strcat (record, Ctrl->C.col); strcat (record, "_x");
+					gmt_strcat_n(record, sizeof(record), Ctrl->C.col); gmt_strcat_n(record, sizeof(record), "_x");
 					break;
 				case 'd':	/* Distance along track */
 					if (both) {
-						strcat (record, "dist_1");	strcat (record, GMT->current.setting.io_col_separator);	strcat (record, "dist_2");
+						gmt_strcat_n(record, sizeof(record), "dist_1");	gmt_strcat_n(record, sizeof(record), GMT->current.setting.io_col_separator);	gmt_strcat_n(record, sizeof(record), "dist_2");
 					}
 					else
-						strcat (record, "dist");
+						gmt_strcat_n(record, sizeof(record), "dist");
 					break;
 				case 'h':	/* Heading along track */
 					if (both) {
-						strcat (record, "head_1");	strcat (record, GMT->current.setting.io_col_separator);	strcat (record, "head_2");
+						gmt_strcat_n(record, sizeof(record), "head_1");	gmt_strcat_n(record, sizeof(record), GMT->current.setting.io_col_separator);	gmt_strcat_n(record, sizeof(record), "head_2");
 					}
 					else
-						strcat (record, "head");
+						gmt_strcat_n(record, sizeof(record), "head");
 					break;
 				case 'I':	/* Time interval (unsigned) */
-					strcat (record, "u_tint");
+					gmt_strcat_n(record, sizeof(record), "u_tint");
 					break;
 				case 'i':	/* Time interval (signed) */
-					strcat (record, "s_tint");
+					gmt_strcat_n(record, sizeof(record), "s_tint");
 					break;
 				case 'N':	/* ID numbers of tracks */
 					if (both) {
-						strcat (record, "ID_1");	strcat (record, GMT->current.setting.io_col_separator);	strcat (record, "ID_2");
+						gmt_strcat_n(record, sizeof(record), "ID_1");	gmt_strcat_n(record, sizeof(record), GMT->current.setting.io_col_separator);	gmt_strcat_n(record, sizeof(record), "ID_2");
 					}
 					else
-						strcat (record, "ID");
+						gmt_strcat_n(record, sizeof(record), "ID");
 					break;
 				case 't':	/* Time along track */
 					if (both) {
-						strcat (record, "t_1");	strcat (record, GMT->current.setting.io_col_separator);	strcat (record, "t_2");
+						gmt_strcat_n(record, sizeof(record), "t_1");	gmt_strcat_n(record, sizeof(record), GMT->current.setting.io_col_separator);	gmt_strcat_n(record, sizeof(record), "t_2");
 					}
 					else
-						strcat (record, "t");
+						gmt_strcat_n(record, sizeof(record), "t");
 					break;
 				case 'T':	/* Time along track since beginning of the first year of the track */
 					if (both) {
-						strcat (record, "T_1");	strcat (record, GMT->current.setting.io_col_separator);	strcat (record, "T_2");
+						gmt_strcat_n(record, sizeof(record), "T_1");	gmt_strcat_n(record, sizeof(record), GMT->current.setting.io_col_separator);	gmt_strcat_n(record, sizeof(record), "T_2");
 					}
 					else
-						strcat (record, "T");
+						gmt_strcat_n(record, sizeof(record), "T");
 					break;
 				case 'v':	/* Speed along track */
 					if (both) {
-						strcat (record, "vel_1");	strcat (record, GMT->current.setting.io_col_separator);	strcat (record, "vel_2");
+						gmt_strcat_n(record, sizeof(record), "vel_1");	gmt_strcat_n(record, sizeof(record), GMT->current.setting.io_col_separator);	gmt_strcat_n(record, sizeof(record), "vel_2");
 					}
 					else
-						strcat (record, "vel");
+						gmt_strcat_n(record, sizeof(record), "vel");
 					break;
 				case 'w':	/* Composite weight of crossover */
-					strcat (record, "weight");
+					gmt_strcat_n(record, sizeof(record), "weight");
 					break;
 				case 'x':	/* x coordinate of crossover */
-					(s->geographic) ? strcat (record, "lon") : strcat (record, "x");
+					(s->geographic) ? gmt_strcat_n(record, sizeof(record), "lon") : gmt_strcat_n(record, sizeof(record), "x");
 					break;
 				case 'y':	/* y coordinate of crossover */
-					(s->geographic) ? strcat (record, "lat") : strcat (record, "y");
+					(s->geographic) ? gmt_strcat_n(record, sizeof(record), "lat") : gmt_strcat_n(record, sizeof(record), "y");
 					break;
 				case 'z':	/* Observed value along track */
 					if (both) {
-						strcat (record, Ctrl->C.col);	strcat (record, "_1");	strcat (record, GMT->current.setting.io_col_separator);
-						strcat (record, Ctrl->C.col);	strcat (record, "_2");
+						gmt_strcat_n(record, sizeof(record), Ctrl->C.col);	gmt_strcat_n(record, sizeof(record), "_1");	gmt_strcat_n(record, sizeof(record), GMT->current.setting.io_col_separator);
+						gmt_strcat_n(record, sizeof(record), Ctrl->C.col);	gmt_strcat_n(record, sizeof(record), "_2");
 					}
 					else
-						strcat (record, Ctrl->C.col);
+						gmt_strcat_n(record, sizeof(record), Ctrl->C.col);
 					break;
 			}
 		}
 		if (Ctrl->F.mixed) {	/* Names of the track(s)*/
-			if (i > 0) strcat (record, GMT->current.setting.io_col_separator);
+			if (i > 0) gmt_strcat_n(record, sizeof(record), GMT->current.setting.io_col_separator);
 			if (both) {
-				strcat (record, "track_1");	strcat (record, GMT->current.setting.io_col_separator);	strcat (record, "track_2");
+				gmt_strcat_n(record, sizeof(record), "track_1");	gmt_strcat_n(record, sizeof(record), GMT->current.setting.io_col_separator);	gmt_strcat_n(record, sizeof(record), "track_2");
 			}
 			else
-				strcat (record, "track");
+				gmt_strcat_n(record, sizeof(record), "track");
 		}
 		GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, record);
 	}
@@ -640,7 +640,7 @@ EXTERN_MSC int GMT_x2sys_list (void *V_API, int mode, void *args) {
 		np_use++;
 		nx_use += P[p].nx;
 		if (Ctrl->E.active) {	/* Write segment header with information */
-			sprintf (record, "%s - %s nx = %d", P[p].trk[0], P[p].trk[1], P[p].nx);
+			snprintf(record, sizeof(record), "%s - %s nx = %d", P[p].trk[0], P[p].trk[1], P[p].nx);
 			GMT_Put_Record (API, GMT_WRITE_SEGMENT_HEADER, record);
 		}
 		GMT_Report (API, GMT_MSG_INFORMATION, "Crossovers from %s minus %s [%d].\n", P[p].trk[0], P[p].trk[1], P[p].nx);
@@ -731,12 +731,12 @@ EXTERN_MSC int GMT_x2sys_list (void *V_API, int mode, void *args) {
 			}
 			if (Ctrl->F.mixed) {	/* Write names of the track(s) as trialing text */
 				if (both) {
-					strcpy (record, P[p].trk[0]);
-					strcat (record, GMT->current.setting.io_col_separator);
-					strcat (record, P[p].trk[1]);
+					gmt_strcpy_n(record, sizeof(record), P[p].trk[0]);
+					gmt_strcat_n(record, sizeof(record), GMT->current.setting.io_col_separator);
+					gmt_strcat_n(record, sizeof(record), P[p].trk[1]);
 				}
 				else
-					strcpy (record, P[p].trk[two]);
+					gmt_strcpy_n(record, sizeof(record), P[p].trk[two]);
 			}
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 		}

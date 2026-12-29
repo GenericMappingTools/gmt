@@ -347,7 +347,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDINFO_CTRL *Ctrl, struct GMT_OP
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->T.active);
 				if (opt->arg[0] == 's' && gmt_M_compat_check (GMT, 5)) {	/* Old-style format, cast in new syntax */
 					GMT_Report (API, GMT_MSG_COMPAT, "-Ts option is deprecated; please use -T[<dv>][+s][+a[<alpha>]] next time.\n");
-					sprintf (text, "%s+s", &opt->arg[1]);
+					snprintf(text, sizeof(text), "%s+s", &opt->arg[1]);
 				}
 				else
 					strncpy (text, opt->arg, GMT_LEN32-1);
@@ -497,10 +497,10 @@ L_use_it:			row = 0;	/* Get here by goto and use is still true */
 					GMT_Put_Record (GMT->parent, GMT_WRITE_DATA, Out);
 				else {
 					sprintf (record, "-R");
-					gmt_ascii_format_col (GMT, text, out[XLO], GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, "/");
-					gmt_ascii_format_col (GMT, text, out[XHI], GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, "/");
-					gmt_ascii_format_col (GMT, text, out[YLO], GMT_OUT, GMT_Y);	strcat (record, text);	strcat (record, "/");
-					gmt_ascii_format_col (GMT, text, out[YHI], GMT_OUT, GMT_Y);	strcat (record, text);
+					gmt_ascii_format_col (GMT, text, out[XLO], GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+					gmt_ascii_format_col (GMT, text, out[XHI], GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+					gmt_ascii_format_col (GMT, text, out[YLO], GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+					gmt_ascii_format_col (GMT, text, out[YHI], GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);
 					GMT_Put_Record (GMT->parent, GMT_WRITE_DATA, Out);
 				}
 			}
@@ -904,42 +904,42 @@ EXTERN_MSC int GMT_grdinfo (void *V_API, int mode, void *args) {
 
 		if (Ctrl->I.active && i_status == GRDINFO_GIVE_REG_ORIG) {
 			sprintf (record, "-R");
-			gmt_ascii_format_col (GMT, text, header->wesn[XLO], GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, header->wesn[XHI], GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, header->wesn[YLO], GMT_OUT, GMT_Y);	strcat (record, text);	strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, header->wesn[YHI], GMT_OUT, GMT_Y);	strcat (record, text);
+			gmt_ascii_format_col (GMT, text, header->wesn[XLO], GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, header->wesn[XHI], GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, header->wesn[YLO], GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, header->wesn[YHI], GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);
 			if (is_cube) {
-				strcat (record, "/");
-				gmt_ascii_format_col (GMT, text, U->z_range[0], GMT_OUT, GMT_Z);	strcat (record, text);	strcat (record, "/");
-				gmt_ascii_format_col (GMT, text, U->z_range[1], GMT_OUT, GMT_Z);	strcat (record, text);
+				gmt_strcat_n(record, sizeof(record), "/");
+				gmt_ascii_format_col (GMT, text, U->z_range[0], GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+				gmt_ascii_format_col (GMT, text, U->z_range[1], GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
 			}
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 		}
 		else if (Ctrl->I.active && i_status == GRDINFO_GIVE_REG_OBLIQUE) {
 			sprintf (record, "-R");
-			gmt_ascii_format_col (GMT, text, header->wesn[XLO], GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, header->wesn[YLO], GMT_OUT, GMT_Y);	strcat (record, text);	strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, header->wesn[XHI], GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, header->wesn[YHI], GMT_OUT, GMT_Y);	strcat (record, text);
+			gmt_ascii_format_col (GMT, text, header->wesn[XLO], GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, header->wesn[YLO], GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, header->wesn[XHI], GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, header->wesn[YHI], GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);
 			if (is_cube) {
-				strcat (record, "/");
-				gmt_ascii_format_col (GMT, text, U->z_range[0], GMT_OUT, GMT_Z);	strcat (record, text);	strcat (record, "/");
-				gmt_ascii_format_col (GMT, text, U->z_range[1], GMT_OUT, GMT_Z);	strcat (record, text);
+				gmt_strcat_n(record, sizeof(record), "/");
+				gmt_ascii_format_col (GMT, text, U->z_range[0], GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+				gmt_ascii_format_col (GMT, text, U->z_range[1], GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
 			}
-			strcat (record, "+r");
+			gmt_strcat_n(record, sizeof(record), "+r");
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 		}
 		else if (Ctrl->I.active && i_status == GRDINFO_GIVE_REG_IMG) {
 			char *c = strrchr (header->remark, 'R');
-			sprintf (record, "-%s", c);
+			snprintf(record, sizeof(record), "-%s", c);
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 		}
 		else if (Ctrl->I.active && i_status == GRDINFO_GIVE_INCREMENTS) {
 			sprintf (record, "-I");
-			grdinfo_smart_increments (GMT, header->inc, 2, text);	strcat (record, text);
+			grdinfo_smart_increments (GMT, header->inc, 2, text);	gmt_strcat_n(record, sizeof(record), text);
 			if (is_cube) {
-				strcat (record, "/");
-				gmt_ascii_format_col (GMT, text, U->z_inc, GMT_OUT, GMT_Z);	strcat (record, text);
+				gmt_strcat_n(record, sizeof(record), "/");
+				gmt_ascii_format_col (GMT, text, U->z_inc, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
 			}
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 		}
@@ -947,7 +947,7 @@ EXTERN_MSC int GMT_grdinfo (void *V_API, int mode, void *args) {
 			double *xx = NULL, *yy = NULL;
 			unsigned int k, np = gmt_grid_perimeter (GMT, header, &xx, &yy);
 
-			sprintf (record, "Bounding box for %s", HH->name);
+			snprintf(record, sizeof(record), "Bounding box for %s", HH->name);
 			GMT_Put_Record (API, GMT_WRITE_SEGMENT_HEADER, record);
 			/* Loop around perimeter building a closed polygon */
 			for (k = 0; k < np; k++) {	/* perimeter goes CCW */
@@ -984,185 +984,185 @@ EXTERN_MSC int GMT_grdinfo (void *V_API, int mode, void *args) {
 				out[col++] = header->registration;
 				out[col++] = gtype;	/* 0 = Cart, 1 = geo */
 				if (Ctrl->C.mode == GRDINFO_TRAILING)
-					sprintf (record, "%s", HH->name);
+					snprintf(record, sizeof(record), "%s", HH->name);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 			else {	/* Command-line usage */
 				record[0] = '\0';
 				if (Ctrl->C.mode != GRDINFO_TRAILING)
-					sprintf (record, "%s%s", HH->name, sep);
+					snprintf(record, sizeof(record), "%s%s", HH->name, sep);
 				gmt_ascii_format_col (GMT, text, header->wesn[XLO], GMT_OUT, GMT_X);
-				strcat (record, text);	strcat (record, sep);
+				gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 				gmt_ascii_format_col (GMT, text, header->wesn[XHI], GMT_OUT, GMT_X);
-				strcat (record, text);	strcat (record, sep);
+				gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 				gmt_ascii_format_col (GMT, text, header->wesn[YLO], GMT_OUT, GMT_Y);
-				strcat (record, text);	strcat (record, sep);
+				gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 				gmt_ascii_format_col (GMT, text, header->wesn[YHI], GMT_OUT, GMT_Y);
-				strcat (record, text);	strcat (record, sep);
+				gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 				if (is_cube) {
 					gmt_ascii_format_col (GMT, text, U->z_range[0], GMT_OUT, GMT_Z);
-					strcat (record, text);	strcat (record, sep);
+					gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 					gmt_ascii_format_col (GMT, text, U->z_range[1], GMT_OUT, GMT_Z);
-					strcat (record, text);	strcat (record, sep);
+					gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 				}
 				gmt_ascii_format_col (GMT, text, header->z_min, GMT_OUT, GMT_W);
-				strcat (record, text);	strcat (record, sep);
+				gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 				gmt_ascii_format_col (GMT, text, header->z_max, GMT_OUT, GMT_W);
-				strcat (record, text);	strcat (record, sep);
+				gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 				gmt_ascii_format_col (GMT, text, header->inc[GMT_X], GMT_OUT, GMT_X);
 				if (isalpha ((int)text[strlen(text)-1])) text[strlen(text)-1] = '\0';	/* Chop of trailing WE flag here */
-				strcat (record, text);	strcat (record, sep);
+				gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 				gmt_ascii_format_col (GMT, text, header->inc[GMT_Y], GMT_OUT, GMT_Y);
 				if (isalpha ((int)text[strlen(text)-1])) text[strlen(text)-1] = '\0';	/* Chop of trailing SN flag here */
-				strcat (record, text);	strcat (record, sep);
+				gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 				if (is_cube) {
 					gmt_ascii_format_col (GMT, text, U->z_inc, GMT_OUT, GMT_Z);
-					strcat (record, text);	strcat (record, sep);
+					gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 				}
 				gmt_ascii_format_col (GMT, text, (double)header->n_columns, GMT_OUT, GMT_W);
-				strcat (record, text);	strcat (record, sep);
+				gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 				gmt_ascii_format_col (GMT, text, (double)header->n_rows, GMT_OUT, GMT_W);
-				strcat (record, text);
+				gmt_strcat_n(record, sizeof(record), text);
 				if (is_cube) {
 					gmt_ascii_format_col (GMT, text, (double)header->n_bands, GMT_OUT, GMT_W);
-					strcat (record, text);	strcat (record, sep);
+					gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 				}
 				if (Ctrl->M.mode == GRDINFO_FORCE_REPORT) {
-					strcat (record, sep);	gmt_ascii_format_col (GMT, text, x_min, GMT_OUT, GMT_X);	strcat (record, text);
-					strcat (record, sep);	gmt_ascii_format_col (GMT, text, y_min, GMT_OUT, GMT_Y);	strcat (record, text);
-					if (is_cube) { strcat (record, sep);	gmt_ascii_format_col (GMT, text, z_min, GMT_OUT, GMT_Z);	strcat (record, text); }
-					strcat (record, sep);	gmt_ascii_format_col (GMT, text, x_max, GMT_OUT, GMT_X);	strcat (record, text);
-					strcat (record, sep);	gmt_ascii_format_col (GMT, text, y_max, GMT_OUT, GMT_Y);	strcat (record, text);
-					if (is_cube) { strcat (record, sep);	gmt_ascii_format_col (GMT, text, z_max, GMT_OUT, GMT_Z);	strcat (record, text); }
+					gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, x_min, GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);
+					gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, y_min, GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);
+					if (is_cube) { gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, z_min, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text); }
+					gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, x_max, GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);
+					gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, y_max, GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);
+					if (is_cube) { gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, z_max, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text); }
 				}
 				if (Ctrl->L.norm & GRDINFO_MEDIAN) {
-					strcat (record, sep);	gmt_ascii_format_col (GMT, text, z_median, GMT_OUT, GMT_Z);	strcat (record, text);
-					strcat (record, sep);	gmt_ascii_format_col (GMT, text,  z_scale, GMT_OUT, GMT_Z);	strcat (record, text);
+					gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, z_median, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
+					gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text,  z_scale, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
 				}
 				if (Ctrl->L.norm & GRDINFO_MEAN) {
-					strcat (record, sep);	gmt_ascii_format_col (GMT, text, z_mean, GMT_OUT, GMT_Z);	strcat (record, text);
-					strcat (record, sep);	gmt_ascii_format_col (GMT, text, z_stdev, GMT_OUT, GMT_Z);	strcat (record, text);
-					strcat (record, sep);	gmt_ascii_format_col (GMT, text,   z_rms, GMT_OUT, GMT_Z);	strcat (record, text);
+					gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, z_mean, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
+					gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, z_stdev, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
+					gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text,   z_rms, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
 				}
-				if (Ctrl->M.mode == GRDINFO_FORCE_REPORT) { sprintf (text, "%s%" PRIu64, sep, n_nan);	strcat (record, text); }
+				if (Ctrl->M.mode == GRDINFO_FORCE_REPORT) { snprintf(text, sizeof(text), "%s%" PRIu64, sep, n_nan);	gmt_strcat_n(record, sizeof(record), text); }
 				if (Ctrl->L.norm & GRDINFO_MODE) {
-					strcat (record, sep);	gmt_ascii_format_col (GMT, text, z_mode,   GMT_OUT, GMT_Z);	strcat (record, text);
-					strcat (record, sep);	gmt_ascii_format_col (GMT, text, z_lmsscl, GMT_OUT, GMT_Z);	strcat (record, text);
+					gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, z_mode,   GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
+					gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, z_lmsscl, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
 				}
-				strcat (record, sep);	gmt_ascii_format_col (GMT, text, (double)header->registration, GMT_OUT, GMT_Z);	strcat (record, text);
-				strcat (record, sep);	gmt_ascii_format_col (GMT, text, (double)gtype, GMT_OUT, GMT_Z);	strcat (record, text);
-				if (Ctrl->C.mode == GRDINFO_TRAILING) { sprintf (text, "%s%s", sep, HH->name);	strcat (record, text); }
+				gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, (double)header->registration, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), sep);	gmt_ascii_format_col (GMT, text, (double)gtype, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
+				if (Ctrl->C.mode == GRDINFO_TRAILING) { snprintf(text, sizeof(text), "%s%s", sep, HH->name);	gmt_strcat_n(record, sizeof(record), text); }
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 		}
 		else if (!(Ctrl->T.active || (Ctrl->I.active && Ctrl->I.status == GRDINFO_GIVE_REG_ROUNDED))) {
 			char *gtype[2] = {"Cartesian grid", "Geographic grid"};
-			sprintf (record, "%s: Title: %s", HH->name, gmt_get_grd_title (header));		GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-			sprintf (record, "%s: Command: %s", HH->name, gmt_get_grd_command (header));	GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-			sprintf (record, "%s: Remark: %s", HH->name, gmt_get_grd_remark (header));		GMT_Put_Record (API, GMT_WRITE_DATA, Out);
+			snprintf(record, sizeof(record), "%s: Title: %s", HH->name, gmt_get_grd_title (header));		GMT_Put_Record (API, GMT_WRITE_DATA, Out);
+			snprintf(record, sizeof(record), "%s: Command: %s", HH->name, gmt_get_grd_command (header));	GMT_Put_Record (API, GMT_WRITE_DATA, Out);
+			snprintf(record, sizeof(record), "%s: Remark: %s", HH->name, gmt_get_grd_remark (header));		GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			if (header->registration == GMT_GRID_NODE_REG || header->registration == GMT_GRID_PIXEL_REG)
-				sprintf (record, "%s: %s node registration used [%s]", HH->name, type[header->registration], gtype[gmt_M_is_geographic (GMT, GMT_IN)]);
+				snprintf(record, sizeof(record), "%s: %s node registration used [%s]", HH->name, type[header->registration], gtype[gmt_M_is_geographic (GMT, GMT_IN)]);
 			else
-				sprintf (record, "%s: Unknown registration! Probably not a GMT grid", HH->name);
+				snprintf(record, sizeof(record), "%s: Unknown registration! Probably not a GMT grid", HH->name);
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			if (header->type != k_grd_unknown_fmt)
-				sprintf (record, "%s: Grid file format: %s", HH->name, GMT->session.grdformat[header->type]);
+				snprintf(record, sizeof(record), "%s: Grid file format: %s", HH->name, GMT->session.grdformat[header->type]);
 			else
-				sprintf (record, "%s: Unrecognized grid file format! Probably not a GMT grid", HH->name);
+				snprintf(record, sizeof(record), "%s: Unrecognized grid file format! Probably not a GMT grid", HH->name);
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			if (Ctrl->F.active) {
 				if ((fabs (header->wesn[XLO]) < 500.0) && (fabs (header->wesn[XHI]) < 500.0) &&
 				    (fabs (header->wesn[YLO]) < 500.0) && (fabs (header->wesn[YHI]) < 500.0)) {
-					sprintf (record, "%s: x_min: %.7f", HH->name, header->wesn[XLO]);
+					snprintf(record, sizeof(record), "%s: x_min: %.7f", HH->name, header->wesn[XLO]);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: x_max: %.7f", HH->name, header->wesn[XHI]);
+					snprintf(record, sizeof(record), "%s: x_max: %.7f", HH->name, header->wesn[XHI]);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: x_inc: %.7f", HH->name, header->inc[GMT_X]);
+					snprintf(record, sizeof(record), "%s: x_inc: %.7f", HH->name, header->inc[GMT_X]);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: name: %s",    HH->name, header->x_units);
+					snprintf(record, sizeof(record), "%s: name: %s",    HH->name, header->x_units);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: n_columns: %d", HH->name, header->n_columns);
+					snprintf(record, sizeof(record), "%s: n_columns: %d", HH->name, header->n_columns);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: y_min: %.7f", HH->name, header->wesn[YLO]);
+					snprintf(record, sizeof(record), "%s: y_min: %.7f", HH->name, header->wesn[YLO]);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: y_max: %.7f", HH->name, header->wesn[YHI]);
+					snprintf(record, sizeof(record), "%s: y_max: %.7f", HH->name, header->wesn[YHI]);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: y_inc: %.7f", HH->name, header->inc[GMT_Y]);
+					snprintf(record, sizeof(record), "%s: y_inc: %.7f", HH->name, header->inc[GMT_Y]);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: name: %s",    HH->name, header->y_units);
+					snprintf(record, sizeof(record), "%s: name: %s",    HH->name, header->y_units);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: n_rows: %d",  HH->name, header->n_rows);
+					snprintf(record, sizeof(record), "%s: n_rows: %d",  HH->name, header->n_rows);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 				}
 				else {
-					sprintf (record, "%s: x_min: %.2f", HH->name, header->wesn[XLO]);
+					snprintf(record, sizeof(record), "%s: x_min: %.2f", HH->name, header->wesn[XLO]);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: x_max: %.2f", HH->name, header->wesn[XHI]);
+					snprintf(record, sizeof(record), "%s: x_max: %.2f", HH->name, header->wesn[XHI]);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: x_inc: %.2f", HH->name, header->inc[GMT_X]);
+					snprintf(record, sizeof(record), "%s: x_inc: %.2f", HH->name, header->inc[GMT_X]);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: name: %s",    HH->name, header->x_units);
+					snprintf(record, sizeof(record), "%s: name: %s",    HH->name, header->x_units);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: n_columns: %d",  HH->name, header->n_columns);
+					snprintf(record, sizeof(record), "%s: n_columns: %d",  HH->name, header->n_columns);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: y_min: %.2f", HH->name, header->wesn[YLO]);
+					snprintf(record, sizeof(record), "%s: y_min: %.2f", HH->name, header->wesn[YLO]);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: y_max: %.2f", HH->name, header->wesn[YHI]);
+					snprintf(record, sizeof(record), "%s: y_max: %.2f", HH->name, header->wesn[YHI]);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: y_inc: %.2f", HH->name, header->inc[GMT_Y]);
+					snprintf(record, sizeof(record), "%s: y_inc: %.2f", HH->name, header->inc[GMT_Y]);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: name: %s",    HH->name, header->y_units);
+					snprintf(record, sizeof(record), "%s: name: %s",    HH->name, header->y_units);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-					sprintf (record, "%s: n_rows: %d",  HH->name, header->n_rows);
+					snprintf(record, sizeof(record), "%s: n_rows: %d",  HH->name, header->n_rows);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 				}
 			}
 			else {
 				char *c = NULL;
-				sprintf (record, "%s: x_min: ", HH->name);
-				gmt_ascii_format_col (GMT, text, header->wesn[XLO], GMT_OUT, GMT_X);	strcat (record, text);
-				strcat (record, " x_max: ");
-				gmt_ascii_format_col (GMT, text, header->wesn[XHI], GMT_OUT, GMT_X);	strcat (record, text);
-				strcat (record, " x_inc: ");	grdinfo_smart_increments (GMT, header->inc, GMT_X, text);	strcat (record, text);
-				strcat (record, " name: ");
+				snprintf(record, sizeof(record), "%s: x_min: ", HH->name);
+				gmt_ascii_format_col (GMT, text, header->wesn[XLO], GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), " x_max: ");
+				gmt_ascii_format_col (GMT, text, header->wesn[XHI], GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), " x_inc: ");	grdinfo_smart_increments (GMT, header->inc, GMT_X, text);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), " name: ");
 				if ((c = strstr (header->x_units, " [degrees"))) {	/* Strip off [degrees ...] from the name of the longitude variable */
-					c[0] = '\0'; strcat (record, header->x_units); if (c) c[0] = ' ';
+					c[0] = '\0'; gmt_strcat_n(record, sizeof(record), header->x_units); if (c) c[0] = ' ';
 				}
 				else	/* Just output what it says */
-					strcat (record, header->x_units);
-				sprintf (text, " n_columns: %d", header->n_columns);	strcat (record, text);
+					gmt_strcat_n(record, sizeof(record), header->x_units);
+				sprintf (text, " n_columns: %d", header->n_columns);	gmt_strcat_n(record, sizeof(record), text);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-				sprintf (record, "%s: y_min: ", HH->name);
-				gmt_ascii_format_col (GMT, text, header->wesn[YLO], GMT_OUT, GMT_Y);	strcat (record, text);
-				strcat (record, " y_max: ");
-				gmt_ascii_format_col (GMT, text, header->wesn[YHI], GMT_OUT, GMT_Y);	strcat (record, text);
-				strcat (record, " y_inc: ");	grdinfo_smart_increments (GMT, header->inc, GMT_Y, text);	strcat (record, text);
-				strcat (record, " name: ");
+				snprintf(record, sizeof(record), "%s: y_min: ", HH->name);
+				gmt_ascii_format_col (GMT, text, header->wesn[YLO], GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), " y_max: ");
+				gmt_ascii_format_col (GMT, text, header->wesn[YHI], GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), " y_inc: ");	grdinfo_smart_increments (GMT, header->inc, GMT_Y, text);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), " name: ");
 				if ((c = strstr (header->y_units, " [degrees"))) {	/* Strip off [degrees ...] from the name of the latitude variable */
-					c[0] = '\0'; strcat (record, header->y_units); if (c) c[0] = ' ';
+					c[0] = '\0'; gmt_strcat_n(record, sizeof(record), header->y_units); if (c) c[0] = ' ';
 				}
 				else	/* Just output what it says */
-					strcat (record, header->y_units);
-				sprintf (text, " n_rows: %d", header->n_rows);	strcat (record, text);
+					gmt_strcat_n(record, sizeof(record), header->y_units);
+				sprintf (text, " n_rows: %d", header->n_rows);	gmt_strcat_n(record, sizeof(record), text);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 				if (is_cube) {
-					sprintf (record, "%s: z_min: ", HH->name);
-					gmt_ascii_format_col (GMT, text, U->z_range[0], GMT_OUT, GMT_Z);	strcat (record, text);
-					strcat (record, " z_max: ");
-					gmt_ascii_format_col (GMT, text, U->z_range[1], GMT_OUT, GMT_Z);	strcat (record, text);
-					strcat (record, " z_inc: ");
-					if (gmt_M_is_zero (U->z_inc)) strcat (record, "(variable)");
-					else {gmt_ascii_format_col (GMT, text, U->z_inc, GMT_OUT, GMT_Z);	strcat (record, text); }
-					strcat (record, " name: ");		strcat (record, U->units);
-					sprintf (text, " n_levels: %d", header->n_bands);	strcat (record, text);
+					snprintf(record, sizeof(record), "%s: z_min: ", HH->name);
+					gmt_ascii_format_col (GMT, text, U->z_range[0], GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
+					gmt_strcat_n(record, sizeof(record), " z_max: ");
+					gmt_ascii_format_col (GMT, text, U->z_range[1], GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
+					gmt_strcat_n(record, sizeof(record), " z_inc: ");
+					if (gmt_M_is_zero (U->z_inc)) gmt_strcat_n(record, sizeof(record), "(variable)");
+					else {gmt_ascii_format_col (GMT, text, U->z_inc, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text); }
+					gmt_strcat_n(record, sizeof(record), " name: ");		gmt_strcat_n(record, sizeof(record), U->units);
+					sprintf (text, " n_levels: %d", header->n_bands);	gmt_strcat_n(record, sizeof(record), text);
 					GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 					if (gmt_M_is_zero (U->z_inc)) {
 						unsigned int k;
-						sprintf (record, "%s: z_levels: ", HH->name);
+						snprintf(record, sizeof(record), "%s: z_levels: ", HH->name);
 						for (k = 0; k < header->n_bands; k++) {
-							if (k) strcat (record, ", ");
+							if (k) gmt_strcat_n(record, sizeof(record), ", ");
 							gmt_ascii_format_col (GMT, text, U->z[k], GMT_OUT, GMT_Z);
-							strcat (record, text);
+							gmt_strcat_n(record, sizeof(record), text);
 						}
 						GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 					}
@@ -1172,88 +1172,88 @@ EXTERN_MSC int GMT_grdinfo (void *V_API, int mode, void *args) {
 			if (Ctrl->M.mode == GRDINFO_FORCE_REPORT) {
 				if (v_min == DBL_MAX)  v_min = GMT->session.d_NaN;
 				if (v_max == -DBL_MAX) v_max = GMT->session.d_NaN;
-				sprintf (record, "%s: v_min: ", HH->name);
-				gmt_ascii_format_col (GMT, text, v_min, GMT_OUT, GMT_Z);	strcat (record, text);	strcat (record, " at x = ");
-				gmt_ascii_format_col (GMT, text, x_min, GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, " y = ");
-				gmt_ascii_format_col (GMT, text, y_min, GMT_OUT, GMT_Y);	strcat (record, text);
-				if (is_cube) { strcat (record, " z = "); gmt_ascii_format_col (GMT, text, z_min, GMT_OUT, GMT_Z);	strcat (record, text);}
-				strcat (record, " v_max: ");
-				gmt_ascii_format_col (GMT, text, v_max, GMT_OUT, GMT_Z);	strcat (record, text);	strcat (record, " at x = ");
-				gmt_ascii_format_col (GMT, text, x_max, GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, " y = ");
-				gmt_ascii_format_col (GMT, text, y_max, GMT_OUT, GMT_Y);	strcat (record, text);
-				if (is_cube) { strcat (record, " z = "); gmt_ascii_format_col (GMT, text, z_max, GMT_OUT, GMT_Z);	strcat (record, text);}
+				snprintf(record, sizeof(record), "%s: v_min: ", HH->name);
+				gmt_ascii_format_col (GMT, text, v_min, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), " at x = ");
+				gmt_ascii_format_col (GMT, text, x_min, GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), " y = ");
+				gmt_ascii_format_col (GMT, text, y_min, GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);
+				if (is_cube) { gmt_strcat_n(record, sizeof(record), " z = "); gmt_ascii_format_col (GMT, text, z_min, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);}
+				gmt_strcat_n(record, sizeof(record), " v_max: ");
+				gmt_ascii_format_col (GMT, text, v_max, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), " at x = ");
+				gmt_ascii_format_col (GMT, text, x_max, GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), " y = ");
+				gmt_ascii_format_col (GMT, text, y_max, GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);
+				if (is_cube) { gmt_strcat_n(record, sizeof(record), " z = "); gmt_ascii_format_col (GMT, text, z_max, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);}
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 			else if (Ctrl->F.active) {
-				sprintf (record, "%s: zmin: %g", HH->name, header->z_min);	GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-				sprintf (record, "%s: zmax: %g", HH->name, header->z_max);	GMT_Put_Record (API, GMT_WRITE_DATA, Out);
-				sprintf (record, "%s: name: %s", HH->name, header->z_units);	GMT_Put_Record (API, GMT_WRITE_DATA, Out);
+				snprintf(record, sizeof(record), "%s: zmin: %g", HH->name, header->z_min);	GMT_Put_Record (API, GMT_WRITE_DATA, Out);
+				snprintf(record, sizeof(record), "%s: zmax: %g", HH->name, header->z_max);	GMT_Put_Record (API, GMT_WRITE_DATA, Out);
+				snprintf(record, sizeof(record), "%s: name: %s", HH->name, header->z_units);	GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 			else {
-				sprintf (record, "%s: v_min: ", HH->name);
-				gmt_ascii_format_col (GMT, text, header->z_min, GMT_OUT, GMT_W);	strcat (record, text);
-				strcat (record, " v_max: ");
-				gmt_ascii_format_col (GMT, text, header->z_max, GMT_OUT, GMT_W);	strcat (record, text);
-				strcat (record, " name: ");	strcat (record, header->z_units);
+				snprintf(record, sizeof(record), "%s: v_min: ", HH->name);
+				gmt_ascii_format_col (GMT, text, header->z_min, GMT_OUT, GMT_W);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), " v_max: ");
+				gmt_ascii_format_col (GMT, text, header->z_max, GMT_OUT, GMT_W);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), " name: ");	gmt_strcat_n(record, sizeof(record), header->z_units);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 
 			/* print scale and offset */
-			sprintf (format, "%s: scale_factor: %s add_offset: %s",
+			snprintf(format, sizeof(format), "%s: scale_factor: %s add_offset: %s",
 			         HH->name, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
-			sprintf (record, format, header->z_scale_factor, header->z_add_offset);
+			snprintf(record, sizeof(record), format, header->z_scale_factor, header->z_add_offset);
 			if (header->z_scale_factor != 1.0 || header->z_add_offset != 0) {
 				/* print packed z-range */
-				sprintf (format, "%s packed z-range: [%s,%s]", record,
+				snprintf(format, sizeof(format), "%s packed z-range: [%s,%s]", record,
 				         GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
-				sprintf (record, format,
+				snprintf(record, sizeof(record), format,
 				         (header->z_min - header->z_add_offset) / header->z_scale_factor,
 				         (header->z_max - header->z_add_offset) / header->z_scale_factor);
 			}
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			if (n_nan || Ctrl->M.mode == GRDINFO_FORCE_REPORT) {
 				double percent = 100.0 * n_nan / header->nm;
-				sprintf (record, "%s: %" PRIu64 " nodes (%.1f%%) set to NaN", HH->name, n_nan, percent);
+				snprintf(record, sizeof(record), "%s: %" PRIu64 " nodes (%.1f%%) set to NaN", HH->name, n_nan, percent);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 			if (Ctrl->L.norm & GRDINFO_MEDIAN) {
-				sprintf (record, "%s: median: ", HH->name);
-				gmt_ascii_format_col (GMT, text, z_median, GMT_OUT, GMT_Z);	strcat (record, text);
-				strcat (record, " scale: ");
-				gmt_ascii_format_col (GMT, text, z_scale, GMT_OUT, GMT_Z);	strcat (record, text);
+				snprintf(record, sizeof(record), "%s: median: ", HH->name);
+				gmt_ascii_format_col (GMT, text, z_median, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), " scale: ");
+				gmt_ascii_format_col (GMT, text, z_scale, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 			if (Ctrl->L.norm & GRDINFO_MEAN) {
-				sprintf (record, "%s: mean: ", HH->name);
-				gmt_ascii_format_col (GMT, text,  z_mean, GMT_OUT, GMT_Z);	strcat (record, text);
-				strcat (record, " stdev: ");
-				gmt_ascii_format_col (GMT, text, z_stdev, GMT_OUT, GMT_Z);	strcat (record, text);
-				strcat (record, " rms: ");
-				gmt_ascii_format_col (GMT, text,   z_rms, GMT_OUT, GMT_Z);	strcat (record, text);
+				snprintf(record, sizeof(record), "%s: mean: ", HH->name);
+				gmt_ascii_format_col (GMT, text,  z_mean, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), " stdev: ");
+				gmt_ascii_format_col (GMT, text, z_stdev, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), " rms: ");
+				gmt_ascii_format_col (GMT, text,   z_rms, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 			if (Ctrl->L.norm & GRDINFO_MODE) {
-				sprintf (record, "%s: mode: ", HH->name);
-				gmt_ascii_format_col (GMT, text,   z_mode, GMT_OUT, GMT_Z);	strcat (record, text);
-				strcat (record, " lmsscale: ");
-				gmt_ascii_format_col (GMT, text, z_lmsscl, GMT_OUT, GMT_Z);	strcat (record, text);
+				snprintf(record, sizeof(record), "%s: mode: ", HH->name);
+				gmt_ascii_format_col (GMT, text,   z_mode, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
+				gmt_strcat_n(record, sizeof(record), " lmsscale: ");
+				gmt_ascii_format_col (GMT, text, z_lmsscl, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 			if (strspn(GMT->session.grdformat[header->type], "nc") != 0) {
 				/* type is netCDF: report chunk size and deflation level */
 				if (HH->is_netcdf4) {
-					sprintf (text, " chunk_size: %" PRIuS ",%" PRIuS " shuffle: %s deflation_level: %u",
+					snprintf(text, sizeof(text), " chunk_size: %" PRIuS ",%" PRIuS " shuffle: %s deflation_level: %u",
 					         HH->z_chunksize[0], HH->z_chunksize[1],
 					         HH->z_shuffle ? "on" : "off", HH->z_deflate_level);
 				}
 				else
 					text[0] = '\0';
-				sprintf (record, "%s: format: %s%s",
+				snprintf(record, sizeof(record), "%s: format: %s%s",
 						HH->name, HH->is_netcdf4 ? "netCDF-4" : "classic", text);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 			/* Print CPT status */
-			sprintf (record, "%s: Default CPT: ", HH->name);	if (HH->cpt) strcat (record, HH->cpt);	GMT_Put_Record (API, GMT_WRITE_DATA, Out);
+			snprintf(record, sizeof(record), "%s: Default CPT: ", HH->name);	if (HH->cpt) gmt_strcat_n(record, sizeof(record), HH->cpt);	GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 		} /* !(Ctrl->T.active || (Ctrl->I.active && Ctrl->I.status == GRDINFO_GIVE_REG_ROUNDED))) */
 		else {
 			if (header->z_min < global_vmin) global_vmin = header->z_min;
@@ -1322,17 +1322,17 @@ EXTERN_MSC int GMT_grdinfo (void *V_API, int mode, void *args) {
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 		}
 		else {	/* Command-line usage */
-			sprintf (record, "%d%s", n_grds, sep);
-			gmt_ascii_format_col (GMT, text, global_xmin, GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, sep);
-			gmt_ascii_format_col (GMT, text, global_xmax, GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, sep);
-			gmt_ascii_format_col (GMT, text, global_ymin, GMT_OUT, GMT_Y);	strcat (record, text);	strcat (record, sep);
-			gmt_ascii_format_col (GMT, text, global_ymax, GMT_OUT, GMT_Y);	strcat (record, text);	strcat (record, sep);
+			snprintf(record, sizeof(record), "%d%s", n_grds, sep);
+			gmt_ascii_format_col (GMT, text, global_xmin, GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
+			gmt_ascii_format_col (GMT, text, global_xmax, GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
+			gmt_ascii_format_col (GMT, text, global_ymin, GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
+			gmt_ascii_format_col (GMT, text, global_ymax, GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 			if (is_cube) {
-				gmt_ascii_format_col (GMT, text, global_zmin, GMT_OUT, GMT_Z);	strcat (record, text);	strcat (record, sep);
-				gmt_ascii_format_col (GMT, text, global_zmax, GMT_OUT, GMT_Z);	strcat (record, text);	strcat (record, sep);
+				gmt_ascii_format_col (GMT, text, global_zmin, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
+				gmt_ascii_format_col (GMT, text, global_zmax, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
 			}
-			gmt_ascii_format_col (GMT, text, global_vmin, GMT_OUT, GMT_Z+is_cube);	strcat (record, text);	strcat (record, sep);
-			gmt_ascii_format_col (GMT, text, global_vmax, GMT_OUT, GMT_Z+is_cube);	strcat (record, text);
+			gmt_ascii_format_col (GMT, text, global_vmin, GMT_OUT, GMT_Z+is_cube);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), sep);
+			gmt_ascii_format_col (GMT, text, global_vmax, GMT_OUT, GMT_Z+is_cube);	gmt_strcat_n(record, sizeof(record), text);
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 		}
 	}
@@ -1388,11 +1388,11 @@ EXTERN_MSC int GMT_grdinfo (void *V_API, int mode, void *args) {
 			}
 		}
 		sprintf (record, "-T");
-		gmt_ascii_format_col (GMT, text, global_vmin, GMT_OUT, GMT_W);	strcat (record, text);	strcat (record, "/");
-		gmt_ascii_format_col (GMT, text, global_vmax, GMT_OUT, GMT_W);	strcat (record, text);
+		gmt_ascii_format_col (GMT, text, global_vmin, GMT_OUT, GMT_W);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+		gmt_ascii_format_col (GMT, text, global_vmax, GMT_OUT, GMT_W);	gmt_strcat_n(record, sizeof(record), text);
 		if (Ctrl->T.inc > 0.0) {
-			strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, Ctrl->T.inc, GMT_OUT, GMT_W);	strcat (record, text);
+			gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, Ctrl->T.inc, GMT_OUT, GMT_W);	gmt_strcat_n(record, sizeof(record), text);
 		}
 		GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 	}
@@ -1430,14 +1430,14 @@ EXTERN_MSC int GMT_grdinfo (void *V_API, int mode, void *args) {
 			grdinfo_report_tiles (GMT, G, global_xmin, global_xmax, global_ymin, global_ymax, Ctrl);
 		else {
 			sprintf (record, "-R");
-			gmt_ascii_format_col (GMT, text, global_xmin, GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, global_xmax, GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, global_ymin, GMT_OUT, GMT_Y);	strcat (record, text);	strcat (record, "/");
-			gmt_ascii_format_col (GMT, text, global_ymax, GMT_OUT, GMT_Y);	strcat (record, text);
+			gmt_ascii_format_col (GMT, text, global_xmin, GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, global_xmax, GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, global_ymin, GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+			gmt_ascii_format_col (GMT, text, global_ymax, GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);
 			if (is_cube) {
-				strcat (record, "/");
-				gmt_ascii_format_col (GMT, text, global_zmin, GMT_OUT, GMT_Z);	strcat (record, text);	strcat (record, "/");
-				gmt_ascii_format_col (GMT, text, global_zmax, GMT_OUT, GMT_Z);	strcat (record, text);
+				gmt_strcat_n(record, sizeof(record), "/");
+				gmt_ascii_format_col (GMT, text, global_zmin, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+				gmt_ascii_format_col (GMT, text, global_zmax, GMT_OUT, GMT_Z);	gmt_strcat_n(record, sizeof(record), text);
 			}
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 		}

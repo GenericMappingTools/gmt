@@ -422,7 +422,7 @@ int spotter_init (struct GMT_CTRL *GMT, char *infile, struct EULER **p, unsigned
 	char file[PATH_MAX] = {""}, Plates[GMT_BUFSIZ] = {""}, Rotations[GMT_BUFSIZ] = {""}, *this_c = NULL;
 	double K[9];
 
-	strncpy (file, infile, PATH_MAX);
+	gmt_strcpy_n(file, sizeof(file), infile);
 	gmt_filename_get (file);	/* Replace any ASCII 29 with spaces */
 	if (gmt_file_is_cache (GMT->parent, file)) {	/* Must be a cache file */
 		gmt_download_file_if_not_found (GMT, file, 0);

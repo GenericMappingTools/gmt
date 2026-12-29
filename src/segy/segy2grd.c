@@ -209,7 +209,7 @@ static int parse (struct GMT_CTRL *GMT, struct SEGY2GRD_CTRL *Ctrl, struct GMT_O
 					GMT_Report (API, GMT_MSG_COMPAT, "Option -N is deprecated; use GMT common option -di<nodata> instead.\n");
 					if (opt->arg[0]) {
 						char arg[GMT_LEN64] = {""};
-						sprintf (arg, "i%s", opt->arg);
+						snprintf(arg, sizeof(arg), "i%s", opt->arg);
 						n_errors += gmt_parse_d_option (GMT, arg);
 					}
 					else {
@@ -552,7 +552,7 @@ EXTERN_MSC int GMT_segy2grd (void *V_API, int mode, void *args) {
 			if (gmt_M_is_dnan (no_data_d))
 				strcpy (line, "NaN\n");
 			else
-				sprintf (line, GMT->current.setting.format_float_out, no_data_d);
+				snprintf(line, sizeof(line), GMT->current.setting.format_float_out, no_data_d);
 			GMT_Report (API, GMT_MSG_INFORMATION, " n_read: %d  n_used: %d  n_filled: %d  n_empty: %d set to %s\n", n_read, n_used, n_filled, n_empty, line);
 		}
 		if (n_stuffed) GMT_Report (API, GMT_MSG_WARNING, "%d nodes had multiple entries that were averaged\n", n_stuffed);

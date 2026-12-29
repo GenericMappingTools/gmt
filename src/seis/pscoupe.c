@@ -1298,7 +1298,7 @@ EXTERN_MSC int GMT_pscoupe (void *V_API, int mode, void *args) {
 				if (has_text) {
 					unsigned int n_comma = gmt_count_char (GMT, S->text[row], ',');
 					char tmp_buffer[GMT_LEN256] = {""};	/* Local buffer in case S->text is read-only */
-					strncpy (tmp_buffer, S->text[row], GMT_LEN256);
+					gmt_strcpy_n(tmp_buffer, sizeof(tmp_buffer), S->text[row]);
 					if (n_comma == 2)	/* CSV file so we must handle that */
 						gmt_strrepc (tmp_buffer, ',', ' ');
 					n_scanned = gmt_sscanf_n(tmp_buffer, "%s %s %[^\n]s\n", Xstring, sizeof(Xstring), Ystring, sizeof(Ystring),

@@ -317,11 +317,11 @@ EXTERN_MSC int GMT_x2sys_init (void *V_API, int mode, void *args) {
 	/*---------------------------- This is the x2sys_init main code ----------------------------*/
 
 	if (!Ctrl->D.active) Ctrl->D.file = strdup (Ctrl->In.TAG);	/* Default */
-	sprintf (def_file, "%s.%s", Ctrl->D.file, X2SYS_FMT_EXT);
+	snprintf(def_file, sizeof(def_file), "%s.%s", Ctrl->D.file, X2SYS_FMT_EXT);
 	if (access (def_file, R_OK)) {	/* No such local *.fmt file */
 		if (!gmt_getsharepath (GMT, "x2sys", Ctrl->D.file, "." X2SYS_FMT_EXT, def_file, R_OK)) {	/* Not found in GMT x2sys share path */
 			/* Try old deprecated extension */
-			sprintf (def_file, "%s.%s", Ctrl->D.file, X2SYS_FMT_EXT_OLD);
+			snprintf(def_file, sizeof(def_file), "%s.%s", Ctrl->D.file, X2SYS_FMT_EXT_OLD);
 			if (access (def_file, R_OK)) {	/* No such local *.def file */
 				if (!gmt_getsharepath (GMT, "x2sys", Ctrl->D.file, "." X2SYS_FMT_EXT_OLD, def_file, R_OK)) {	/* Not found in GMT x2sys share path */
 					GMT_Report (API, GMT_MSG_ERROR, "Unable to find definition file : %s\n", def_file);
@@ -359,11 +359,11 @@ EXTERN_MSC int GMT_x2sys_init (void *V_API, int mode, void *args) {
 
 	/* Initialize the system TAG files in X2SYS_HOME/TAG */
 
-	sprintf (tag_file,   "%s/%s.tag",       Ctrl->In.TAG, Ctrl->In.TAG);
-	sprintf (def_file,   "%s/%s.%s",       Ctrl->In.TAG, &Ctrl->D.file[d_start], X2SYS_FMT_EXT);
-	sprintf (path_file,  "%s/%s_paths.txt", Ctrl->In.TAG, Ctrl->In.TAG);
-	sprintf (track_file, "%s/%s_tracks.d",  Ctrl->In.TAG, Ctrl->In.TAG);
-	sprintf (bin_file,   "%s/%s_index.b",   Ctrl->In.TAG, Ctrl->In.TAG);
+	snprintf(tag_file, sizeof(tag_file),   "%s/%s.tag",       Ctrl->In.TAG, Ctrl->In.TAG);
+	snprintf(def_file, sizeof(def_file),   "%s/%s.%s",       Ctrl->In.TAG, &Ctrl->D.file[d_start], X2SYS_FMT_EXT);
+	snprintf(path_file, sizeof(path_file),  "%s/%s_paths.txt", Ctrl->In.TAG, Ctrl->In.TAG);
+	snprintf(track_file, sizeof(track_file), "%s/%s_tracks.d",  Ctrl->In.TAG, Ctrl->In.TAG);
+	snprintf(bin_file, sizeof(bin_file),   "%s/%s_index.b",   Ctrl->In.TAG, Ctrl->In.TAG);
 
 	if (!x2sys_access (GMT, tag_file, R_OK)) {
 		GMT_Report (API, GMT_MSG_WARNING, "File exists: %s\n", tag_file);

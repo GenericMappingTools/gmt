@@ -1948,20 +1948,20 @@ EXTERN_MSC int GMT_grdseamount (void *V_API, int mode, void *args) {
 				gmt_modeltime_name (GMT, wfile, Ctrl->W.file, &(Ctrl->T.time[t]));
 		}
 		else {	/* Only one grid, use given name */
-			strcpy (gfile, Ctrl->G.file);
+			gmt_strcpy_n(gfile, sizeof(gfile), Ctrl->G.file);
 			if (Ctrl->W.active)
-				strcpy (wfile, Ctrl->W.file);
+				gmt_strcpy_n(wfile, sizeof(wfile), Ctrl->W.file);
 		}
 		if (Ctrl->M.active) {	/* Write list of grids to file */
 			/* Output will be: <numerical-time> <topogridname> [<densgridname>] <timetag> */
 			char record[GMT_BUFSIZ] = {""};
-			sprintf (record, "%s\t", gfile);	/* First word in trailing text is increment/cumulative grid name */
+			snprintf(record, sizeof(record), "%s\t", gfile);	/* First word in trailing text is increment/cumulative grid name */
 			if (Ctrl->W.active) {	/* Optional second word holds a density grid name */
-				strcat (record, wfile);
-				strcat (record, "\t");
+				gmt_strcat_n(record, sizeof(record), wfile);
+				gmt_strcat_n(record, sizeof(record), "\t");
 			}
 			/* Final word is the formatted time tag with unit information */
-			strcat (record, Ctrl->T.time[t].tag);
+			gmt_strcat_n(record, sizeof(record), Ctrl->T.time[t].tag);
 			L->table[0]->segment[0]->data[GMT_X][t_use] = Ctrl->T.time[t].value;
 			L->table[0]->segment[0]->text[t_use++] = strdup (record);
 			L->table[0]->segment[0]->n_rows++;

@@ -1514,7 +1514,7 @@ EXTERN_MSC int GMT_earthtide(void *V_API, int mode, void *args) {
 			if (!Ctrl->C.selected[k]) continue;
 			if (!API->external) kk = k;	/* On command line we pick item k from an array of 3 items */
 			if (strstr(Ctrl->G.file[kk], "%s"))
-				sprintf(file, Ctrl->G.file[kk], code[k]);
+				snprintf(file, sizeof(file), Ctrl->G.file[kk], code[k]);
 			else
 				strncpy(file, Ctrl->G.file[kk], PATH_MAX-1);
 
