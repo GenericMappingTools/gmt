@@ -833,12 +833,12 @@ EXTERN_MSC int GMT_trend1d (void *V_API, int mode, void *args) {
 	trend1d_transform_x (data, n_data, &(Ctrl->N.M), xmin, xmax);	/* Set domain to [-1, 1] or [-pi, pi]  */
 
 	if (gmt_M_is_verbose (GMT, GMT_MSG_INFORMATION)) {
-		sprintf (format,"Read %%" PRIu64 " data with X values from %s to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+		snprintf(format, sizeof(format),"Read %%" PRIu64 " data with X values from %s to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 		GMT_Report (API, GMT_MSG_INFORMATION, format, n_data, xmin, xmax);
 		GMT_Report (API, GMT_MSG_INFORMATION, "N_model%sRank%sChi_Squared%sSignificance\n", GMT->current.setting.io_col_separator, GMT->current.setting.io_col_separator, GMT->current.setting.io_col_separator);
 	}
 
-	sprintf (format, "%%d%s%%d%s%s%s%s\n", GMT->current.setting.io_col_separator, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out);
+	snprintf(format, sizeof(format), "%%d%s%%d%s%s%s%s\n", GMT->current.setting.io_col_separator, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out);
 
 	if (Ctrl->I.active) {
 		n_model = 1;
@@ -957,7 +957,7 @@ EXTERN_MSC int GMT_trend1d (void *V_API, int mode, void *args) {
 
 	if (gmt_M_is_verbose (GMT, GMT_MSG_INFORMATION)) {
 		double *c_copy = NULL;
-		sprintf (format, "Final model stats: N model parameters %%d.  Rank %%d.  Chi-Squared: %s\n", GMT->current.setting.format_float_out);
+		snprintf(format, sizeof(format), "Final model stats: N model parameters %%d.  Rank %%d.  Chi-Squared: %s\n", GMT->current.setting.format_float_out);
 		GMT_Report (API, GMT_MSG_INFORMATION, format, n_model, rank, c_chisq);
 		if (!Ctrl->model_parameters) {	/* Only give verbose feedback on coefficients if not requested as output */
 			c_copy = gmt_M_memory (GMT, NULL, n_model, double);
@@ -968,10 +968,10 @@ EXTERN_MSC int GMT_trend1d (void *V_API, int mode, void *args) {
 				sprintf (format, "Model Coefficients  (Polynomial");
 			}
 			if (Ctrl->N.M.type & 2)	/* Has Fourier components */
-				strcat (format, " and Fourier");
-			strcat (format, "): ");
+				gmt_strcat_n(format, sizeof(format), " and Fourier");
+			gmt_strcat_n(format, sizeof(format), "): ");
 			GMT_Report (API, GMT_MSG_INFORMATION, format);
-			sprintf (format, "%s%s", GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out);
+			snprintf(format, sizeof(format), "%s%s", GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out);
 			for (i = 0; i < n_model; i++) GMT_Message (API, GMT_TIME_NONE, format, c_copy[i]);
 			GMT_Message (API, GMT_TIME_NONE, "\n");
 			gmt_M_free (GMT, c_copy);

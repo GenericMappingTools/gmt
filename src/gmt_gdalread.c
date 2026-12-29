@@ -40,7 +40,7 @@ GMT_LOCAL GDALDatasetH gmtgdalread_gdal_open (struct GMT_CTRL *GMT, char *gdal_f
 	else if ((strlen(gdal_filename) > 2) && (c = strchr(&gdal_filename[2], ':'))) {		/* Assume it is a SUBDATASET */
 		if (GMT->parent->cache) {
 			c[0] = '\0';
-			sprintf (path, "%s:%s/%s", gdal_filename, GMT->session.CACHEDIR, &c[1]);
+			snprintf(path, sizeof(path), "%s:%s/%s", gdal_filename, GMT->session.CACHEDIR, &c[1]);
 			c[0] = ':';
 		}
 		else
@@ -72,7 +72,7 @@ GMT_LOCAL int gmtgdalread_decode_columns (struct GMT_CTRL *GMT, char *txt, int *
 	char p[GMT_LEN256];
 	gmt_M_unused(GMT);
 
-	while ((gmt_strtok (txt, ",", &pos, p))) {
+	while ((gmt_strtok_n(GMT, txt, ",", &pos, p, sizeof(p)))) {
 		if (strchr (p, '-')) {
 			sscanf (p, "%d-%d", &start, &stop);
 			for (i = start; i <= stop; i++)

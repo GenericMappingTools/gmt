@@ -1046,7 +1046,7 @@ unsigned int meca_line_parse (struct GMT_CTRL *GMT, struct SEIS_OFFSET_LINE *L, 
 	if ((c = gmt_first_modifier (GMT, txt, modifiers))) {	/* Found at least one valid modifier */
 		unsigned int pos = 0;
 		char p[GMT_LEN256] = {""};
-		while (gmt_getmodopt (GMT, option, c, modifiers, &pos, p, &n_errors) && n_errors == 0) {
+		while (gmt_getmodopt_n(GMT, option, c, modifiers, &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 			switch (p[0]) {
 				case 'c':	/* Geo->cart conversion in coupe: +c */
 					if (p[1] == '\0') 

@@ -273,7 +273,7 @@ GMT_LOCAL int spectrum1d_compute_spectra (struct GMT_CTRL *GMT, struct SPECTRUM1
 		if (gmt_M_is_verbose (GMT, GMT_MSG_INFORMATION)) {
 			C->y_pow = (C->y_given) ? C->y_variance/y_varp : 0.0;
 			GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Window %d from %d to %d\n", w, t_start, t_stop);
-			sprintf(format, "X var: %s  X pow: %s  ratio: %s  Y var: %s  Y pow: %s  ratio: %s\n",
+			snprintf(format, sizeof(format), "X var: %s  X pow: %s  ratio: %s  Y var: %s  Y pow: %s  ratio: %s\n",
 				GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 			GMT_Report (GMT->parent, GMT_MSG_INFORMATION, format, C->x_variance, x_varp, (C->x_variance/x_varp), C->y_variance, y_varp, C->y_pow);
 		}
@@ -317,7 +317,7 @@ GMT_LOCAL int spectrum1d_write_output_separate (struct GMT_CTRL *GMT, struct SPE
 	for (j = 0; j < n_outputs; j++) {
 		switch (col[j]) {
 		case 'x':		/* write x power [ B&P 2nd Ed. eqn. 9.32 ] */
-			sprintf (fname, "%s.xpower", namestem);
+			snprintf(fname, sizeof(fname), "%s.xpower", namestem);
 			if ((fpout = gmt_fopen (GMT, fname, GMT->current.io.w_mode)) == NULL) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, " Cannot open w %s\n", fname);
 				gmt_M_free (GMT, f_or_w);
@@ -334,7 +334,7 @@ GMT_LOCAL int spectrum1d_write_output_separate (struct GMT_CTRL *GMT, struct SPE
 			break;
 
 		case 'y':		/* Write y power [ B&P 2nd Ed. eqn. 9.32 ] */
-			sprintf (fname, "%s.ypower", namestem);
+			snprintf(fname, sizeof(fname), "%s.ypower", namestem);
 			if ((fpout = gmt_fopen (GMT, fname, GMT->current.io.w_mode)) == NULL) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, " Cannot open w %s\n", fname);
 				gmt_M_free (GMT, f_or_w);
@@ -350,7 +350,7 @@ GMT_LOCAL int spectrum1d_write_output_separate (struct GMT_CTRL *GMT, struct SPE
 			gmt_fclose (GMT, fpout);
 			break;
 		case 'c':		/* Write Coherent Output power [ B&P 2nd Ed. eqn. 9.71 ] */
-			sprintf (fname, "%s.cpower", namestem);
+			snprintf(fname, sizeof(fname), "%s.cpower", namestem);
 			if ((fpout = gmt_fopen (GMT, fname, GMT->current.io.w_mode)) == NULL) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, " Cannot open w %s\n", fname);
 				gmt_M_free (GMT, f_or_w);
@@ -366,7 +366,7 @@ GMT_LOCAL int spectrum1d_write_output_separate (struct GMT_CTRL *GMT, struct SPE
 			gmt_fclose (GMT, fpout);
 			break;
 		case 'n':		/* Write Noise Output power [ B&P 2nd Ed. eqn. 9.73 & Table 9.6 ] */
-			sprintf (fname, "%s.npower", namestem);
+			snprintf(fname, sizeof(fname), "%s.npower", namestem);
 			if ((fpout = gmt_fopen (GMT, fname, GMT->current.io.w_mode)) == NULL) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, " Cannot open w %s\n", fname);
 				gmt_M_free (GMT, f_or_w);
@@ -382,7 +382,7 @@ GMT_LOCAL int spectrum1d_write_output_separate (struct GMT_CTRL *GMT, struct SPE
 			gmt_fclose (GMT, fpout);
 			break;
 		case 'g':		/* Write Gain spectrum [ B&P 2nd Ed. eqn. 9.90 & Table 9.6 ] */
-			sprintf (fname, "%s.gain", namestem);
+			snprintf(fname, sizeof(fname), "%s.gain", namestem);
 			if ((fpout = gmt_fopen (GMT, fname, GMT->current.io.w_mode)) == NULL) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, " Cannot open w %s\n", fname);
 				gmt_M_free (GMT, f_or_w);
@@ -406,7 +406,7 @@ GMT_LOCAL int spectrum1d_write_output_separate (struct GMT_CTRL *GMT, struct SPE
 			Meanwhile we will default to use the expression related to
 			that for the gain spectrum:
 			*/
-			sprintf (fname, "%s.admit", namestem);
+			snprintf(fname, sizeof(fname), "%s.admit", namestem);
 			if ((fpout = gmt_fopen (GMT, fname, "w")) == NULL) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, " Cannot open w %s\n", fname);
 				return (GMT_ERROR_ON_FOPEN);
@@ -421,7 +421,7 @@ GMT_LOCAL int spectrum1d_write_output_separate (struct GMT_CTRL *GMT, struct SPE
 			gmt_fclose (GMT, fpout);
 			break;
 		case 'p':		/* Write Phase spectrum [ B&P 2nd Ed. eqn. 9.91 & Table 9.6 ] */
-			sprintf (fname, "%s.phase", namestem);
+			snprintf(fname, sizeof(fname), "%s.phase", namestem);
 			if ((fpout = gmt_fopen (GMT, fname, GMT->current.io.w_mode)) == NULL) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, " Cannot open w %s\n", fname);
 				gmt_M_free (GMT, f_or_w);
@@ -437,7 +437,7 @@ GMT_LOCAL int spectrum1d_write_output_separate (struct GMT_CTRL *GMT, struct SPE
 			gmt_fclose (GMT, fpout);
 			break;
 		case 'o':		/* Write Coherency spectrum [ B&P 2nd Ed. eqn. 9.82 ] */
-			sprintf (fname, "%s.coh", namestem);
+			snprintf(fname, sizeof(fname), "%s.coh", namestem);
 			if ((fpout = gmt_fopen (GMT, fname, GMT->current.io.w_mode)) == NULL) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, " Cannot open w %s\n", fname);
 				gmt_M_free (GMT, f_or_w);

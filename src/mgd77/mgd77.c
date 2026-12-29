@@ -280,7 +280,7 @@ static inline void mgd77_path_init (struct GMT_CTRL *GMT, struct MGD77_CONTROL *
 
 	mgd77_set_home (GMT, F);
 
-	sprintf (file, "%s/mgd77_paths.txt", F->MGD77_HOME);
+	snprintf(file, sizeof(file), "%s/mgd77_paths.txt", F->MGD77_HOME);
 
 	F->n_MGD77_paths = 0;
 
@@ -1363,7 +1363,7 @@ static int mgd77_read_data_record_txt (struct GMT_CTRL *GMT, struct MGD77_CONTRO
 
 	MGD77Record->bit_pattern = 0;
 	for (i = pos = k = nwords = 0; i < MGD77_N_DATA_FIELDS; i++) {
-		if (!gmt_strtok (line, "\t", &pos, p)) return (MGD77_ERROR_READ_ASC_DATA);	/* Premature record end */
+		if (!gmt_strtok_n(GMT, line, "\t", &pos, p, sizeof(p))) return (MGD77_ERROR_READ_ASC_DATA);	/* Premature record end */
 		if (i >= MGD77_ID && i <= MGD77_SSPN) {
 			gmt_strncpy (MGD77Record->word[nwords++], p, 10U);		/* Just copy text without changing it at all */
 			for (j = n9 = 0; p[j]; j++) if (p[j] == '9') n9++;
@@ -1522,32 +1522,32 @@ static int mgd77_write_data_record_m77t (struct GMT_CTRL *GMT, struct MGD77_CONT
 	if (mgd77_wrong_filler (MGD77Record->word[2], strlen (MGD77Record->word[2]))) MGD77Record->word[2][0] = 0;
 
 	line[0] = 0;
-	place_text (0);				strcat (line, "\t");
-	place_int (MGD77_TZ, "%d");		strcat (line, "\t");
-	place_int (MGD77_YEAR, "%04d"); place_int (MGD77_MONTH, "%02d");	place_int (MGD77_DAY, "%02d");	strcat (line, "\t");
+	place_text (0);				gmt_strcat_n(line, sizeof(line), "\t");
+	place_int (MGD77_TZ, "%d");		gmt_strcat_n(line, sizeof(line), "\t");
+	place_int (MGD77_YEAR, "%04d"); place_int (MGD77_MONTH, "%02d");	place_int (MGD77_DAY, "%02d");	gmt_strcat_n(line, sizeof(line), "\t");
 	r_time = 100.0 * MGD77Record->number[MGD77_HOUR] + MGD77Record->number[MGD77_MIN];
-	if (!gmt_M_is_dnan (r_time)) { sprintf (buffer, "%.8g", r_time); strcat (line, buffer); }	strcat (line, "\t");
-	place_float (MGD77_LATITUDE, "%.8g");	strcat (line, "\t");
-	place_float (MGD77_LONGITUDE, "%.8g");	strcat (line, "\t");
-	place_int (MGD77_PTC, "%1d");		strcat (line, "\t");
-	place_int (MGD77_NQC, "%1d");		strcat (line, "\t");
-	place_float (MGD77_TWT, "%.8g");	strcat (line, "\t");
-	place_float (MGD77_DEPTH, "%.8g");	strcat (line, "\t");
-	place_int (MGD77_BCC, "%2d");		strcat (line, "\t");
-	place_int (MGD77_BTC, "%1d");		strcat (line, "\t");
-	place_int (MGD77T_BQC, "%1d");		strcat (line, "\t");
-	place_float (MGD77_MTF1, "%.8g");	strcat (line, "\t");
-	place_float (MGD77_MTF2, "%.8g");	strcat (line, "\t");
-	place_float (MGD77_MAG, "%.8g");	strcat (line, "\t");
-	place_int (MGD77_MSENS, "%1d");		strcat (line, "\t");
-	place_float (MGD77_DIUR, "%.8g");	strcat (line, "\t");
-	place_float (MGD77_MSD, "%.8g");	strcat (line, "\t");
-	place_int (MGD77T_MQC, "%1d");		strcat (line, "\t");
-	place_float (MGD77_GOBS, "%.8g");	strcat (line, "\t");
-	place_float (MGD77_EOT, "%.8g");	strcat (line, "\t");
-	place_float (MGD77_FAA, "%.8g");	strcat (line, "\t");
-	place_int (MGD77T_GQC, "%1d");		strcat (line, "\t");
-	place_text (1);				strcat (line, "\t");
+	if (!gmt_M_is_dnan (r_time)) { sprintf (buffer, "%.8g", r_time); gmt_strcat_n(line, sizeof(line), buffer); }	gmt_strcat_n(line, sizeof(line), "\t");
+	place_float (MGD77_LATITUDE, "%.8g");	gmt_strcat_n(line, sizeof(line), "\t");
+	place_float (MGD77_LONGITUDE, "%.8g");	gmt_strcat_n(line, sizeof(line), "\t");
+	place_int (MGD77_PTC, "%1d");		gmt_strcat_n(line, sizeof(line), "\t");
+	place_int (MGD77_NQC, "%1d");		gmt_strcat_n(line, sizeof(line), "\t");
+	place_float (MGD77_TWT, "%.8g");	gmt_strcat_n(line, sizeof(line), "\t");
+	place_float (MGD77_DEPTH, "%.8g");	gmt_strcat_n(line, sizeof(line), "\t");
+	place_int (MGD77_BCC, "%2d");		gmt_strcat_n(line, sizeof(line), "\t");
+	place_int (MGD77_BTC, "%1d");		gmt_strcat_n(line, sizeof(line), "\t");
+	place_int (MGD77T_BQC, "%1d");		gmt_strcat_n(line, sizeof(line), "\t");
+	place_float (MGD77_MTF1, "%.8g");	gmt_strcat_n(line, sizeof(line), "\t");
+	place_float (MGD77_MTF2, "%.8g");	gmt_strcat_n(line, sizeof(line), "\t");
+	place_float (MGD77_MAG, "%.8g");	gmt_strcat_n(line, sizeof(line), "\t");
+	place_int (MGD77_MSENS, "%1d");		gmt_strcat_n(line, sizeof(line), "\t");
+	place_float (MGD77_DIUR, "%.8g");	gmt_strcat_n(line, sizeof(line), "\t");
+	place_float (MGD77_MSD, "%.8g");	gmt_strcat_n(line, sizeof(line), "\t");
+	place_int (MGD77T_MQC, "%1d");		gmt_strcat_n(line, sizeof(line), "\t");
+	place_float (MGD77_GOBS, "%.8g");	gmt_strcat_n(line, sizeof(line), "\t");
+	place_float (MGD77_EOT, "%.8g");	gmt_strcat_n(line, sizeof(line), "\t");
+	place_float (MGD77_FAA, "%.8g");	gmt_strcat_n(line, sizeof(line), "\t");
+	place_int (MGD77T_GQC, "%1d");		gmt_strcat_n(line, sizeof(line), "\t");
+	place_text (1);				gmt_strcat_n(line, sizeof(line), "\t");
 	place_text (2);
 
 	/* Find end of line */
@@ -1774,11 +1774,11 @@ static int mgd77_write_header_record_cdf (struct GMT_CTRL *GMT, char *file, stru
 	MGD77_nc_status (GMT, nc_put_att_text (F->nc_id, NC_GLOBAL, "Conventions", strlen (MGD77_CDF_CONVENTION) + 1, (const char *)MGD77_CDF_CONVENTION));
 	MGD77_nc_status (GMT, nc_put_att_text (F->nc_id, NC_GLOBAL, "Version",     strlen(MGD77_CDF_VERSION), (const char *)MGD77_CDF_VERSION));
 	MGD77_nc_status (GMT, nc_put_att_text (F->nc_id, NC_GLOBAL, "Author",      strlen (H->author), H->author));
-	sprintf (string, "Cruise %s (NGDC ID %s)", H->mgd77[use]->Survey_Identifier, F->NGDC_id);
+	snprintf(string, sizeof(string), "Cruise %s (NGDC ID %s)", H->mgd77[use]->Survey_Identifier, F->NGDC_id);
 	MGD77_nc_status (GMT, nc_put_att_text (F->nc_id, NC_GLOBAL, "title", strlen (string), string));
 	if (!H->history) {	/* Blank history, set initial message */
 		(void) time (&now);
-		sprintf (string, "%s [%s] Conversion from MGD77 ASCII to MGD77+ netCDF format", ctime(&now), H->author);
+		snprintf(string, sizeof(string), "%s [%s] Conversion from MGD77 ASCII to MGD77+ netCDF format", ctime(&now), H->author);
 		k = strlen (string);
 		for (k0 = 0; k0 < k; k0++)
 			if (string[k0] == '\n') string[k0] = ' ';	/* Remove the \n returned by ctime() */
@@ -1812,7 +1812,7 @@ static int mgd77_write_header_record_cdf (struct GMT_CTRL *GMT, char *file, stru
 		for (id = 0; id < MGD77_SET_COLS; id++) {
 			if (!H->info[set].col[id].present) continue;	/* No such field, move on */
 			if (H->info[set].col[id].text) {			/* This variable is a text string */
-				sprintf (string, "%s_dim", H->info[set].col[id].abbrev);
+				snprintf(string, sizeof(string), "%s_dim", H->info[set].col[id].abbrev);
 				MGD77_nc_status (GMT, nc_def_dim (F->nc_id, string, H->info[set].col[id].text, &dims[1]));	/* Define character length dimension */
 				if (H->info[set].col[id].constant) {	/* Simply store one value */
 					MGD77_nc_status (GMT, nc_def_var (F->nc_id, H->info[set].col[id].abbrev, H->info[set].col[id].type, 1, &dims[1], &var_id));	/* Define a 1-text variable */
@@ -2734,7 +2734,7 @@ int MGD77_Get_Path (struct GMT_CTRL *GMT, char *track_path, char *track, struct 
 	if (has_suffix != MGD77_NOT_SET) {	/* Hard path given (assumes X: is beginning of DOS path for arbitrary drive letter X) */
 		if (!access (track, R_OK)) {	/* OK, found it */
 			F->format = has_suffix;	/* Set this format */
-			strcpy (track_path, track);
+			snprintf(track_path, PATH_MAX, "%s", track);
 			return (MGD77_NO_ERROR);
 		}
 		else
@@ -2771,14 +2771,14 @@ int MGD77_Get_Path (struct GMT_CTRL *GMT, char *track_path, char *track, struct 
 	for (fmt = f_start; fmt <= f_stop; fmt++) {	/* Try either one or any of three formats... */
 		if (!MGD77_format_allowed[fmt]) continue;		/* ...but not this one, apparently */
 		if (append)	/* No extension, must append extension */
-			sprintf (geo_path, "%s.%s", track, MGD77_suffix[fmt]);
+			snprintf(geo_path, sizeof(geo_path), "%s.%s", track, MGD77_suffix[fmt]);
 		else
 			strncpy (geo_path, track, PATH_MAX-1);	/* Extension already there */
 
 		/* Here we have a relative (or absolute, if hard path was given) path.  First look in current directory */
 
 		if (!access (geo_path, R_OK)) {	/* OK, found it */
-			strcpy (track_path, geo_path);
+			snprintf(track_path, PATH_MAX, "%s", geo_path);
 			F->format = fmt;
 			return (MGD77_NO_ERROR);
 		}
@@ -2790,11 +2790,11 @@ int MGD77_Get_Path (struct GMT_CTRL *GMT, char *track_path, char *track, struct 
 		if (!MGD77_format_allowed[fmt]) continue;		/* ...but not this one, apparently */
 		for (id = 0; id < F->n_MGD77_paths; id++) {	/* try each directory */
 			if (append)
-				sprintf (geo_path, "%s/%s.%s", F->MGD77_datadir[id], track, MGD77_suffix[fmt]);
+				snprintf(geo_path, sizeof(geo_path), "%s/%s.%s", F->MGD77_datadir[id], track, MGD77_suffix[fmt]);
 			else
-				sprintf (geo_path, "%s/%s", F->MGD77_datadir[id], track);
+				snprintf(geo_path, sizeof(geo_path), "%s/%s", F->MGD77_datadir[id], track);
 			if (!access (geo_path, R_OK)) {
-				strcpy (track_path, geo_path);
+				snprintf(track_path, PATH_MAX, "%s", geo_path);
 				F->format = fmt;
 				return (MGD77_NO_ERROR);
 			}
@@ -2841,7 +2841,7 @@ int MGD77_Open_File (struct GMT_CTRL *GMT, char *leg, struct MGD77_CONTROL *F, i
 			if ((strlen(leg)-strlen(MGD77_suffix[k])) > 0 && !strncmp (&leg[strlen(leg)-strlen(MGD77_suffix[k])], MGD77_suffix[k], strlen(MGD77_suffix[k]))) has_suffix = k;
 		}
 		if (has_suffix == MGD77_NOT_SET)	/* file name given without extension */
-			sprintf (F->path, "%s.%s", leg, MGD77_suffix[F->format]);
+			snprintf(F->path, sizeof(F->path), "%s.%s", leg, MGD77_suffix[F->format]);
 		else
 			strncpy (F->path, leg, PATH_MAX-1);
 	}
@@ -2861,11 +2861,11 @@ int MGD77_Open_File (struct GMT_CTRL *GMT, char *leg, struct MGD77_CONTROL *F, i
 	len = (int)strlen (F->path);
 	for (start = len - 1; stop == MGD77_NOT_SET && start > 0; start--)
 		if (F->path[start] == '.') stop = start;
+	if (stop == MGD77_NOT_SET) stop = len;	/* No file extension */
 	while (start >= 0 && F->path[start] != '/') start--;
 	start++;
 	len = stop - start;
-	strncpy (F->NGDC_id, &F->path[start], MAX(MGD77_COL_ABBREV_LEN-1,(unsigned int)len));
-	F->NGDC_id[stop - start] = '\0';
+	gmt_substr_n(F->NGDC_id, sizeof(F->NGDC_id), &F->path[start], (size_t)len);
 
 	return (MGD77_NO_ERROR);
 }
@@ -3645,7 +3645,7 @@ int MGD77_Verify_Header (struct GMT_CTRL *GMT, struct MGD77_CONTROL *F, struct M
 	}
 	pos = n_block = 0;
 	gmt_strncpy (copy, P->Ten_Degree_Identifier, 151U);
-	while (gmt_strtok (copy,",", &pos, p)) {
+	while (gmt_strtok_n(GMT, copy, ",", &pos, p, sizeof(p))) {
 		if (!strcmp (p, "9999")) {
 			if ((n && n_block != n) OR_TRUE) {
 				if (F->verbose_level & 2) fprintf (fp_err, "?-E-%s-H16-02: Invalid Number of Ten Degree Identifiers: (%d) [%d]\n", F->NGDC_id, n_block, n);
@@ -4017,7 +4017,7 @@ void MGD77_Init (struct GMT_CTRL *GMT, struct MGD77_CONTROL *F) {
 	if (strcmp (F->utime.epoch, GMT->current.setting.time_system.epoch)) F->adjust_time = true;
 	gmt_M_memset (mgd77_range, MGD77_N_DATA_EXTENDED, struct MGD77_LIMITS);
 	for (i = 0; i < MGD77_SET_COLS; i++) MGD77_this_bit[i] = 1U << i;
-	strncpy (F->user, name, MGD77_COL_ABBREV_LEN);
+	gmt_strcpy_n(F->user, sizeof(F->user), name);
 	gmt_M_str_free (name);
 	F->desired_column = gmt_M_memory (GMT, NULL, MGD77_MAX_COLS, char *);	/* Allocate array pointer for column names */
 	F->verbose_level = 0;
@@ -4089,7 +4089,7 @@ int MGD77_Verify_Columns (struct GMT_CTRL *GMT, char *arg) {
 		}
 	}
   
-	while ((gmt_strtok (cstring, ",", &pos, p))) {	/* Until we run out of abbreviations */
+	while ((gmt_strtok_n(GMT, cstring, ",", &pos, p, sizeof(p)))) {	/* Until we run out of abbreviations */
 		for (k = 0; k < strlen(p); k++) {
 			if ((p[k] == '>') || (p[k] == '<') || (p[k] == '=') || (p[k] == '|') || (p[k] == '!')) {
 				p[k] = '\0';
@@ -4144,12 +4144,9 @@ int MGD77_Select_Columns (struct GMT_CTRL *GMT, char *arg, struct MGD77_CONTROL 
 	F->bit_pattern[MGD77_M77_SET] = F->bit_pattern[MGD77_CDF_SET] = 0;
 
 	if (strchr (arg, ':')) {	/* Have specific bit-flag conditions */
-		i = j = 0;
-		while (arg[i] != ':') cstring[i] = arg[i], i++;
-		cstring[i] = '\0';
-		i++;
-		while (arg[i]) bstring[j++] = arg[i++];
-		bstring[j] = '\0';
+		i = (unsigned int)strcspn(arg, ":");
+		gmt_substr_n(cstring, sizeof(cstring), arg, i);
+		gmt_strcpy_n(bstring, sizeof(bstring), &arg[i+1]);
 		if (!bstring[0]) F->use_flags[MGD77_M77_SET] = F->use_flags[MGD77_CDF_SET] = false;	/* Turn use of flag bits OFF */
 	}
 	else {	/* No bit-flag conditions */
@@ -4162,7 +4159,7 @@ int MGD77_Select_Columns (struct GMT_CTRL *GMT, char *arg, struct MGD77_CONTROL 
 	all_exact = (option & MGD77_SET_ALLEXACT);
 
 	i = pos = 0;		/* Start at the first output column */
-	while ((gmt_strtok (cstring, ",", &pos, p))) {	/* Until we run out of abbreviations */
+	while ((gmt_strtok_n(GMT, cstring, ",", &pos, p, sizeof(p)))) {	/* Until we run out of abbreviations */
 		/* Must check if we need to break this word into flag[=|<=|>=|<|>value] */
 		for (k = constraint = 0; p[k] && constraint == 0; k++) {
 			if (p[k] == '>') {
@@ -4184,8 +4181,7 @@ int MGD77_Select_Columns (struct GMT_CTRL *GMT, char *arg, struct MGD77_CONTROL 
 			}
 		}
 		if (constraint) {	/* Got a constraint, split the p string into word and value */
-			strncpy (word, p, (size_t)(k-1));
-			word[k-1] = '\0';
+			gmt_substr_n(word, sizeof(word), p, (size_t)(k-1));
 			while (p[k] && strchr ("><=!", p[k])) k++;
 			strncpy (value, &p[k], GMT_LEN256-1);
 		}
@@ -4234,7 +4230,7 @@ int MGD77_Select_Columns (struct GMT_CTRL *GMT, char *arg, struct MGD77_CONTROL 
 			}
 			F->desired_column[i] = strdup (word);
 			if (exact) {		/* This geophysical column must be != NaN for us to output record */
-				strncpy (F->Exact[F->n_exact].name, word, MGD77_COL_ABBREV_LEN);
+				gmt_strcpy_n(F->Exact[F->n_exact].name, sizeof(F->Exact[F->n_exact].name), word);
 				F->n_exact++;
 			}
 			i++;					/* Move to the next output column */
@@ -4244,7 +4240,7 @@ int MGD77_Select_Columns (struct GMT_CTRL *GMT, char *arg, struct MGD77_CONTROL 
 	F->n_out_columns = i;
 
 	i = pos = 0;		/* Start at the first output column */
-	while ((gmt_strtok (bstring, ",", &pos, p))) {	/* Until we run out of abbreviations */
+	while ((gmt_strtok_n(GMT, bstring, ",", &pos, p, sizeof(p)))) {	/* Until we run out of abbreviations */
 		if (p[0] == '+')
 			F->Bit_test[i].match = 1;
 		else if (p[0] == '-')
@@ -4413,9 +4409,9 @@ int MGD77_Path_Expand (struct GMT_CTRL *GMT, struct MGD77_CONTROL *F, struct GMT
 				d_name = entry->d_name;
 #else
 			/* We simulate POSIX opendir/readdir/closedir by listing the directory to a temp file */
-			sprintf (line, "dir /b %s > .tmpdir", F->MGD77_datadir[j]);
+			snprintf(line, sizeof(line), "dir /b %s > .tmpdir", F->MGD77_datadir[j]);
 			/* coverity[tainted_string] */
-			if (system (line)) {
+			if ((gmt_strfull(line, sizeof(line)) ? GMT_RUNTIME_ERROR : system(line))) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "System call [%s] returned error.\n", line);
 				continue;
 			}
@@ -5852,14 +5848,14 @@ unsigned int MGD77_Scan_Corrtable (struct GMT_CTRL *GMT, char *tablefile, char *
 		rec++;
 		if (line[0] == '#' || line[0] == '\0') continue;
 		gmt_chop (line);	/* Deal with CR/LF issues */
-		sscanf (line, "%s %s %[^\n]", cruise, name, arguments);
+		gmt_sscanf_n(line, "%s %s %[^\n]", cruise, sizeof(cruise), name, sizeof(name), arguments, sizeof(arguments));
 		if ((cruise_id = mgd77_find_cruise_id (GMT, cruise, cruises, n_cruises, sorted)) == MGD77_NOT_SET) continue; /* Not a cruise we are interested in at the moment */
 		if ((id = MGD77_Match_List (GMT, name, n_fields, field_names)) == MGD77_NOT_SET) continue; 		/* Not a column we are interested in at the moment */
 		pos = 0;
-		while (gmt_strtok (arguments, GMT_TOKEN_SEPARATORS, &pos, word)) {
+		while (gmt_strtok_n(GMT, arguments, GMT_TOKEN_SEPARATORS, &pos, word, sizeof(word))) {
 			/* Each word p will be of the form factor*[cos|sin|exp]([<scale>](<name>[-<origin>]))[^<power>] */
 			if ((f = strchr (word, '*')) != NULL) {	/* No basis function, just a constant, the intercept term */
-				sscanf (word, "%[^*]*%s", factor, basis);
+				gmt_sscanf_n(word, "%[^*]*%s", factor, sizeof(factor), basis, sizeof(basis));
 				p = basis;
 				if (strchr ("CcSsEe", p[0])) p += 3;	/* Need cos, sin, or exp */
 				if (p[0] != '(') {
@@ -5878,9 +5874,9 @@ unsigned int MGD77_Scan_Corrtable (struct GMT_CTRL *GMT, char *tablefile, char *
 				}
 				p++;
 				if (strchr (p, '-'))	/* Have (value-origin) */
-					sscanf (p, "%[^-]-%[^)])", name, origin);
+					gmt_sscanf_n(p, "%[^-]-%[^)])", name, sizeof(name), origin, sizeof(origin));
 				else			/* Just (value), origin == 0.0 */
-					sscanf (p, "%[^)])", name);
+					gmt_sscanf_n(p, "%[^)])", name, sizeof(name));
 				if ((id = MGD77_Match_List (GMT, name, n_list, list)) == MGD77_NOT_SET) {	/* Not a recognized column */
 					list[n_list] = strdup (name);
 					n_list++;
@@ -5983,12 +5979,12 @@ int MGD77_Parse_Corrtable (struct GMT_CTRL *GMT, char *tablefile, char **cruises
 		rec++;
 		if (line[0] == '#' || line[0] == '\0') continue;
 		gmt_chop (line);	/* Deal with CR/LF issues */
-		sscanf (line, "%s %s %[^\n]", cruise, name, arguments);
+		gmt_sscanf_n(line, "%s %s %[^\n]", cruise, sizeof(cruise), name, sizeof(name), arguments, sizeof(arguments));
 		if ((cruise_id = mgd77_find_cruise_id (GMT, cruise, cruises, n_cruises, sorted)) == MGD77_NOT_SET) continue; /* Not a cruise we are interested in at the moment */
 		if ((id = MGD77_Match_List (GMT, name, n_fields, field_names)) == MGD77_NOT_SET) continue; 		/* Not a column we are interested in at the moment */
 		pos = 0;
 		previous = &C_table[cruise_id][id].term;
-		while (gmt_strtok (arguments, GMT_TOKEN_SEPARATORS, &pos, word)) {
+		while (gmt_strtok_n(GMT, arguments, GMT_TOKEN_SEPARATORS, &pos, word, sizeof(word))) {
 			c = gmt_M_memory (GMT, NULL, 1, struct MGD77_CORRECTION);
 			/* Each word p will be of the form factor*[cos|sin|exp]([<scale>](<name>[-<origin>]))[^<power>] */
 			if ((f = strchr (word, '*')) == NULL) {	/* No basis function, just a constant, the intercept term */
@@ -5999,7 +5995,7 @@ int MGD77_Parse_Corrtable (struct GMT_CTRL *GMT, char *tablefile, char **cruises
 				c->id = -1;	/* Means it is just a constant factor - no fancy calculations needed */
 			}
 			else {	/* factor*basis */
-				sscanf (word, "%[^*]*%s", factor, basis);
+				gmt_sscanf_n(word, "%[^*]*%s", factor, sizeof(factor), basis, sizeof(basis));
 				p = basis;
 				c->factor = atof (factor);
 				if (p[0] == 'C' || p[0] == 'c') {	/* Need cosine transformation */
@@ -6032,11 +6028,11 @@ int MGD77_Parse_Corrtable (struct GMT_CTRL *GMT, char *tablefile, char **cruises
 				}
 				p++;
 				if (strchr (p, '-')) {	/* Have (value-origin) */
-					sscanf (p, "%[^-]-%[^)])", name, origin);
+					gmt_sscanf_n(p, "%[^-]-%[^)])", name, sizeof(name), origin, sizeof(origin));
 					c->origin = (origin[0] == 'T') ? GMT->session.d_NaN : atof (origin);	/* NaN means first use value in 1st record of the cruise */
 				}
 				else {			/* Just (value), origin == 0.0 */
-					sscanf (p, "%[^)])", name);
+					gmt_sscanf_n(p, "%[^)])", name, sizeof(name));
 					c->origin = 0.0;
 				}
 				if ((c->id = MGD77_Match_List (GMT, name, n_fields, field_names)) == MGD77_NOT_SET) {	/* Not a recognized column */

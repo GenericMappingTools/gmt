@@ -454,11 +454,11 @@ GMT_LOCAL int grdfft_do_spectrum (struct GMT_CTRL *GMT, struct GMT_GRID *GridX, 
 	if (GMT->common.h.add_colnames) {
 		char header[GMT_BUFSIZ] = {""}, *name[2] = {"freq", "wlength"};
 		if (GridY) {	/* Long header record - number in [] is GMT column; useful for -i option */
-			sprintf (header, "%s[0]\txpow[1]\tstd_xpow[2]\typow[3]\tstd_ypow[4]\tcpow[5]\tstd_cpow[6]\tnpow[7]\tstd_npow[8]\t" \
+			snprintf(header, sizeof(header), "%s[0]\txpow[1]\tstd_xpow[2]\typow[3]\tstd_ypow[4]\tcpow[5]\tstd_cpow[6]\tnpow[7]\tstd_npow[8]\t" \
 			"phase[9]\tstd_phase[10]\tadm[11]\tstd_ad[12]\tgain[13]\tstd_gain[14]\tcoh[15]\tstd_coh[16]", name[give_wavelength]);
 		}
 		else
-			sprintf (header, "%s[0]\tpow[1]\tstd_pow[2]", name[give_wavelength]);
+			snprintf(header, sizeof(header), "%s[0]\tpow[1]\tstd_pow[2]", name[give_wavelength]);
 		if (GMT_Set_Comment (GMT->parent, GMT_IS_DATASET, GMT_COMMENT_IS_COLNAMES, header, D)) return (GMT->parent->error);
 	}
 
@@ -500,7 +500,7 @@ GMT_LOCAL bool grdfft_parse_f_string (struct GMT_CTRL *GMT, struct F_INFO *f_inf
 	fourvals[0] = fourvals[1] = fourvals[2] = fourvals[3] = GMT_NOTSET;
 
 	n_tokens = pos = 0;
-	while ((gmt_strtok (&line[i], "/", &pos, p))) {
+	while ((gmt_strtok_n(GMT, &line[i], "/", &pos, p, sizeof(p)))) {
 		if (n_tokens > 3) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Too many slashes in -F.\n");
 			return (true);
@@ -737,7 +737,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFFT_CTRL *Ctrl, struct F_INFO 
 				}
 				if ((c = gmt_first_modifier (GMT, opt->arg, "wn"))) {	/* Process new modifiers [+w[k]][+n] */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'E', c, "wn", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'E', c, "wn", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'w': Ctrl->E.give_wavelength = true; if (p[1] == 'k') Ctrl->E.km = true; break;
 							case 'n': Ctrl->E.normalize = true; break;
@@ -789,7 +789,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFFT_CTRL *Ctrl, struct F_INFO 
 			case 'N':	/* Grid dimension setting or inquiery */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->N.active);
 				if (ptr && gmt_M_compat_check (GMT, 4)) {	/* Got both old -L and -N; append */
-					sprintf (combined, "%s%s", opt->arg, argument);
+					snprintf(combined, sizeof(combined), "%s%s", opt->arg, argument);
 					Ctrl->N.info = GMT_FFT_Parse (API, 'N', GMT_FFT_DIM, combined);
 				}
 				else

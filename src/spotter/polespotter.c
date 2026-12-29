@@ -199,7 +199,7 @@ static int parse (struct GMT_CTRL *GMT, struct POLESPOTTER_CTRL *Ctrl, struct GM
 							Ctrl->S.midpoint = true;
 							c[0] = '\0';	/* Chop off modifier */
 						}
-						if ((n = sscanf (&opt->arg[1], "%[^/]/%s", txt_a, txt_b)) != 2) {
+						if ((n = gmt_sscanf_n(&opt->arg[1], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b))) != 2) {
 							GMT_Report (API, GMT_MSG_ERROR, "Option -Sp: No pole given\n");
 							n_errors++;
 						}
@@ -211,9 +211,9 @@ static int parse (struct GMT_CTRL *GMT, struct POLESPOTTER_CTRL *Ctrl, struct GM
 						break;
 					case 's': Ctrl->S.mode = SPOTTER_SCAN_SPOTS;
 						if (gmt_validate_modifiers (GMT, opt->arg, 'S', "cl", GMT_MSG_ERROR)) n_errors++;
-						if (gmt_get_modifier (opt->arg, 'l', txt_a))	/* Dump lines to stdout */
+						if (gmt_get_modifier_n(GMT, opt->arg, 'l', txt_a, sizeof(txt_a)))	/* Dump lines to stdout */
 							Ctrl->S.dump_lines = true;
-						if (gmt_get_modifier (opt->arg, 'c', txt_a) && txt_a[0]) {	/* Crossing output file */
+						if (gmt_get_modifier_n(GMT, opt->arg, 'c', txt_a, sizeof(txt_a)) && txt_a[0]) {	/* Crossing output file */
 							Ctrl->S.dump_crossings = true;
 							Ctrl->S.file = strdup (txt_a);
 
@@ -292,7 +292,7 @@ EXTERN_MSC int GMT_polespotter (void *V_API, int mode, void *args) {
 	unsigned int d, n_steps, k;
 	uint64_t node, tbl, seg, row, ng = 0;
 	size_t n_alloc = 0;
-	char header[GMT_LEN128] = {""}, *code = NULL;
+	char header[GMT_BUFSIZ] = {""}, *code = NULL;
 	const char *label[2] = {"AH", "FZ"};
 	gmt_grdfloat *layer = NULL;
 	double weight, seg_weight, angle_radians, d_angle_radians, mlon, mlat, glon, glat, L, in[2];
@@ -405,7 +405,7 @@ EXTERN_MSC int GMT_polespotter (void *V_API, int mode, void *args) {
 							gmt_cart_to_geo (GMT, &mlat, &mlon, M, true);	/* Get lon/lat of the mid point */
 							gmt_cart_to_geo (GMT, &glat, &glon, G, true);	/* Get lon/lat of the mid point */
 							gmtlib_init_rot_matrix (Rot0, G);	/* Get partial rotation matrix since no actual angle is applied yet */
-							sprintf (header, "Great circle: Center = %g/%g and pole is %g/%g -I%s", mlon, mlat, glon, glat, label[d]);
+							snprintf(header, sizeof(header), "Great circle: Center = %g/%g and pole is %g/%g -I%s", mlon, mlat, glon, glat, label[d]);
 							if (Ctrl->S.dump_lines) GMT_Put_Record (API, GMT_WRITE_SEGMENT_HEADER, header);
 							for (k = 0; k < n_steps; k++) {
 								angle_radians = k * d_angle_radians;			/* The angle around the great circle (0-360) */

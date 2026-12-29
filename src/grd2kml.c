@@ -283,7 +283,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRD2KML_CTRL *Ctrl, struct GMT_OP
 					unsigned int pos = 0;
 					char p[GMT_BUFSIZ] = {""};
 					Ctrl->I.derive = true;
-					while (gmt_getmodopt (GMT, 'I', c, "an", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'I', c, "an", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'a': gmt_M_str_free (Ctrl->I.azimuth); Ctrl->I.azimuth = strdup (&p[1]); break;
 							case 'n': gmt_M_str_free (Ctrl->I.method);  Ctrl->I.method  = strdup (&p[1]); break;
@@ -376,19 +376,19 @@ GMT_LOCAL int grd2kml_find_quad_above (struct GMT_QUADTREE **Q, unsigned int n, 
 GMT_LOCAL void grd2kml_set_dirpath (bool single, char *url, char *prefix, unsigned int level, int dir, char *string) {
 	if (single) {	/* Write everything into the prefix dir */
 		if (url && level == 0)	/* Set the leading URL for zero-level first kml */
-			sprintf (string, "%s/%s/L%2.2d", url, prefix, level);
+			snprintf(string, PATH_MAX, "%s/%s/L%2.2d", url, prefix, level);
 		else	/* Everything below is in same folder */
-			sprintf (string, "L%2.2d", level);
+			snprintf(string, PATH_MAX, "L%2.2d", level);
 	}
 	else {	/* Write to separate level directories */
 		if (url && level == 0)	/* Set the leading URL for zero-level first kml */
-			sprintf (string, "%s/%s/%2.2d/", url, prefix, level);
+			snprintf(string, PATH_MAX, "%s/%s/%2.2d/", url, prefix, level);
 		else if (dir == -1)	/* Need to refer to another directory at same level as this one */
-			sprintf (string, "../%2.2d/", level);
+			snprintf(string, PATH_MAX, "../%2.2d/", level);
 		else if (dir == 0)	/* At current dir */
 			string[0] = '\0';
 		else	/* Down in a dir */
-			sprintf (string, "%2.2d/", level);
+			snprintf(string, PATH_MAX, "%2.2d/", level);
 	}
 }
 
@@ -465,7 +465,7 @@ int grd2kml_coarsen_grid (struct GMT_CTRL *GMT, unsigned int level, char filter,
 	sprintf (s_int, "%.16g", inc);
 	if (inc < orig_inc) {	/* Resample original instead of filtering it down */
 		sprintf (filt_report, " [Resampled with -I%s]", s_int);
-		sprintf (cmd, "%s -I%s -rp -G%s", DataGrid, s_int, Zgrid);
+		snprintf(cmd, sizeof(cmd), "%s -I%s -rp -G%s", DataGrid, s_int, Zgrid);
 		GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Running grdsample : %s\n", cmd);
 		if ((error = GMT_Call_Module (GMT->parent, "grdsample", GMT_MODULE_CMD, cmd)) != GMT_NOERROR)
 			return (GMT_RUNTIME_ERROR);
@@ -480,7 +480,7 @@ int grd2kml_coarsen_grid (struct GMT_CTRL *GMT, unsigned int level, char filter,
 			case 'm':	k = 3; break;
 		}
 		sprintf (filt_report, " [%s filtered with -F%c%s -I%s]", kind[k], filter, fwidth, s_int);
-		sprintf (cmd, "%s -D0 -fc -F%c%s -I%s -rp -G%s", DataGrid, filter, fwidth, s_int, Zgrid);
+		snprintf(cmd, sizeof(cmd), "%s -D0 -fc -F%c%s -I%s -rp -G%s", DataGrid, filter, fwidth, s_int, Zgrid);
 		GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Running grdfilter : %s\n", cmd);
 		if ((error = GMT_Call_Module (GMT->parent, "grdfilter", GMT_MODULE_CMD, cmd)) != GMT_NOERROR)
 			return (GMT_RUNTIME_ERROR);
@@ -647,8 +647,8 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 		/* It is better to have a pixel-registered grid for tiling so that we can use the highest resolution exactly at the highest level.
 		 * We will convert input to a fake pixel grid by extending its domain by half the increments. No resampling takes place here. */
 		GMT_Destroy_Data (API, &G);	/* Delete previous grid struct */
-		sprintf (file, "%s/grd2kml_pixeldata_tmp_%6.6d.grd", API->tmp_dir, uniq);
-		sprintf (cmd, "%s -T -G%s", Ctrl->In.file, file);	/* Toggle registration */
+		snprintf(file, sizeof(file), "%s/grd2kml_pixeldata_tmp_%6.6d.grd", API->tmp_dir, uniq);
+		snprintf(cmd, sizeof(cmd), "%s -T -G%s", Ctrl->In.file, file);	/* Toggle registration */
 		GMT_Report (API, GMT_MSG_INFORMATION, "Convert data grid to pixel orientation\n");
 		if ((error = GMT_Call_Module (API, "grdedit", GMT_MODULE_CMD, cmd)) != GMT_NOERROR) {
 			Return (GMT_RUNTIME_ERROR);
@@ -674,11 +674,11 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 		GMT_Report (API, GMT_MSG_INFORMATION, "Directory %s already exist - will overwrite files\n", Ctrl->N.prefix);
 
 	if (Ctrl->I.derive) {	/* Auto-create single intensity grid from (possibly pixel-reregistered) data grid to ensure constant scaling */
-		sprintf (file, "%s/grd2kml_intensity_tmp_%6.6d.grd", API->tmp_dir, uniq);
+		snprintf(file, sizeof(file), "%s/grd2kml_intensity_tmp_%6.6d.grd", API->tmp_dir, uniq);
 		Ctrl->I.file = strdup (file);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Derive an intensity grid from data grid\n");
 		/* Prepare the grdgradient arguments using selected -A -N and the data region in effect */
-		sprintf (cmd, "%s -G%s -A%s -N%s --GMT_HISTORY=readonly", Ctrl->In.file, Ctrl->I.file, Ctrl->I.azimuth, Ctrl->I.method);
+		snprintf(cmd, sizeof(cmd), "%s -G%s -A%s -N%s --GMT_HISTORY=readonly", Ctrl->In.file, Ctrl->I.file, Ctrl->I.azimuth, Ctrl->I.method);
 		/* Call the grdgradient module */
 		GMT_Report (API, GMT_MSG_INFORMATION, "Calling grdgradient with args %s\n", cmd);
 		if (GMT_Call_Module (API, "grdgradient", GMT_MODULE_CMD, cmd))
@@ -688,8 +688,8 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 		struct GMT_GRID *I = NULL;
 		double x_noise = GMT_CONV4_LIMIT * G->header->inc[GMT_X], y_noise = GMT_CONV4_LIMIT * G->header->inc[GMT_Y];
 		if (adjust) {	/* Also make intensity grid pixel-registered */
-			sprintf (file, "%s/grd2kml_pixelintens_tmp_%6.6d.grd", API->tmp_dir, uniq);
-			sprintf (cmd, "%s -T -G%s", Ctrl->I.file, file);
+			snprintf(file, sizeof(file), "%s/grd2kml_pixelintens_tmp_%6.6d.grd", API->tmp_dir, uniq);
+			snprintf(cmd, sizeof(cmd), "%s -T -G%s", Ctrl->I.file, file);
 			GMT_Report (API, GMT_MSG_INFORMATION, "Convert intensity grid to pixel orientation\n");
 			if ((error = GMT_Call_Module (API, "grdedit", GMT_MODULE_CMD, cmd)) != GMT_NOERROR) {
 				Return (GMT_RUNTIME_ERROR);
@@ -746,16 +746,16 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 	}
 	if (ext_wesn[XLO] < G->header->wesn[XLO] || ext_wesn[XHI] > G->header->wesn[XHI] || ext_wesn[YLO] < G->header->wesn[YLO] || ext_wesn[YHI] > G->header->wesn[YHI]) {
 		/* Extend the original grid with NaNs so it is an exact multiple of largest grid stride at max level */
-		sprintf (DataGrid, "%s/grd2kml_extended_data_%6.6d.grd", API->tmp_dir, uniq);
-		sprintf (cmd, "%s -R%.16g/%.16g/%.16g/%.16g -N -G%s", Ctrl->In.file, ext_wesn[XLO], ext_wesn[XHI], ext_wesn[YLO], ext_wesn[YHI], DataGrid);
+		snprintf(DataGrid, sizeof(DataGrid), "%s/grd2kml_extended_data_%6.6d.grd", API->tmp_dir, uniq);
+		snprintf(cmd, sizeof(cmd), "%s -R%.16g/%.16g/%.16g/%.16g -N -G%s", Ctrl->In.file, ext_wesn[XLO], ext_wesn[XHI], ext_wesn[YLO], ext_wesn[YHI], DataGrid);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Extend original data grid to multiple of largest grid spacing\n");
 		if ((error = GMT_Call_Module (API, "grdcut", GMT_MODULE_CMD, cmd)) != GMT_NOERROR) {
 			error = GMT_RUNTIME_ERROR;	goto end_times;
 		}
 		z_extend = true;	/* We made a temp file we need to zap later */
 		if (Ctrl->I.active && !Ctrl->I.constant) {	/* Also extend the intensity grid */
-			sprintf (IntensGrid, "%s/grd2kml_extended_intens_%6.6d.grd", API->tmp_dir, uniq);
-			sprintf (cmd, "%s -R%.16g/%.16g/%.16g/%.16g -N -G%s", Ctrl->I.file, ext_wesn[XLO], ext_wesn[XHI], ext_wesn[YLO], ext_wesn[YHI], IntensGrid);
+			snprintf(IntensGrid, sizeof(IntensGrid), "%s/grd2kml_extended_intens_%6.6d.grd", API->tmp_dir, uniq);
+			snprintf(cmd, sizeof(cmd), "%s -R%.16g/%.16g/%.16g/%.16g -N -G%s", Ctrl->I.file, ext_wesn[XLO], ext_wesn[XHI], ext_wesn[YLO], ext_wesn[YHI], IntensGrid);
 			GMT_Report (API, GMT_MSG_INFORMATION, "Extend intensity grid to multiple of largest grid spacing\n");
 			if ((error = GMT_Call_Module (API, "grdcut", GMT_MODULE_CMD, cmd)) != GMT_NOERROR) {
 			error = GMT_RUNTIME_ERROR;	goto end_times;
@@ -765,9 +765,9 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 		if (ext_wesn[YLO] < -90.0 || ext_wesn[YHI] > 90.0) gmt_grd_set_cartesian (GMT, G->header, 2);	/* We must treat the extended grid as Cartesian since exceeding latitude bounds */
 	}
 	else {	/* No need to extend, use the input files as is */
-		strcpy (DataGrid, Ctrl->In.file);
+		gmt_strcpy_n(DataGrid, sizeof(DataGrid), Ctrl->In.file);
 		if (Ctrl->I.active && !Ctrl->I.constant)
-			strcpy(IntensGrid, Ctrl->I.file);
+			gmt_strcpy_n(IntensGrid, sizeof(IntensGrid), Ctrl->I.file);
 	}
 
 	if (!Ctrl->C.active || gmt_is_cpt_master (GMT, Ctrl->C.file)) {	/* If no cpt given or just a master then we must compute a scaled one from the full-size grid and use it throughout */
@@ -779,7 +779,7 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 			error = API->error;	goto end_times;	/* Well, that did not go well... */
 		}
 		if (cpt) gmt_M_str_free (cpt);
-		sprintf (cptfile, "%s/grd2kml_%d.cpt", API->tmp_dir, uniq);
+		snprintf(cptfile, sizeof(cptfile), "%s/grd2kml_%d.cpt", API->tmp_dir, uniq);
 		if (GMT_Write_Data (API, GMT_IS_PALETTE, GMT_IS_FILE, GMT_IS_NONE, GMT_WRITE_NORMAL, NULL, cptfile, P) != GMT_NOERROR) {
 			error = API->error;	goto end_times;	/* Well, that did not go well... */
 		}
@@ -812,7 +812,7 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 					GMT_Report (API, GMT_MSG_ERROR, "No text record found\n");
 					error = GMT_RUNTIME_ERROR;	goto end_times;
 				}
-				sprintf (line, "C %s", S->text[c]);	/* Build the required record format for grdcontour */
+				snprintf(line, sizeof(line), "C %s", S->text[c]);	/* Build the required record format for grdcontour */
 				gmt_M_str_free (S->text[c]);	/* Free previous string */
 				S->text[c] = strdup (line);	/* Update string */
 			}
@@ -829,7 +829,7 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 				error = GMT_RUNTIME_ERROR;	goto end_times;
 			}
 			S = C->table[0]->segment[0];
-			sprintf (line, "C %s", Ctrl->W.file);	/* Build the required record format for grdcontour */
+			snprintf(line, sizeof(line), "C %s", Ctrl->W.file);	/* Build the required record format for grdcontour */
 			for (c = 0; c < P->n_colors; c++) {	/* Do all the low boundaries */
 				S->data[GMT_X][c] = P->data[c].z_low;
 				gmt_M_str_free (S->text[c]);	/* Free previous string */
@@ -847,7 +847,7 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 	}
 
 	/* Set up the constant parts of the grdimage command */
-	sprintf (grdimage, "-JX%3.2lfi -X0 -Y0%s -W -Ve --PS_MEDIA=%3.2lfix%3.2lfi", dim, K, dim, dim);
+	snprintf(grdimage, sizeof(grdimage), "-JX%3.2lfi -X0 -Y0%s -W -Ve --PS_MEDIA=%3.2lfix%3.2lfi", dim, K, dim, dim);
 	if (Ctrl->I.pbr) {	/* The tiles are shaded here, so we need the CPT here instead of in grdimage */
 		if ((PBR_cpt = GMT_Read_Data(API, GMT_IS_PALETTE, GMT_IS_FILE, GMT_IS_NONE, GMT_READ_NORMAL, NULL, Ctrl->C.file, NULL)) == NULL) {
 			error = API->error;	goto end_times;
@@ -860,10 +860,10 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 #endif
 			GMT_Report(API, GMT_MSG_WARNING, "Unable to set GDAL_PAM_ENABLED to prevent writing of auxiliary files\n");
 	}
-	else if (Ctrl->C.active) { strcat (grdimage, " -C"); strcat (grdimage, Ctrl->C.file); }
+	else if (Ctrl->C.active) { gmt_strcat_n(grdimage, sizeof(grdimage), " -C"); gmt_strcat_n(grdimage, sizeof(grdimage), Ctrl->C.file); }
 	/* Set up the constant parts of the grdcontour command */
 	if (Ctrl->W.active)	/* Overlay contours */
-		sprintf (grdcontour, "-JX%3.2lfi -O -C%s -Ve", dim, contour_file);
+		snprintf(grdcontour, sizeof(grdcontour), "-JX%3.2lfi -O -C%s -Ve", dim, contour_file);
 
 	if (Ctrl->H.active)	/* Do sub-pixel smoothing */
 		sprintf (ps_cmd, "-E100 -P -Ve -Z -H%d", Ctrl->H.factor);
@@ -879,17 +879,17 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 			level, factor, irint (factor * Ctrl->L.size), irint (factor * Ctrl->L.size), Ctrl->L.size, Ctrl->L.size);
 		/* Create the level directory */
 		if (!Ctrl->D.single) {
-			sprintf (level_dir, "%s/%2.2d", Ctrl->N.prefix, level);
+			snprintf(level_dir, sizeof(level_dir), "%s/%2.2d", Ctrl->N.prefix, level);
 			if (gmt_mkdir (level_dir))
 				GMT_Report (API, GMT_MSG_INFORMATION, "Level directory %s already exist - overwriting files\n", level_dir);
 		}
 		if (level < max_level || registration == GMT_GRID_NODE_REG || !doubleAlmostEqual (inc, G->header->inc[GMT_X])) {	/* Filter the data to match level resolution */
-			sprintf (Zgrid, "%s/grd2kml_Z_L%d_tmp_%6.6d.grd", API->tmp_dir, level, uniq);
+			snprintf(Zgrid, sizeof(Zgrid), "%s/grd2kml_Z_L%d_tmp_%6.6d.grd", API->tmp_dir, level, uniq);
 			if (grd2kml_coarsen_grid (GMT, level, Ctrl->F.filter, registration, G->header->inc[GMT_X], inc, DataGrid, Zgrid, filt_report)) {
 				error = GMT_RUNTIME_ERROR;	goto end_times;
 			}
 			if (Ctrl->I.active && !Ctrl->I.constant) {	/* Also filter the intensity grid */
-				sprintf (Igrid, "%s/grd2kml_I_L%d_tmp_%6.6d.grd", API->tmp_dir, level, uniq);
+				snprintf(Igrid, sizeof(Igrid), "%s/grd2kml_I_L%d_tmp_%6.6d.grd", API->tmp_dir, level, uniq);
 				if (grd2kml_coarsen_grid (GMT, level, Ctrl->F.filter, registration, G->header->inc[GMT_X], inc, IntensGrid, Igrid, filt_report)) {
 					error = GMT_RUNTIME_ERROR;	goto end_times;
 				}
@@ -897,9 +897,9 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 		}
 		else {	/* Use as is for the highest resolution */
 			sprintf (filt_report, " [Original grid used]");
-			strcpy (Zgrid, DataGrid);
+			gmt_strcpy_n(Zgrid, sizeof(Zgrid), DataGrid);
 			step = Ctrl->L.size * G->header->inc[GMT_X];
-			if (Ctrl->I.active && !Ctrl->I.constant) strcpy(Igrid, IntensGrid);
+			if (Ctrl->I.active && !Ctrl->I.constant) gmt_strcpy_n(Igrid, sizeof(Igrid), IntensGrid);
 		}
 		if (Ctrl->I.pbr && (Zh = GMT_Read_Data(API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_ONLY, NULL, Zgrid, NULL)) == NULL) {	/* Level extent, which limits the tile borders */
 			error = API->error;	goto end_times;
@@ -988,9 +988,9 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 						/* Build the grdimage command to write an image directly via GDAL - no need to go via PostScript */
 						char imagefile[PATH_MAX] = {""};
 						if (Ctrl->D.single)
-							sprintf (imagefile, "%s/L%2.2dR%3.3dC%3.3d.%s", Ctrl->N.prefix, level, row, col, ext[im_type]);
+							snprintf(imagefile, sizeof(imagefile), "%s/L%2.2dR%3.3dC%3.3d.%s", Ctrl->N.prefix, level, row, col, ext[im_type]);
 						else
-							sprintf (imagefile, "%s/R%3.3dC%3.3d.%s", level_dir, row, col, ext[im_type]);
+							snprintf(imagefile, sizeof(imagefile), "%s/R%3.3dC%3.3d.%s", level_dir, row, col, ext[im_type]);
 						if (Ctrl->I.pbr) {	/* The shaded tile already holds the tile's pixels, and grdimage -A would drop its alpha array */
 							if (GMT_Write_Data(API, GMT_IS_IMAGE, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_AND_DATA, NULL, imagefile, TI) != GMT_NOERROR) {
 								GMT_Report(API, GMT_MSG_ERROR, "Unable to write shaded tile %s\n", imagefile);
@@ -1000,10 +1000,10 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 						}
 						else {
 							if (Ctrl->I.active)	/* Must pass two grids */
-								sprintf(cmd, "%s %s -I%s -R%s/%s/%s/%s -A%s", grdimage, z_data, i_data, W, E, S, N, imagefile);
+								snprintf(cmd, sizeof(cmd), "%s %s -I%s -R%s/%s/%s/%s -A%s", grdimage, z_data, i_data, W, E, S, N, imagefile);
 							else
-								sprintf(cmd, "%s %s -R%s/%s/%s/%s -A%s", grdimage, z_data, W, E, S, N, imagefile);
-							if (im_type) strcat(cmd, transp);
+								snprintf(cmd, sizeof(cmd), "%s %s -R%s/%s/%s/%s -A%s", grdimage, z_data, W, E, S, N, imagefile);
+							if (im_type) gmt_strcat_n(cmd, sizeof(cmd), transp);
 							error = GMT_Call_Module(API, "grdimage", GMT_MODULE_CMD, cmd);
 						}
 						if (!(error == GMT_NOERROR || error == GMT_IMAGE_NO_DATA)) {
@@ -1013,15 +1013,15 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 					}
 					else {
 						/* Build the grdimage command to make the PostScript plot */
-						sprintf (psfile, "%s/grd2kml_tile_tmp_%6.6d.ps", API->tmp_dir, uniq);
+						snprintf(psfile, sizeof(psfile), "%s/grd2kml_tile_tmp_%6.6d.ps", API->tmp_dir, uniq);
 						if (Ctrl->I.active)	/* Must pass two grids */
-							sprintf (cmd, "%s %s -I%s -R%s/%s/%s/%s ->%s", grdimage, z_data, i_data, W, E, S, N, psfile);
+							snprintf(cmd, sizeof(cmd), "%s %s -I%s -R%s/%s/%s/%s ->%s", grdimage, z_data, i_data, W, E, S, N, psfile);
 						else
-							sprintf(cmd, "%s %s -R%s/%s/%s/%s ->%s", grdimage, img_in, W, E, S, N, psfile);
-						if (im_type && !Ctrl->I.pbr) strcat (cmd, transp);	/* A shaded tile has its NaNs in an alpha band instead */
+							snprintf(cmd, sizeof(cmd), "%s %s -R%s/%s/%s/%s ->%s", grdimage, img_in, W, E, S, N, psfile);
+						if (im_type && !Ctrl->I.pbr) gmt_strcat_n(cmd, sizeof(cmd), transp);	/* A shaded tile has its NaNs in an alpha band instead */
 						error = GMT_Call_Module (API, "grdimage", GMT_MODULE_CMD, cmd);
 						if (error == GMT_NOERROR && Ctrl->W.active) {	/* Overlay contours */
-							sprintf(cmd, "%s %s -R%s/%s/%s/%s %s ->>%s", grdcontour, z_data, W, E, S, N, scalepen_arg, psfile);
+							snprintf(cmd, sizeof(cmd), "%s %s -R%s/%s/%s/%s %s ->>%s", grdcontour, z_data, W, E, S, N, scalepen_arg, psfile);
 							if (!Ctrl->I.pbr) GMT_Init_VirtualFile (API, 0, z_data);	/* Read the same grid again (grdimage got the shaded image instead) */
 							GMT_Init_VirtualFile (API, 0, contour_file);	/* Read the same contours again */
 							if ((error = GMT_Call_Module (API, "grdcontour", GMT_MODULE_CMD, cmd))) {
@@ -1057,13 +1057,13 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 					}
 					else {	/* Made a meaningful plot, time to rip. */
 						/* Create the psconvert command to convert the PS to transparent PNG */
-						sprintf (region, "%s/%s/%s/%s", W, E, S, N);
+						snprintf(region, sizeof(region), "%s/%s/%s/%s", W, E, S, N);
 						GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Level %2.2d: Mapped tile %s\n", level, region);
 						if (Ctrl->W.active) {	/* Make PS, now rasterize to PNG */
 							if (Ctrl->D.single)
-								sprintf (cmd, "%s -T%c -D%s -FL%2.2dR%3.3dC%3.3d %s", ps_cmd, img_code[im_type], Ctrl->N.prefix, level, row, col, psfile);
+								snprintf(cmd, sizeof(cmd), "%s -T%c -D%s -FL%2.2dR%3.3dC%3.3d %s", ps_cmd, img_code[im_type], Ctrl->N.prefix, level, row, col, psfile);
 							else
-								sprintf (cmd, "%s -T%c -D%s -FR%3.3dC%3.3d %s", ps_cmd, img_code[im_type], level_dir, row, col, psfile);
+								snprintf(cmd, sizeof(cmd), "%s -T%c -D%s -FR%3.3dC%3.3d %s", ps_cmd, img_code[im_type], level_dir, row, col, psfile);
 							if (GMT_Call_Module (API, "psconvert", GMT_MODULE_CMD, cmd)) {
 								GMT_Report (API, GMT_MSG_ERROR, "Unable to rasterize current PNG tile!\n");
 								error = GMT_RUNTIME_ERROR;	goto end_times;
@@ -1161,11 +1161,11 @@ EXTERN_MSC int GMT_grd2kml (void *V_API, int mode, void *args) {
 			printf ("\n");
 		}
 		if (Q[k]->level == 0)
-			sprintf (file, "%s/%s.kml", Ctrl->N.prefix, Ctrl->N.prefix);
+			snprintf(file, sizeof(file), "%s/%s.kml", Ctrl->N.prefix, Ctrl->N.prefix);
 		else if (Ctrl->D.single)
-			sprintf (file, "%s/L%2.2dR%3.3dC%3.3d.kml", Ctrl->N.prefix, Q[k]->level, Q[k]->row, Q[k]->col);
+			snprintf(file, sizeof(file), "%s/L%2.2dR%3.3dC%3.3d.kml", Ctrl->N.prefix, Q[k]->level, Q[k]->row, Q[k]->col);
 		else
-			sprintf (file, "%s/%2.2d/R%3.3dC%3.3d.kml", Ctrl->N.prefix, Q[k]->level, Q[k]->row, Q[k]->col);
+			snprintf(file, sizeof(file), "%s/%2.2d/R%3.3dC%3.3d.kml", Ctrl->N.prefix, Q[k]->level, Q[k]->row, Q[k]->col);
 		if ((fp = fopen (file, "w")) == NULL) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to create file : %s\n", file);
 			error = GMT_RUNTIME_ERROR;	goto end_times;

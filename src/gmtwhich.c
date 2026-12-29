@@ -166,7 +166,7 @@ GMT_LOCAL int gmtwhich_list_tiles (struct GMTAPI_CTRL *API, char *list, unsigned
 		fail = access (path, R_OK);
 		if (fail) {	/* Look for jp2 version instead */
 			char *jp2_file = gmt_strrep (path, GMT_TILE_EXTENSION_LOCAL, GMT_TILE_EXTENSION_REMOTE);
-			strcpy (path, jp2_file);
+			gmt_strcpy_n(path, sizeof(path), jp2_file);
 			fail = access (path, R_OK);
 			gmt_M_str_free (jp2_file);
 		}
@@ -274,12 +274,12 @@ EXTERN_MSC int GMT_gmtwhich (void *V_API, int mode, void *args) {
 			if (Ctrl->D.active) {
 				p = strstr (path, &file[first]);	/* Start of filename */
 				if (!strcmp (p, path)) /* Found file in current directory */
-					strcpy (path, cwd);
+					gmt_strcpy_n(path, sizeof(path), cwd);
 				else
 					*(--p) = 0;	/* Chop off file, report directory */
 			}
 			else if (Ctrl->C.active)	/* Just want a Yes */
-				strcpy (path, Yes);
+				gmt_strcpy_n(path, sizeof(path), Yes);
 			if (Ctrl->G.active && Ctrl->G.mode == GMT_LOCAL_DIR && (path[0] == '/' || path[1] == ':') && (L = strrchr(path, '/'))) {
 				/* File found on system but we want a copy in the current directory */
 				if (gmt_rename_file (GMT, path, &L[1], GMT_COPY_FILE))
@@ -290,7 +290,7 @@ EXTERN_MSC int GMT_gmtwhich (void *V_API, int mode, void *args) {
 		}
 		else {	/* Did not find.  Report no or be quiet */
 			if (Ctrl->C.active) {
-				strcpy (path, No);
+				gmt_strcpy_n(path, sizeof(path), No);
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);
 			}
 			GMT_Report (API, GMT_MSG_ERROR, "File %s not found!\n", &file[first]);

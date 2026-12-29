@@ -416,7 +416,7 @@ bool outside_hexagon (struct GMT_CTRL *GMT, double x0, double y0, double x, doub
 	if (distance <= radius_inner) {	/* We are clearly inside the hexagon */
 #ifdef DEBUG
 		sprintf (string, "inside inner radius %5.3lg\n", radius_inner);
-		strcat (message, string);
+		gmt_strcat_n(message, sizeof(message), string);
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, message);
 #endif
 		return false;
@@ -428,8 +428,8 @@ bool outside_hexagon (struct GMT_CTRL *GMT, double x0, double y0, double x, doub
 	q = radius_inner / cosd (d);	/* Get distance from center to hexagon boundary along the line */
 	answer = (distance > q);	/* We are either inside the cord or in area between circumscribed circle and cord */
 #ifdef DEBUG
-	sprintf (string, "%s cord a0 = %5.1lf sector = %d a = %4.1lf q = %6.3lf\n", status[answer], d0, sector, d, q);
-	strcat (message, string);
+	snprintf(string, sizeof(string), "%s cord a0 = %5.1lf sector = %d a = %4.1lf q = %6.3lf\n", status[answer], d0, sector, d, q);
+	gmt_strcat_n(message, sizeof(message), string);
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, message);
 #endif
 	return (answer);
@@ -993,7 +993,7 @@ EXTERN_MSC int GMT_gmtbinstats (void *V_API, int mode, void *args) {
 
 	if (gmt_M_is_verbose (GMT, GMT_MSG_INFORMATION)) {
 		char line[GMT_BUFSIZ];
-		sprintf (line, "%s)\n", GMT->current.setting.format_float_out);
+		snprintf(line, sizeof(line), "%s)\n", GMT->current.setting.format_float_out);
 		GMT_Report (API, GMT_MSG_INFORMATION, "%" PRIu64 " nodes were assigned a statistical value\n", n);
 		(gmt_M_is_dnan (Ctrl->E.value)) ? GMT_Message (API, GMT_TIME_NONE, "NaN)\n") : GMT_Message (API, GMT_TIME_NONE, line, Ctrl->E.value);
 	}

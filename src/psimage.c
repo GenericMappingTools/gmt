@@ -151,17 +151,17 @@ static int parse (struct GMT_CTRL *GMT, struct PSIMAGE_CTRL *Ctrl, struct GMT_OP
 	for (opt = options; opt; opt = opt->next) {	/* Process all the options given */
 		if (opt->option == 'C') { /* Deprecated */
 			GMT_Report (API, GMT_MSG_COMPAT, "-C option is deprecated, use -Dx instead.\n");
-			n = sscanf (opt->arg, "%[^/]/%[^/]/%2s", txt_a, txt_b, txt_c);
-			sprintf (cstring, "x%s/%s", txt_a, txt_b);	/* Build +x modifier* for -D */
+			n = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%2s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
+			snprintf(cstring, sizeof(cstring), "x%s/%s", txt_a, txt_b);	/* Build +x modifier* for -D */
 			if (n == 3) {	/* Append modifier +j with given argument */
-				strcat (cstring, "+j");
-				strcat (cstring, txt_c);
+				gmt_strcat_n(cstring, sizeof(cstring), "+j");
+				gmt_strcat_n(cstring, sizeof(cstring), txt_c);
 			}
 		}
 		else if (opt->option == 'F') {	/* Check for deprecated version of -F<pen> */
 			if (gmt_M_compat_check (GMT, 5) && opt->arg[0] != '+') { /* Warn but process old -F<pen> */
 				GMT_Report (API, GMT_MSG_COMPAT, "The -F<pen> option is deprecated but was accepted. Use -F modifier +p<pen> instead\n");
-				sprintf (fstring, "+c0+p%s", opt->arg);	/* Reformat using new syntax */
+				snprintf(fstring, sizeof(fstring), "+c0+p%s", opt->arg);	/* Reformat using new syntax */
 			}
 			else	/* Expected syntax given (we hope) */
 				strncpy (fstring, opt->arg, GMT_LEN256-1);
@@ -190,7 +190,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSIMAGE_CTRL *Ctrl, struct GMT_OP
 					char string[GMT_LEN256] = {""};
 					if (gmt_validate_modifiers (GMT, Ctrl->D.refpoint->args, 'D', "jnorw", GMT_MSG_ERROR)) n_errors++;
 					/* Required modifier +w OR +r */
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'w', string)) {
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'w', string, sizeof(string))) {
 						if ((n = gmt_get_pair (GMT, string, GMT_PAIR_DIM_NODUP, Ctrl->D.dim)) < 0) n_errors++;
 						if (Ctrl->D.dim[GMT_X] < 0.0) {	/* Negative width means PS interpolation */
 							Ctrl->D.dim[GMT_X] = -Ctrl->D.dim[GMT_X];
@@ -201,20 +201,20 @@ static int parse (struct GMT_CTRL *GMT, struct PSIMAGE_CTRL *Ctrl, struct GMT_OP
 							Ctrl->D.interpolate = true;
 						}
 					}
-					else if (gmt_get_modifier (Ctrl->D.refpoint->args, 'r', string)) {
+					else if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'r', string, sizeof(string))) {
 						Ctrl->D.dpi = atof (string);
 						if (strchr (string, 'c')) Ctrl->D.dpi *= 2.54;	/* Convert dpc to dpi */
 					}
 					/* Optional modifiers +j, +n, +o */
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'j', string))
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'j', string, sizeof(string)))
 						Ctrl->D.justify = gmt_just_decode (GMT, string, PSL_NO_DEF);
 					else	/* With -Dj or -DJ, set default to reference (mirrored) justify point, else BL */
 						Ctrl->D.justify = gmt_M_just_default (GMT, Ctrl->D.refpoint, PSL_BL);
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'n', string)) {
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'n', string, sizeof(string))) {
 						n = sscanf (string, "%d/%d", &Ctrl->D.n_columns, &Ctrl->D.n_rows);
 						if (n == 1) Ctrl->D.n_rows = Ctrl->D.n_columns;
 					}
-					if (gmt_get_modifier (Ctrl->D.refpoint->args, 'o', string)) {
+					if (gmt_get_modifier_n(GMT, Ctrl->D.refpoint->args, 'o', string, sizeof(string))) {
 						if ((n = gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, Ctrl->D.off)) < 0) n_errors++;
 					}
 				}
@@ -640,7 +640,7 @@ EXTERN_MSC int GMT_psimage (void *V_API, int mode, void *args) {
 	}
 	else {	/* First use current projection, project, then use fake projection */
 		gmt_M_memcpy (Rwesn, GMT->common.R.wesn, 4U, double);
-		strncpy (Jarg, GMT->common.J.string, GMT_LEN128);
+		gmt_strcpy_n(Jarg, sizeof(Jarg), GMT->common.J.string);
 		if (gmt_map_setup (GMT, GMT->common.R.wesn)) {
 			if (free_GMT)
 				gmt_M_free (GMT, picture);

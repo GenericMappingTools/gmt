@@ -201,8 +201,8 @@ char *gmt_runtime_bindir (char *result, const char *candidate) {
 				 dir != NULL;
 				 dir = strtok_r (NULL, ":", &save_ptr)) {
 			strncpy (candidate_abs, dir, PATH_MAX);
-			strcat (candidate_abs, "/");
-			strcat (candidate_abs, candidate);
+			gmt_strcat_n(candidate_abs, sizeof(candidate_abs), "/");
+			gmt_strcat_n(candidate_abs, sizeof(candidate_abs), candidate);
 			if ( access (candidate_abs, X_OK) == 0 ) {
 				/* Get real dirname */
 				if (realpath (candidate_abs, result) == NULL)

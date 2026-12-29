@@ -353,7 +353,7 @@ GMT_LOCAL int decimate (struct GMT_CTRL *GMT, double *new_val, double *orig, uns
 				dorig[k] = min + ship_bin * delta;
 				dnew[k] = min + grid_bin * delta;
 #ifdef DUMP_DECIMATE
-				sprintf(buffer,"%s\torig:\t%f\tnew:\t%f\n",fieldTest,dorig[k],dnew[k]);
+				snprintf(buffer, sizeof(buffer),"%s\torig:\t%f\tnew:\t%f\n",fieldTest,dorig[k],dnew[k]);
 				gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 #endif
 				k++;	/* Count number of non-empty bins */
@@ -682,7 +682,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				n_cruises++;
 				break;
 			case 'A':	/* adjust slope and intercept */
-				if (!error && sscanf (opt->arg, "%[^,]", abbrev) != 1) {
+				if (!error && gmt_sscanf_n(opt->arg, "%[^,]", abbrev, sizeof(abbrev)) != 1) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -A: Give field abbreviation, slope and intercept\n");
 					error = true;
 				}
@@ -694,7 +694,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -A: invalid field abbreviation\n");
 					error = true;
 				}
-				if (!error && sscanf (opt->arg, "%[^,],%lf,%lf", abbrev, &adjustScale[col], &adjustDC[col]) != 3) {
+				if (!error && gmt_sscanf_n(opt->arg, "%[^,],%lf,%lf", abbrev, sizeof(abbrev), &adjustScale[col], &adjustDC[col]) != 3) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -A: Give field abbreviation,slope,intercept\n");
 					error = true;
 				}
@@ -766,13 +766,15 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				for (k = n_comma = 0; k < strlen (opt->arg); k++) if (opt->arg[k] == ',') n_comma++;
 				if (n_comma == 4) { 	/* Mercator grid */
 					this_grid[n_grids].format = 1;
-					if (sscanf (opt->arg, "%[^,],%[^,],%lf,%d,%lf", this_grid[n_grids].abbrev, this_grid[n_grids].fname, &this_grid[n_grids].scale, &this_grid[n_grids].mode, &this_grid[n_grids].max_lat) < 4) {
+					if (gmt_sscanf_n(opt->arg, "%[^,],%[^,],%lf,%d,%lf", this_grid[n_grids].abbrev, sizeof(this_grid[n_grids].abbrev),
+						this_grid[n_grids].fname, sizeof(this_grid[n_grids].fname),
+						&this_grid[n_grids].scale, &this_grid[n_grids].mode, &this_grid[n_grids].max_lat) < 4) {
 						GMT_Report (API, GMT_MSG_ERROR, "Option -G: Give field abbreviation, img grid file, scale, mode [, and optionally max lat]\n");
 						error = true;
 					}
 				}
 				else {	/* Regular grid */
-					if (!error && this_grid[n_grids].format == 0 && sscanf (opt->arg, "%[^,],%s", this_grid[n_grids].abbrev, this_grid[n_grids].fname) != 2) {
+					if (!error && this_grid[n_grids].format == 0 && gmt_sscanf_n(opt->arg, "%[^,],%s", this_grid[n_grids].abbrev, sizeof(this_grid[n_grids].abbrev), this_grid[n_grids].fname, sizeof(this_grid[n_grids].fname)) != 2) {
 						GMT_Report (API, GMT_MSG_ERROR, "Option -G: Give field abbreviation and grid file\n");
 						error = true;
 					}
@@ -812,7 +814,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				}
 				break;
 			case 'I':	/* Pass ranges of data records to ignore for output to E77 */
-				if (!error && sscanf (opt->arg, "%[^,],%d,%d", BadSection[n_bad_sections].abbrev, &BadSection[n_bad_sections].start, &BadSection[n_bad_sections].stop) != 3) {
+				if (!error && gmt_sscanf_n(opt->arg, "%[^,],%d,%d", BadSection[n_bad_sections].abbrev, sizeof(BadSection[n_bad_sections].abbrev), &BadSection[n_bad_sections].start, &BadSection[n_bad_sections].stop) != 3) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -I: Give field abbreviation,rec1,recN\n");
 					error = true;
 				}
@@ -869,7 +871,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 			case 'W':	/* Choose which warning types to go to stdout (default - all) */
 				do_regression = false;
 				for (j = 0; j<MGD77_N_WARN_TYPES; j++) warn[j] = false;
-				while (gmt_strtok (opt->arg, ",", &pos, c)) {
+				while (gmt_strtok_n(GMT, opt->arg, ",", &pos, c, sizeof(c))) {
 					if (c[0] == 'v')
 						warn[VALUE_WARN] = true;
 					else if (c[0] == 'g')
@@ -894,7 +896,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				break;
 			case 'Z':	/* Specify percent limits for all regression tests */
 				percent_limit = atof (opt->arg);
-				sprintf (fpercent_limit, GMT->current.setting.format_float_out, percent_limit);
+				snprintf(fpercent_limit, sizeof(fpercent_limit), GMT->current.setting.format_float_out, percent_limit);
 				break;
 			default:
 				error += gmt_default_option_error (GMT, opt);
@@ -968,7 +970,8 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 		else {
 			while (gmt_fgets (GMT, custom_limit_line, GMT_BUFSIZ, custom_fp)) {
 				gmt_chop (custom_limit_line);					/* Rid the world of CR/LF */
-				if (sscanf (custom_limit_line,"%s %s %s %s %s", field_abbrev, tmp_min, tmp_max, tmp_maxSlope, tmp_area) == 5) {
+				if (gmt_sscanf_n(custom_limit_line,"%s %s %s %s %s", field_abbrev, sizeof(field_abbrev), tmp_min, sizeof(tmp_min),
+					tmp_max, sizeof(tmp_max), tmp_maxSlope, sizeof(tmp_maxSlope), tmp_area, sizeof(tmp_area)) == 5) {
 					i = 0;
 					while (strcmp (mgd77snifferdefs[i].abbrev, field_abbrev) && i <= MGD77_N_NUMBER_FIELDS) i++;
 					if (i < MGD77_N_NUMBER_FIELDS) {
@@ -1027,7 +1030,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 		gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 		for (i = 0; i < MGD77_N_NUMBER_FIELDS; i++) {
 			if ((1 << i) & (MGD77_GEOPHYSICAL_BITS + MGD77_CORRECTION_BITS)) {
-				sprintf (buffer, "%s%s",mgd77defs[i].abbrev,GMT->current.setting.io_col_separator);
+				snprintf(buffer, sizeof(buffer), "%s%s",mgd77defs[i].abbrev,GMT->current.setting.io_col_separator);
 				gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 				gmt_ascii_output_col (GMT, GMT->session.std[GMT_OUT], mgd77snifferdefs[i].minValue, GMT_X);
 				gmt_M_fputs (GMT->current.setting.io_col_separator, GMT->session.std[GMT_OUT]);
@@ -1046,74 +1049,74 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 	/* PRINT HEADER FOR SNIFFER DATA DUMPS */
 	if (display && !GMT->common.b.active[GMT_OUT]) {
 		if (!strcmp(display,"SLOPES")) {
-			sprintf (buffer, "#speed(%s)%s",speed_units,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "d[twt]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "d[depth]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "d[mtf1]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "d[mtf2]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "d[mag]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "d[diur]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "d[msd]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "d[gobs]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "d[eot]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "#speed(%s)%s",speed_units,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "d[twt]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "d[depth]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "d[mtf1]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "d[mtf2]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "d[mag]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "d[diur]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "d[msd]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "d[gobs]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "d[eot]%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			sprintf (buffer, "d[faa]\n");	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 		}
 		else if (!strcmp(display,"DFDS")) {
 			if (!strcmp(derivative,"TIME")) {
-				sprintf (buffer, "#d[twt]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[depth]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[mtf1]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[mtf2]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[mag]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[diur]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[msd]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[gobs]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[eot]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[faa]%sdt\n",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "#d[twt]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[depth]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[mtf1]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[mtf2]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[mag]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[diur]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[msd]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[gobs]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[eot]%sdt%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[faa]%sdt\n",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}
 			else {
-				sprintf (buffer, "#d[twt]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[depth]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[mtf1]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[mtf2]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[mag]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[diur]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[msd]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[gobs]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[eot]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "d[faa]%sds\n",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "#d[twt]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[depth]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[mtf1]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[mtf2]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[mag]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[diur]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[msd]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[gobs]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[eot]%sds%s",GMT->current.setting.io_col_separator,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "d[faa]%sds\n",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}
 		}
 		else if (!strcmp(display,"VALS")) {
-			sprintf (buffer, "#lat%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "lon%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "twt%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "depth%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "mtf1%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "mtf2%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "mag%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "diur%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "msd%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "gobs%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-			sprintf (buffer, "eot%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "#lat%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "lon%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "twt%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "depth%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "mtf1%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "mtf2%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "mag%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "diur%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "msd%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "gobs%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+			snprintf(buffer, sizeof(buffer), "eot%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			sprintf (buffer, "faa\n");	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 		}
 		else if (n_grids > 0) {
 			if (!strcmp(display,"DIFFS")) {
-				sprintf (buffer, "#lat%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "lon%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "dist%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "#lat%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "lon%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "dist%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 				for (i = 0; i < n_grids; i++) {
-					sprintf (buffer, "crs_%s%s",this_grid[i].abbrev,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-					sprintf (buffer, "grd_%s%s",this_grid[i].abbrev,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-					sprintf (buffer, "diff%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+					snprintf(buffer, sizeof(buffer), "crs_%s%s",this_grid[i].abbrev,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+					snprintf(buffer, sizeof(buffer), "grd_%s%s",this_grid[i].abbrev,GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+					snprintf(buffer, sizeof(buffer), "diff%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 				}
 				gmt_M_fputs ("\n", GMT->session.std[GMT_OUT]);
 			}
 			else if (!strcmp(display,"DTC")) {
-				sprintf (buffer, "#lat%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "lon%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-				sprintf (buffer, "dist%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "#lat%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "lon%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+				snprintf(buffer, sizeof(buffer), "dist%s",GMT->current.setting.io_col_separator);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 				sprintf (buffer, "distToCoast\n");	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}
 		}
@@ -1143,7 +1146,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 		GMT_Report (API, GMT_MSG_INFORMATION, "Now processing cruise %s\n", M.NGDC_id);
 
 		if (!strcmp(display,"E77")) {
-			sprintf (outfile,"%s.e77",M.NGDC_id);
+			snprintf(outfile, sizeof(outfile),"%s.e77",M.NGDC_id);
 			if ((fpout = fopen (outfile, "w")) == NULL) {
 				GMT_Report (API, GMT_MSG_ERROR, "Could not open E77 output file %s\n", outfile);
 				MGD77_Path_Free (GMT, (uint64_t)n_paths, list);
@@ -1185,9 +1188,9 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				if (!gmt_M_is_dnan(adjustScale[i]) || !gmt_M_is_dnan(adjustDC[i])) {
 					for (k = 0; k < nvalues; k++)
 						D[k].number[i] = D[k].number[i] * adjustScale[i] + adjustDC[i];
-					sprintf (text, GMT->current.setting.format_float_out, adjustScale[i]);
+					snprintf(text, sizeof(text), GMT->current.setting.format_float_out, adjustScale[i]);
 					GMT_Report (API, GMT_MSG_ERROR, "(%s) Scaled by %s and ", mgd77defs[i].abbrev,text);
-					sprintf (text, GMT->current.setting.format_float_out, adjustDC[i]);
+					snprintf(text, sizeof(text), GMT->current.setting.format_float_out, adjustDC[i]);
 					GMT_Report (API, GMT_MSG_ERROR, "%s added\n",text);
 				}
 			}
@@ -1208,7 +1211,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 		if (!strcmp(display,"E77")) {
 			fprintf (fpout, "# Cruise %s ID %s MGD77 FILE VERSION: %04d%02d%02d N_RECS: %d\n",M.NGDC_id,D[0].word[0],\
 			atoi(H.mgd77[MGD77_ORIG]->File_Creation_Year),atoi(H.mgd77[MGD77_ORIG]->File_Creation_Month),atoi(H.mgd77[MGD77_ORIG]->File_Creation_Day),nvalues);
-			sprintf(timeStr,"%s",ctime(&clock));
+			snprintf(timeStr, sizeof(timeStr),"%s",ctime(&clock));
 			timeStr[strlen(ctime(&clock))-1] = '\0';
 			fprintf (fpout,"# Examined: %s by %s\n",timeStr,M.user);
 			fprintf (fpout,"# Arguments: %s\n",arguments);
@@ -1227,7 +1230,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				fprintf (fpout, "%c-%c-%s-time-%.02d: %d of %d records contain invalid time\n",\
 				E77_APPLY,E77_WARN,M.NGDC_id,NAV_TIME_OOR,n_nan,nvalues);
 			else if (warn[SUMMARY_WARN]) {
-				sprintf (buffer, "%s Warning - %d of %d records contain invalid time\n",M.NGDC_id,n_nan,nvalues);
+				snprintf(buffer, sizeof(buffer), "%s Warning - %d of %d records contain invalid time\n",M.NGDC_id,n_nan,nvalues);
 				gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}
 		}
@@ -1311,10 +1314,10 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 							E[curr].flags[E77_NAV] |= NAV_TZ_ERROR;
 							if (warn[TIME_WARN]) {
 								gmt_ascii_format_col (GMT, timeStr, D[curr].time, GMT_OUT, MGD77_TIME);
-								sprintf (placeStr,"%s %s %d - Time zone adjustment error (Westbound)",M.NGDC_id,timeStr,curr+1);
+								snprintf(placeStr, sizeof(placeStr),"%s %s %d - Time zone adjustment error (Westbound)",M.NGDC_id,timeStr,curr+1);
 								if (D[curr].time-D[j].time < ((D[curr].time-3600.0*D[curr].number[MGD77_TZ])-(D[j].time-3600.0*D[j].number[MGD77_TZ])))
-									sprintf (placeStr,"%s %s %d - Time zone adjustment error (Eastbound)",M.NGDC_id,timeStr,curr+1);
-								sprintf (text, GMT->current.setting.format_float_out, D[curr].time-D[j].time);
+									snprintf(placeStr, sizeof(placeStr),"%s %s %d - Time zone adjustment error (Eastbound)",M.NGDC_id,timeStr,curr+1);
+								snprintf(text, sizeof(text), GMT->current.setting.format_float_out, D[curr].time-D[j].time);
 								printf ("%s: d[UTC_time] - d[local_time] = %.1f - %.1f = %.1f sec.\n",placeStr,(D[curr].time-D[j].time),\
 								((D[curr].time-3600.0*D[curr].number[MGD77_TZ])-(D[j].time-3600.0*D[j].number[MGD77_TZ])),\
 								((D[curr].time-D[j].time) - ((D[curr].time-3600.0*D[curr].number[MGD77_TZ])-(D[j].time-\
@@ -1359,9 +1362,9 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 							n_bad++;
 							if (warn[TIME_WARN]) {
 								gmt_ascii_format_col (GMT, timeStr, D[curr].time, GMT_OUT, MGD77_TIME);
-								sprintf (placeStr,"%s %s %d",M.NGDC_id,timeStr,curr+1);
-								sprintf (text, GMT->current.setting.format_float_out, D[curr].time-D[j].time);
-								sprintf (buffer, "%s - Time not monotonically increasing (%s sec.)\n",placeStr, text);
+								snprintf(placeStr, sizeof(placeStr),"%s %s %d",M.NGDC_id,timeStr,curr+1);
+								snprintf(text, sizeof(text), GMT->current.setting.format_float_out, D[curr].time-D[j].time);
+								snprintf(buffer, sizeof(buffer), "%s - Time not monotonically increasing (%s sec.)\n",placeStr, text);
 								gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 							}
 							if (timeErrorStart == -1)
@@ -1393,9 +1396,9 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 							nav_error = true;
 							if (warn[SPEED_WARN]) {
 								gmt_ascii_format_col (GMT, timeStr, D[curr].time, GMT_OUT, MGD77_TIME);
-								sprintf (placeStr,"%s %s %d",M.NGDC_id,timeStr,curr+1);
-								sprintf (text, GMT->current.setting.format_float_out, speed);
-								sprintf (buffer, "%s - Excessive speed %s %s\n",placeStr, text, speed_units);
+								snprintf(placeStr, sizeof(placeStr),"%s %s %d",M.NGDC_id,timeStr,curr+1);
+								snprintf(text, sizeof(text), GMT->current.setting.format_float_out, speed);
+								snprintf(buffer, sizeof(buffer), "%s - Excessive speed %s %s\n",placeStr, text, speed_units);
 								gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 							}
 							if (fabs(prev_speed) <= max_speed) { /* Bad nav in current record */
@@ -1417,7 +1420,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 					fprintf (fpout, "%c-%c-%s-nav-%.2d: Warning: navigation quality flags reversed by user\n",E77_APPLY,E77_WARN,\
 					M.NGDC_id,E77_HDR_NAV);
 				if (warn[SPEED_WARN]) {
-					sprintf (buffer, "%s - Warning! Navigation flags flipped by user!\n",M.NGDC_id);
+					snprintf(buffer, sizeof(buffer), "%s - Warning! Navigation flags flipped by user!\n",M.NGDC_id);
 					gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 				}
 			}
@@ -1517,7 +1520,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 					fprintf (fpout, "%c-%c-%s-nav-%.2d: Flagged %.2f %% of records with bad navigation\n", \
 					E77_APPLY,E77_WARN,M.NGDC_id,E77_HDR_NAV,n_bad*100.0/nvalues);
 				if (warn[SPEED_WARN]) {
-					sprintf (buffer, "%s - Flagged %.2f %% of records with bad navigation", M.NGDC_id,n_bad*100.0/nvalues);
+					snprintf(buffer, sizeof(buffer), "%s - Flagged %.2f %% of records with bad navigation", M.NGDC_id,n_bad*100.0/nvalues);
 					gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 					if ((n_bad*1.0)/nvalues > .25) gmt_M_fputs (", suggest manual navigation review", GMT->session.std[GMT_OUT]);
 					if ((n_bad*1.0)/nvalues > .5) gmt_M_fputs (", may need to flip flags (see -Q option)", GMT->session.std[GMT_OUT]);
@@ -1590,24 +1593,24 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 						}
 
 						/* Make gmtdef formatted array of rls statistics */
-						for (j=0; j<MGD77_N_STATS; j++) sprintf (fstats[j],GMT->current.setting.format_float_out,stats[j]);
+						for (j=0; j<MGD77_N_STATS; j++) snprintf(fstats[j], sizeof(fstats[j]),GMT->current.setting.format_float_out,stats[j]);
 
 						/* User specified scale factor/DC shift */
 						if (adjustData && !strcmp(display,"E77")) {
 							if (fabs(adjustScale[this_grid[i].col]-1.0)>0.0) {
-								sprintf (text, GMT->current.setting.format_float_out, stats[MGD77_RLS_SLOPE]/adjustScale[this_grid[i].col]);
+								snprintf(text, sizeof(text), GMT->current.setting.format_float_out, stats[MGD77_RLS_SLOPE]/adjustScale[this_grid[i].col]);
 								fprintf (fpout, "%c-%c-%s-%s-%.02d: Regression slope %s different from 1. Recommended: [%f]\n",E77_APPLY,E77_ERROR,M.NGDC_id,\
 								this_grid[i].abbrev,E77_HDR_SCALE,text,adjustScale[this_grid[i].col]);
 							}
 							if (fabs(adjustDC[this_grid[i].col])>0.0) {
-								sprintf (text, GMT->current.setting.format_float_out, stats[MGD77_RLS_ICEPT]-adjustDC[this_grid[i].col]);
+								snprintf(text, sizeof(text), GMT->current.setting.format_float_out, stats[MGD77_RLS_ICEPT]-adjustDC[this_grid[i].col]);
 								fprintf (fpout, "%c-%c-%s-%s-%.02d: Regression offset %s different from 0. Recommended: [%f]\n",E77_APPLY,E77_ERROR,\
 								M.NGDC_id,this_grid[i].abbrev,E77_HDR_DCSHIFT,text,adjustDC[this_grid[i].col]);
 							}
 						}
 
 						if (warn[SUMMARY_WARN]) {
-							sprintf (buffer, "%s (%s) RLS m: %s b: %s rms: %s r: %s sig: %d dec: %d\n",
+							snprintf(buffer, sizeof(buffer), "%s (%s) RLS m: %s b: %s rms: %s r: %s sig: %d dec: %d\n",
 							M.NGDC_id,this_grid[i].abbrev,fstats[MGD77_RLS_SLOPE],fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 							gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 						}
@@ -1623,19 +1626,19 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 
 							if ((stats[MGD77_RLS_SLOPE] <= (1.0-range) || stats[MGD77_RLS_SLOPE] >= (1.0+range)) && fabs(stats[MGD77_RLS_SLOPE]-1.0) > FLT_EPSILON) {
 								if (warn[SUMMARY_WARN]) {
-									sprintf (buffer, "%s (%s) Slope %s is statistically different from 1\n",\
+									snprintf(buffer, sizeof(buffer), "%s (%s) Slope %s is statistically different from 1\n",\
 									M.NGDC_id,this_grid[i].abbrev,fstats[MGD77_RLS_SLOPE]);
 									gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 								}
 								/* Check if regression slope matches common scales (0.1, 10, etc.)  */
 								for (j = 0; j < 4; j++) {
 									if (test_slope[j] >= (stats[MGD77_RLS_SLOPE]-range) && test_slope[j] <= (stats[MGD77_RLS_SLOPE]+range)) {
-										sprintf (text, GMT->current.setting.format_float_out, test_slope[j]);
+										snprintf(text, sizeof(text), GMT->current.setting.format_float_out, test_slope[j]);
 										if (!strcmp(display,"E77"))
 											fprintf (fpout, "%c-%c-%s-%s-%.02d: Regression slope %s statistically identical to %s. Recommended: [%g]\n",\
 											E77_REVIEW,E77_ERROR,M.NGDC_id,this_grid[i].abbrev,E77_HDR_SCALE,fstats[MGD77_RLS_SLOPE],text,1/test_slope[j]);
 										else if (warn[SUMMARY_WARN]) {
-											sprintf (buffer, "%s (%s) Slope %s statistically identical to %s. Recommended: [%g]\n",M.NGDC_id,this_grid[i].abbrev,\
+											snprintf(buffer, sizeof(buffer), "%s (%s) Slope %s statistically identical to %s. Recommended: [%g]\n",M.NGDC_id,this_grid[i].abbrev,\
 											fstats[MGD77_RLS_SLOPE],text,1/test_slope[j]);
 											gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 										}
@@ -1647,7 +1650,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 											diff[i][n] = D[n].number[this_grid[i].col] - G[i][n]; /* Re-compute cruise - grid differences */
 										}
 										if (gmt_M_is_verbose (GMT, GMT_MSG_WARNING)) {
-											sprintf (text, GMT->current.setting.format_float_out, test_slope[j]);
+											snprintf(text, sizeof(text), GMT->current.setting.format_float_out, test_slope[j]);
 											GMT_Report (API, GMT_MSG_WARNING, "%s (%s) Scaled by %s for internal along-track analysis\n",\
 											M.NGDC_id,this_grid[i].abbrev, text);
 										}
@@ -1661,12 +1664,12 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 									/* Recommend factor of 10 closest to regression slope, for depth add fathoms ratio check */
 									recommended_scale = (strcmp (this_grid[i].abbrev, "depth")) ? pow (10.0, rint (log10 (1.0/fabs(stats[MGD77_RLS_SLOPE])))) : \
 									((stats[MGD77_RLS_SLOPE] > 1.5 && stats[MGD77_RLS_SLOPE] < 2.1) ? MGD77_METERS_PER_FATHOM : pow (10.0, rint (log10 (1.0/fabs(stats[MGD77_RLS_SLOPE])))));
-									sprintf (text, GMT->current.setting.format_float_out, recommended_scale);
+									snprintf(text, sizeof(text), GMT->current.setting.format_float_out, recommended_scale);
 									if (!strcmp(display,"E77"))
 										fprintf (fpout, "%c-%c-%s-%s-%.02d: Regression slope %s different from 1. Recommended: [%s]\n",E77_REJECT,E77_ERROR,\
 										M.NGDC_id,this_grid[i].abbrev,E77_HDR_SCALE,fstats[MGD77_RLS_SLOPE],text);
 									else if (warn[SUMMARY_WARN]) {
-										sprintf (buffer, "%s (%s) Slope %s different from 1. Recommended: [%s]\n",M.NGDC_id,this_grid[i].abbrev,\
+										snprintf(buffer, sizeof(buffer), "%s (%s) Slope %s different from 1. Recommended: [%s]\n",M.NGDC_id,this_grid[i].abbrev,\
 										fstats[MGD77_RLS_SLOPE],text);
 										gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 									}
@@ -1678,7 +1681,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 									fprintf (fpout, "%c-%c-%s-%s-%.02d: Ship and %s grid appear identical (m=1,b=0,s=0)\n",\
 									E77_APPLY,E77_WARN,M.NGDC_id,this_grid[i].abbrev,E77_HDR_SCALE,this_grid[i].fname);
 								else if (warn[SUMMARY_WARN]) {
-									sprintf (buffer, "%s (%s) Ship and %s grid appear identical (m=1,b=0,s=0)\n",\
+									snprintf(buffer, sizeof(buffer), "%s (%s) Ship and %s grid appear identical (m=1,b=0,s=0)\n",\
 									M.NGDC_id,this_grid[i].abbrev,this_grid[i].fname);
 									gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 								}
@@ -1703,7 +1706,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 										M.NGDC_id,this_grid[i].abbrev,E77_HDR_DCSHIFT,fstats[MGD77_RLS_ICEPT]);
 								}
 								else if (warn[GRID_WARN]) {
-									sprintf (buffer, "%s (%s) Offset different than 0 (%s)\n",M.NGDC_id,this_grid[i].abbrev,fstats[MGD77_RLS_ICEPT]);
+									snprintf(buffer, sizeof(buffer), "%s (%s) Offset different than 0 (%s)\n",M.NGDC_id,this_grid[i].abbrev,fstats[MGD77_RLS_ICEPT]);
 									gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 								}
 
@@ -1726,7 +1729,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 								fprintf (fpout, "%c-%c-%s-%s-%.02d: Free-air anomalies may have been computed using IGF 1930. [Adjust to IGF 1980]\n",\
 								E77_REVIEW,E77_ERROR,M.NGDC_id,this_grid[i].abbrev,E77_HDR_ANOM_FAA_IGF);
 							else if (warn[SUMMARY_WARN]) {
-								sprintf (buffer, "%s (%s) Free-air anomalies may have been computed using IGF 1930.\n",M.NGDC_id,this_grid[i].abbrev);
+								snprintf(buffer, sizeof(buffer), "%s (%s) Free-air anomalies may have been computed using IGF 1930.\n",M.NGDC_id,this_grid[i].abbrev);
 								gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 							}
 						}
@@ -1743,7 +1746,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 											fprintf (fpout, "%c-%c-%s-%s-%.02d: Regression slope (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,\
 											M.NGDC_id,this_grid[i].abbrev,E77_HDR_SCALE,fstats[MGD77_RLS_SLOPE],fpercent_limit);
 										else if (warn[SUMMARY_WARN]) {
-											sprintf (buffer, "%s (%s) Regression slope (%s) outside %s%% limits.\n",\
+											snprintf(buffer, sizeof(buffer), "%s (%s) Regression slope (%s) outside %s%% limits.\n",\
 											M.NGDC_id,this_grid[i].abbrev,fstats[MGD77_RLS_SLOPE],fpercent_limit);
 											gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 										}
@@ -1755,7 +1758,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 											fprintf (fpout, "%c-%c-%s-%s-%.02d: Regression rms (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,\
 											M.NGDC_id,this_grid[i].abbrev,E77_HDR_RMS,fstats[MGD77_RLS_RMS],fpercent_limit);
 										else if (warn[SUMMARY_WARN]) {
-											sprintf (buffer, "%s (%s) Regression rms (%s) outside %s%% limits.\n",\
+											snprintf(buffer, sizeof(buffer), "%s (%s) Regression rms (%s) outside %s%% limits.\n",\
 											M.NGDC_id,this_grid[i].abbrev,fstats[MGD77_RLS_RMS],fpercent_limit);
 											gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 										}
@@ -1767,7 +1770,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 											fprintf (fpout, "%c-%c-%s-%s-%.02d: Regression correlation (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,\
 											M.NGDC_id,this_grid[i].abbrev,E77_HDR_CORR,fstats[MGD77_RLS_CORR],fpercent_limit);
 										else if (warn[SUMMARY_WARN]) {
-											sprintf (buffer, "%s (%s) Regression correlation (%s) outside %s%% limits.\n",\
+											snprintf(buffer, sizeof(buffer), "%s (%s) Regression correlation (%s) outside %s%% limits.\n",\
 											M.NGDC_id,this_grid[i].abbrev,fstats[MGD77_RLS_CORR],fpercent_limit);
 											gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 										}
@@ -1782,7 +1785,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 											fprintf (fpout, "%c-%c-%s-%s-%.02d: Regression slope (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,M.NGDC_id,\
 											this_grid[i].abbrev,E77_HDR_SCALE,fstats[MGD77_RLS_SLOPE],fpercent_limit);
 										else if (warn[SUMMARY_WARN]) {
-											sprintf (buffer, "%s (%s) Regression slope (%s) outside %s%% limits.\n",\
+											snprintf(buffer, sizeof(buffer), "%s (%s) Regression slope (%s) outside %s%% limits.\n",\
 											M.NGDC_id,this_grid[i].abbrev,fstats[MGD77_RLS_SLOPE],fpercent_limit);
 											gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 										}
@@ -1793,7 +1796,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 											fprintf (fpout, "%c-%c-%s-%s-%.02d: Regression offset (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,M.NGDC_id,\
 											this_grid[i].abbrev,E77_HDR_DCSHIFT,fstats[MGD77_RLS_ICEPT],fpercent_limit);
 										else if (warn[SUMMARY_WARN]) {
-											sprintf (buffer, "%s (%s) Regression offset (%s) outside %s%% limits.\n",\
+											snprintf(buffer, sizeof(buffer), "%s (%s) Regression offset (%s) outside %s%% limits.\n",\
 											M.NGDC_id,this_grid[i].abbrev,fstats[MGD77_RLS_ICEPT],fpercent_limit);
 											gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 										}
@@ -1805,7 +1808,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 											fprintf (fpout, "%c-%c-%s-%s-%.02d: Regression rms (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,M.NGDC_id,\
 											this_grid[i].abbrev,E77_HDR_RMS,fstats[MGD77_RLS_RMS],fpercent_limit);
 										else if (warn[SUMMARY_WARN]) {
-											sprintf (buffer, "%s (%s) Regression rms (%s) outside %s%% limits.\n",\
+											snprintf(buffer, sizeof(buffer), "%s (%s) Regression rms (%s) outside %s%% limits.\n",\
 											M.NGDC_id,this_grid[i].abbrev,fstats[MGD77_RLS_RMS],fpercent_limit);
 											gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 										}
@@ -1817,7 +1820,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 											fprintf (fpout, "%c-%c-%s-%s-%.02d: Regression correlation (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,M.NGDC_id,\
 											this_grid[i].abbrev,E77_HDR_CORR,fstats[MGD77_RLS_CORR],fpercent_limit);
 										else if (warn[SUMMARY_WARN]) {
-											sprintf (buffer, "%s (%s) Regression correlation (%s) outside %s%% limits.\n",\
+											snprintf(buffer, sizeof(buffer), "%s (%s) Regression correlation (%s) outside %s%% limits.\n",\
 											M.NGDC_id,this_grid[i].abbrev,fstats[MGD77_RLS_CORR],fpercent_limit);
 											gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 										}
@@ -1908,7 +1911,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 					}
 				}
 				/* Make gmtdef formatted array of rls statistics */
-				for (k=0; k<MGD77_N_STATS; k++) sprintf (fstats[k],GMT->current.setting.format_float_out,stats[k]);
+				for (k=0; k<MGD77_N_STATS; k++) snprintf(fstats[k], sizeof(fstats[k]),GMT->current.setting.format_float_out,stats[k]);
 				range = (tcrit * stats[MGD77_RLS_STD]) / sqrt(stats[MGD77_RLS_SXX]);	/* Draper 1.4.8 */
 				range2 = tcrit * stats[MGD77_RLS_STD] * sqrt(stats[MGD77_RLS_SUMX2]/(n*stats[MGD77_RLS_SXX]));	/* Draper 1.4.11 */
 				(m == 1) ? sprintf (text,"+eot ") : sprintf (text," ");
@@ -1919,7 +1922,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 								fprintf (fpout, "%c-%c-%s-faa-%.02d: Anomaly differs from gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d). [Recompute]\n",E77_REVIEW,E77_ERROR,M.NGDC_id,\
 								(int)(E77_HDR_ANOM_FAA+(m*9)),text,fstats[MGD77_RLS_SLOPE],fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 							else if (warn[SUMMARY_WARN]) {
-								sprintf (buffer, "%s (faa) anomaly differs from gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,text,fstats[MGD77_RLS_SLOPE],\
+								snprintf(buffer, sizeof(buffer), "%s (faa) anomaly differs from gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,text,fstats[MGD77_RLS_SLOPE],\
 								fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 								gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 							}
@@ -1928,7 +1931,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
                                                         	fprintf (fpout, "%c-%c-%s-faa-%.02d: Anomaly differs from gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",E77_APPLY,E77_INFO,M.NGDC_id,\
                                                         	(int)(E77_HDR_ANOM_FAA+(m*9)),text,fstats[MGD77_RLS_SLOPE],fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
                                                 	else if (warn[SUMMARY_WARN]) {
-                                                        	sprintf (buffer, "%s (faa) anomaly differs from gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,text,\
+                                                        	snprintf(buffer, sizeof(buffer), "%s (faa) anomaly differs from gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,text,\
                                                         	fstats[MGD77_RLS_SLOPE],fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
                                                         	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
                                                 	}
@@ -1939,7 +1942,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 								fprintf (fpout, "%c-%c-%s-faa-%.02d: Anomaly equivalent to gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",E77_APPLY,E77_INFO,M.NGDC_id,\
 								(int)(E77_HDR_ANOM_FAA+(m*9)),text,fstats[MGD77_RLS_SLOPE],fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 							else if (warn[SUMMARY_WARN]) {
-								sprintf (buffer, "%s (faa) anomaly statistically the same as gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,text,\
+								snprintf(buffer, sizeof(buffer), "%s (faa) anomaly statistically the same as gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,text,\
 								fstats[MGD77_RLS_SLOPE],fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 								gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 							}
@@ -1948,7 +1951,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
                                                                 fprintf (fpout, "%c-%c-%s-faa-%.02d: Anomaly equivalent to gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d). [Recompute]\n",E77_REVIEW,E77_ERROR,M.NGDC_id,\
                                                                 (int)(E77_HDR_ANOM_FAA+(m*9)),text,fstats[MGD77_RLS_SLOPE],fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
                                                         else if (warn[SUMMARY_WARN]) {
-                                                                sprintf (buffer, "%s (faa) anomaly equivalent to gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,text,fstats[MGD77_RLS_SLOPE],\
+                                                                snprintf(buffer, sizeof(buffer), "%s (faa) anomaly equivalent to gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,text,fstats[MGD77_RLS_SLOPE],\
                                                                 fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
                                                                 gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
                                                         }
@@ -1959,7 +1962,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 							fprintf (fpout, "%c-%c-%s-faa-%.02d: gobs may not be corrected for Eotvos (correlation for gobs-IGF80+eot > correlation for gobs-IGF80)\n",E77_APPLY,E77_WARN,M.NGDC_id,\
 							E77_HDR_ANOM_FAA_EOT);
 						else if (warn[SUMMARY_WARN]) {
-							sprintf (buffer, "%s (faa) gobs may not be corrected for Eotvos (correlation for gobs-IGF80+eot > correlation for gobs-IGF80)\n",M.NGDC_id);
+							snprintf(buffer, sizeof(buffer), "%s (faa) gobs may not be corrected for Eotvos (correlation for gobs-IGF80+eot > correlation for gobs-IGF80)\n",M.NGDC_id);
 							gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 						}
 					}
@@ -1968,7 +1971,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 						fprintf (fpout, "%c-%c-%s-faa-%.02d: Insignificant regression: reported versus gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d). [Recompute]\n",E77_REJECT,E77_ERROR,M.NGDC_id,\
 						(int)(E77_HDR_ANOM_FAA+(m*9)),text,fstats[MGD77_RLS_SLOPE],fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 					else if (warn[SUMMARY_WARN]) {
-						sprintf (buffer, "%s (faa) insignificant regression: reported versus gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,text,fstats[MGD77_RLS_SLOPE],\
+						snprintf(buffer, sizeof(buffer), "%s (faa) insignificant regression: reported versus gobs-IGF80%s(m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,text,fstats[MGD77_RLS_SLOPE],\
 						fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 						gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 					}
@@ -2010,13 +2013,13 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				GMT_Report (API, GMT_MSG_INFORMATION, "Regression statistics for gravity formula (%d) test (m: %.3f b: %.3f rms: %.3f r: %.6f sig: %d dec: %d)\n",m,stats[MGD77_RLS_SLOPE],\
 					stats[MGD77_RLS_ICEPT],stats[MGD77_RLS_RMS],stats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 			}
-			for (k=0; k<MGD77_N_STATS; k++) sprintf (fstats[k],GMT->current.setting.format_float_out,stats2[k]);
+			for (k=0; k<MGD77_N_STATS; k++) snprintf(fstats[k], sizeof(fstats[k]),GMT->current.setting.format_float_out,stats2[k]);
 			if (grav_formula == MGD77_IGF_1930) {
 				if (!strcmp(display,"E77"))
 					fprintf (fpout, "%c-%c-%s-faa-%.02d: Free-air anomalies may have been computed using IGF 1930 (m: %s b: %s rms: %s r: %s sig: %d dec: %d). [Adjust to IGF 1980]\n",E77_REVIEW,
 					E77_ERROR,M.NGDC_id,E77_HDR_ANOM_FAA_IGF,fstats[MGD77_RLS_SLOPE],fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 				else if (warn[SUMMARY_WARN]) {
-					sprintf (buffer, "%s (faa) Free-air anomalies may have been computed using IGF 1930 (m: %s b: %s rms: %s r: %s sig: %d dec: %d). (Consider adjusting to 1980).\n",\
+					snprintf(buffer, sizeof(buffer), "%s (faa) Free-air anomalies may have been computed using IGF 1930 (m: %s b: %s rms: %s r: %s sig: %d dec: %d). (Consider adjusting to 1980).\n",\
 					M.NGDC_id,fstats[MGD77_RLS_SLOPE],fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 					gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 				}
@@ -2034,7 +2037,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 						fprintf (fpout, "%c-%c-%s-faa-%.02d: Recomputed anomaly regression slope (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,M.NGDC_id,\
 						E77_HDR_ANOM_FAA,fstats[MGD77_RLS_SLOPE],fpercent_limit);
 					else if (warn[SUMMARY_WARN]) {
-						sprintf (buffer, "%s (faa) Recomputed anomaly regression slope (%s) outside %s%% limits.\n",\
+						snprintf(buffer, sizeof(buffer), "%s (faa) Recomputed anomaly regression slope (%s) outside %s%% limits.\n",\
 						M.NGDC_id,fstats[MGD77_RLS_SLOPE],fpercent_limit);
 						gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 					}
@@ -2045,7 +2048,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 						fprintf (fpout, "%c-%c-%s-faa-%.02d: Recomputed anomaly regression intercept (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,M.NGDC_id,\
 						E77_HDR_ANOM_FAA,fstats[MGD77_RLS_ICEPT],fpercent_limit);
 					else if (warn[SUMMARY_WARN]) {
-						sprintf (buffer, "%s (faa) Recomputed anomaly regression intercept (%s) outside %s%% limits.\n",\
+						snprintf(buffer, sizeof(buffer), "%s (faa) Recomputed anomaly regression intercept (%s) outside %s%% limits.\n",\
 						M.NGDC_id,fstats[MGD77_RLS_ICEPT],fpercent_limit);
 						gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 					}
@@ -2057,7 +2060,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 						fprintf (fpout, "%c-%c-%s-faa-%.02d: Recomputed anomaly regression rms (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,M.NGDC_id,\
 						E77_HDR_ANOM_FAA,fstats[MGD77_RLS_RMS],fpercent_limit);
 					else if (warn[SUMMARY_WARN]) {
-						sprintf (buffer, "%s (faa) Recomputed anomaly regression rms (%s) outside %s%% limits.\n",\
+						snprintf(buffer, sizeof(buffer), "%s (faa) Recomputed anomaly regression rms (%s) outside %s%% limits.\n",\
 						M.NGDC_id,fstats[MGD77_RLS_RMS],fpercent_limit);
 						gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 					}
@@ -2069,7 +2072,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 						fprintf (fpout, "%c-%c-%s-faa-%.02d: Recomputed anomaly regression correlation (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,M.NGDC_id,\
 						E77_HDR_ANOM_FAA,fstats[MGD77_RLS_CORR],fpercent_limit);
 					else if (warn[SUMMARY_WARN]) {
-						sprintf (buffer, "%s (faa) Recomputed anomaly regression correlation (%s) outside %s%% limits.\n",\
+						snprintf(buffer, sizeof(buffer), "%s (faa) Recomputed anomaly regression correlation (%s) outside %s%% limits.\n",\
 						M.NGDC_id,fstats[MGD77_RLS_CORR],fpercent_limit);
 						gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 					}
@@ -2149,7 +2152,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 					gmt_M_free (GMT, decimated_new);
 				}
 				/* Make gmtdef formatted array of rls statistics */
-				for (k=0; k<MGD77_N_STATS; k++) sprintf (fstats[k],GMT->current.setting.format_float_out,stats[k]);
+				for (k=0; k<MGD77_N_STATS; k++) snprintf(fstats[k], sizeof(fstats[k]),GMT->current.setting.format_float_out,stats[k]);
 				/* Check for significant scale */
 				range = (tcrit * stats[MGD77_RLS_STD]) / sqrt(stats[MGD77_RLS_SXX]);	/* Draper 1.4.8 */
 				range2 = tcrit * stats[MGD77_RLS_STD] * sqrt(stats[MGD77_RLS_SUMX2]/(n*stats[MGD77_RLS_SXX]));	/* Draper 1.4.11 */
@@ -2159,13 +2162,13 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 							fprintf (fpout, "%c-%c-%s-mag-%.2d: Anomaly differs from mtf%d-IGRF (m: %s b: %s rms: %s r: %s sig: %d dec: %d). [Recompute]\n",E77_REVIEW,E77_ERROR,M.NGDC_id,\
 							E77_HDR_ANOM_MAG,2-(int)mtf1,fstats[MGD77_RLS_SLOPE],fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 						else if (warn[SUMMARY_WARN]) {
-							sprintf (buffer, "%s (mag) anomaly differs from mtf%d-IGRF (m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,2-(int)mtf1,\
+							snprintf(buffer, sizeof(buffer), "%s (mag) anomaly differs from mtf%d-IGRF (m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,2-(int)mtf1,\
 							fstats[MGD77_RLS_SLOPE],fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 							gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 						}
 					} else {
 						if (warn[SUMMARY_WARN]) {
-							sprintf (buffer, "%s (mag) anomaly statistically the same as mtf%d-IGRF (m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,2-(int)mtf1,fstats[MGD77_RLS_SLOPE],\
+							snprintf(buffer, sizeof(buffer), "%s (mag) anomaly statistically the same as mtf%d-IGRF (m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,2-(int)mtf1,fstats[MGD77_RLS_SLOPE],\
 							fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 							gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 						}
@@ -2175,13 +2178,13 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 					}
 				} else {
 					if (warn[SUMMARY_WARN]) {
-						sprintf (buffer, "%s (mag) recalculated anomaly regression insignificant (m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,fstats[MGD77_RLS_SLOPE],\
+						snprintf(buffer, sizeof(buffer), "%s (mag) recalculated anomaly regression insignificant (m: %s b: %s rms: %s r: %s sig: %d dec: %d)\n",M.NGDC_id,fstats[MGD77_RLS_SLOPE],\
 						fstats[MGD77_RLS_ICEPT],fstats[MGD77_RLS_RMS],fstats[MGD77_RLS_CORR],(int)stats[MGD77_RLS_SIG],(int)decimated);
 						gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 					}
 				}
 			} else {
-				sprintf (buffer, "%s (mag) unable to recompute anomalies\n",M.NGDC_id);
+				snprintf(buffer, sizeof(buffer), "%s (mag) unable to recompute anomalies\n",M.NGDC_id);
 				gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}
 			gmt_M_free (GMT, new_anom);
@@ -2197,7 +2200,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 						fprintf (fpout, "%c-%c-%s-mag-%.02d: Recomputed anomaly regression slope (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,\
 						M.NGDC_id,E77_HDR_ANOM_MAG,fstats[MGD77_RLS_SLOPE],fpercent_limit);
 					else if (warn[SUMMARY_WARN]) {
-						sprintf (buffer, "%s (mag) Recomputed anomaly regression slope (%s) outside %s%% limits.\n",\
+						snprintf(buffer, sizeof(buffer), "%s (mag) Recomputed anomaly regression slope (%s) outside %s%% limits.\n",\
 						M.NGDC_id,fstats[MGD77_RLS_SLOPE],fpercent_limit);
 						gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 					}
@@ -2208,7 +2211,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 						fprintf (fpout, "%c-%c-%s-mag-%.02d: Recomputed anomaly regression intercept (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,\
 						M.NGDC_id,E77_HDR_ANOM_MAG,fstats[MGD77_RLS_ICEPT],fpercent_limit);
 					else if (warn[SUMMARY_WARN]) {
-						sprintf (buffer, "%s (mag) Recomputed anomaly regression intercept (%s) outside %s%% limits.\n",\
+						snprintf(buffer, sizeof(buffer), "%s (mag) Recomputed anomaly regression intercept (%s) outside %s%% limits.\n",\
 						M.NGDC_id,fstats[MGD77_RLS_ICEPT],fpercent_limit);
 						gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 					}
@@ -2220,7 +2223,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 						fprintf (fpout, "%c-%c-%s-mag-%.02d: Recomputed anomaly regression rms (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,\
 						M.NGDC_id,E77_HDR_ANOM_MAG,fstats[MGD77_RLS_RMS],fpercent_limit);
 					else if (warn[SUMMARY_WARN]) {
-						sprintf (buffer, "%s (mag) Recomputed anomaly regression rms (%s) outside %s%% limits.\n",\
+						snprintf(buffer, sizeof(buffer), "%s (mag) Recomputed anomaly regression rms (%s) outside %s%% limits.\n",\
 						M.NGDC_id,fstats[MGD77_RLS_RMS],fpercent_limit);
 						gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 					}
@@ -2232,7 +2235,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 						fprintf (fpout, "%c-%c-%s-mag-%.02d: Recomputed anomaly regression correlation (%s) outside %s%% limits.\n",E77_APPLY,E77_WARN,\
 						M.NGDC_id,E77_HDR_ANOM_MAG,fstats[MGD77_RLS_CORR],fpercent_limit);
 					else if (warn[SUMMARY_WARN]) {
-						sprintf (buffer, "%s (mag) Recomputed anomaly regression correlation (%s) outside %s%% limits.\n",\
+						snprintf(buffer, sizeof(buffer), "%s (mag) Recomputed anomaly regression correlation (%s) outside %s%% limits.\n",\
 						M.NGDC_id,fstats[MGD77_RLS_CORR],fpercent_limit);
 						gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 					}
@@ -2278,14 +2281,14 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				gmt_ascii_format_col (GMT, timeStr, distance[curr], GMT_OUT, GMT_Z);
 
 			/* Create the location portion of the verbose data warning string (not for E77) */
-			sprintf (placeStr,"%s %s %d",M.NGDC_id,timeStr,curr+1);
+			snprintf(placeStr, sizeof(placeStr),"%s %s %d",M.NGDC_id,timeStr,curr+1);
 
 			/* Check for time out of range */
 			if (D[curr].time > maxTime || D[curr].time < \
 			MGD77_rdc2dt (GMT, &M, gmt_rd_from_gymd(GMT, irint(mgd77snifferdefs[MGD77_YEAR].minValue), 1, 1),0.0)) {
 				E[curr].flags[E77_NAV] |= NAV_TIME_OOR;
 				if (warn[TIME_WARN]) {
-					sprintf (buffer, "%s - Time out of range\n",placeStr);
+					snprintf(buffer, sizeof(buffer), "%s - Time out of range\n",placeStr);
 					gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 				}
 			}
@@ -2317,7 +2320,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 							if ((int) D[curr].number[i] != 3 && (int) D[curr].number[i] != 5) {
 								E[curr].flags[E77_VALUE] |= (1 << i);
 								if (warn[TYPE_WARN]) {
-									sprintf (buffer, "%s - Invalid code %s [%d]\n",\
+									snprintf(buffer, sizeof(buffer), "%s - Invalid code %s [%d]\n",\
 									placeStr,mgd77defs[i].abbrev, (int) D[curr].number[i]);
 									gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 								}
@@ -2329,7 +2332,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 							(int) D[curr].number[i] != 9)) {
 								E[curr].flags[E77_VALUE] |= (1 << i);
 								if (warn[TYPE_WARN]) {
-									sprintf (buffer, "%s - Invalid code %s [%d]\n",\
+									snprintf(buffer, sizeof(buffer), "%s - Invalid code %s [%d]\n",\
 									placeStr,mgd77defs[i].abbrev, (int) D[curr].number[i]);
 									gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 								}
@@ -2340,7 +2343,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 							(int) D[curr].number[i] != 9) {
 								E[curr].flags[E77_VALUE] |= (1 << i);
 								if (warn[TYPE_WARN]) {
-									sprintf (buffer, "%s - Invalid code %s [%d]\n", \
+									snprintf(buffer, sizeof(buffer), "%s - Invalid code %s [%d]\n", \
 									placeStr,mgd77defs[i].abbrev, (int) D[curr].number[i]);
 									gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 								}
@@ -2351,7 +2354,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 							(int) D[curr].number[i] != 9) {
 								E[curr].flags[E77_VALUE] |= (1 << i);
 								if (warn[TYPE_WARN]) {
-									sprintf (buffer, "%s - Invalid code %s [%d]\n",placeStr,\
+									snprintf(buffer, sizeof(buffer), "%s - Invalid code %s [%d]\n",placeStr,\
 									mgd77defs[i].abbrev, (int) D[curr].number[i]);
 									gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 								}
@@ -2374,7 +2377,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 										default:
 											E[curr].flags[E77_VALUE] |= (1 << i);
 											if (warn[TYPE_WARN]) {
-												sprintf (buffer, "%s - Invalid code %s [%d]\n",placeStr,\
+												snprintf(buffer, sizeof(buffer), "%s - Invalid code %s [%d]\n",placeStr,\
 												mgd77defs[i].abbrev, (int) bccCode);
 												gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 											}
@@ -2393,8 +2396,8 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 								if (gmt_M_is_dnan (D[curr].number[i]) && (D[curr].number[i] < mgd77snifferdefs[i].minValue || D[curr].number[i] > last_day)) {
 									E[curr].flags[E77_VALUE] |= (1 << i);
 									if (warn[VALUE_WARN]) {
-										sprintf (text, GMT->current.setting.format_float_out, D[curr].number[i]);
-										sprintf (buffer, "%s - %s out of range [%s]\n", placeStr, mgd77defs[i].abbrev, text);
+										snprintf(text, sizeof(text), GMT->current.setting.format_float_out, D[curr].number[i]);
+										snprintf(buffer, sizeof(buffer), "%s - %s out of range [%s]\n", placeStr, mgd77defs[i].abbrev, text);
 										gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 									}
 								}
@@ -2403,8 +2406,8 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 						case (MGD77_LONGITUDE): /* Handle longitudes in 180-360 range */
 							if (!gmt_M_is_dnan (D[curr].number[i]) && D[curr].number[i] > mgd77snifferdefs[i].maxValue && D[curr].number[i] <= 360.0) {
 								if (warn[VALUE_WARN]) {
-									sprintf (text, GMT->current.setting.format_float_out, D[curr].number[i]);
-									sprintf (buffer, "%s - %s adjusted %s to +/- 180\n", placeStr, mgd77defs[i].abbrev, text);
+									snprintf(text, sizeof(text), GMT->current.setting.format_float_out, D[curr].number[i]);
+									snprintf(buffer, sizeof(buffer), "%s - %s adjusted %s to +/- 180\n", placeStr, mgd77defs[i].abbrev, text);
 									gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 								}
 								D[curr].number[i] -= 360.0;
@@ -2416,15 +2419,15 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 							D[curr].number[i] > mgd77snifferdefs[i].maxValue)) {
 								E[curr].flags[E77_VALUE] |= (1 << i);
 								if (warn[VALUE_WARN]) {
-									sprintf (text, GMT->current.setting.format_float_out, D[curr].number[i]);
-									sprintf (buffer, "%s - %s out of range [%s]\n", placeStr, mgd77defs[i].abbrev, text);
+									snprintf(text, sizeof(text), GMT->current.setting.format_float_out, D[curr].number[i]);
+									snprintf(buffer, sizeof(buffer), "%s - %s out of range [%s]\n", placeStr, mgd77defs[i].abbrev, text);
 									gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 								}
 							}
 							if ((i == MGD77_LATITUDE || i == MGD77_LONGITUDE) && gmt_M_is_dnan(D[curr].number[i])) {
 								E[curr].flags[E77_NAV] |= NAV_UNDEF;
 								if (warn[VALUE_WARN]) {
-									sprintf (buffer, "%s - %s cannot be nine-filled\n", placeStr, mgd77defs[i].abbrev);
+									snprintf(buffer, sizeof(buffer), "%s - %s cannot be nine-filled\n", placeStr, mgd77defs[i].abbrev);
 									gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 								}
 							}
@@ -2453,15 +2456,15 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				if (!gmt_M_is_dnan(dt) && dt <= 0) { /* Non-increasing time */
 					if (dt == 0) {
 						if (warn[TIME_WARN]) {
-							sprintf (text, GMT->current.setting.format_float_out, dt);
-							sprintf (buffer, "%s - Time not monotonically increasing (%s sec.)\n",placeStr, text);
+							snprintf(text, sizeof(text), GMT->current.setting.format_float_out, dt);
+							snprintf(buffer, sizeof(buffer), "%s - Time not monotonically increasing (%s sec.)\n",placeStr, text);
 							gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 						}
 						dt = MGD77_NaN;
 					} else {
 						if (warn[TIME_WARN]) {
-							sprintf (text, GMT->current.setting.format_float_out, dt);
-							sprintf (buffer, "%s - Time decreasing (%s sec.)\n",placeStr, text);
+							snprintf(text, sizeof(text), GMT->current.setting.format_float_out, dt);
+							snprintf(buffer, sizeof(buffer), "%s - Time decreasing (%s sec.)\n",placeStr, text);
 							gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 						}
 					}
@@ -2545,8 +2548,8 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 							if (fabs(gradient) > maxSlope[i]) {
 								E[curr].flags[E77_SLOPE] |= (1 << i);
 								if (warn[SLOPE_WARN]) {
-									sprintf (text, GMT->current.setting.format_float_out, gradient);
-									sprintf (buffer, "%s - excessive %s gradient %s\n", placeStr, mgd77defs[i].abbrev, text);
+									snprintf(text, sizeof(text), GMT->current.setting.format_float_out, gradient);
+									snprintf(buffer, sizeof(buffer), "%s - excessive %s gradient %s\n", placeStr, mgd77defs[i].abbrev, text);
 									gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 								}
 							}
@@ -2648,20 +2651,20 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 								/* Flag the offset if significant */
 								if (fabs(offsetArea[i]) > mgd77snifferdefs[this_grid[i].col].maxArea) {
 									if (warn[GRID_WARN]) {
-										sprintf (text, GMT->current.setting.format_float_out, fabs(offsetArea[i]));
-										sprintf (buffer, "%s - excessive offset from %s grid: Area/Length/Height %s\t",placeStr,this_grid[i].abbrev,text);
+										snprintf(text, sizeof(text), GMT->current.setting.format_float_out, fabs(offsetArea[i]));
+										snprintf(buffer, sizeof(buffer), "%s - excessive offset from %s grid: Area/Length/Height %s\t",placeStr,this_grid[i].abbrev,text);
 										gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-										sprintf (text, GMT->current.setting.format_float_out, offsetLength[i]);
-										sprintf (buffer, "%s\t",text);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
-										sprintf (text, GMT->current.setting.format_float_out, offsetLength[i]);
-										sprintf (text, GMT->current.setting.format_float_out, fabs(offsetArea[i]/offsetLength[i]));
-										sprintf (buffer, "%s\n",text);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+										snprintf(text, sizeof(text), GMT->current.setting.format_float_out, offsetLength[i]);
+										snprintf(buffer, sizeof(buffer), "%s\t",text);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
+										snprintf(text, sizeof(text), GMT->current.setting.format_float_out, offsetLength[i]);
+										snprintf(text, sizeof(text), GMT->current.setting.format_float_out, fabs(offsetArea[i]/offsetLength[i]));
+										snprintf(buffer, sizeof(buffer), "%s\n",text);	gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 									}
 									if (!strcmp(display,"E77"))
 										fprintf (fpout, "%c-%c-%s-%s-%.2d: Extended offset from grid [%d-%d]\n",E77_REVIEW,E77_ERROR,M.NGDC_id,\
 										this_grid[i].abbrev,E77_HDR_GRID_OFFSET,offsetStart[i]+1,curr+1);
 									else if (warn[SUMMARY_WARN]) {
-										sprintf (buffer, "%s (%s) extended offset from grid (%d-%d)\n",M.NGDC_id,this_grid[i].abbrev,\
+										snprintf(buffer, sizeof(buffer), "%s (%s) extended offset from grid (%d-%d)\n",M.NGDC_id,this_grid[i].abbrev,\
 										offsetStart[i]+1,curr+1);
 										gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 									}
@@ -2704,7 +2707,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 							else {
 								if (duplicates[i] > MGD77_MAX_DUPLICATES) {
 									if (warn[VALUE_WARN]) {
-										sprintf (buffer, "%s - %d duplicate %s records\n",placeStr,\
+										snprintf(buffer, sizeof(buffer), "%s - %d duplicate %s records\n",placeStr,\
 										duplicates[i], mgd77defs[i].abbrev);
 										gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 									}
@@ -2796,7 +2799,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				fprintf (fpout, "%c-%c-%s-%s-%.2d: Encountered possible PDR wrap errors (%.1f) [%.1f]\n",E77_REVIEW,E77_ERROR,M.NGDC_id,\
 				mgd77defs[MGD77_TWT].abbrev,E77_HDR_PDR, wrapsum/n_wrap, 5.0 * rint ((wrapsum/n_wrap)/5.0));
 			else if (warn[SUMMARY_WARN]) {
-				sprintf (buffer, "%s (%s) encountered possible PDR wrap errors (%.1f) [%.1f]\n",M.NGDC_id,mgd77defs[MGD77_TWT].abbrev,\
+				snprintf(buffer, sizeof(buffer), "%s (%s) encountered possible PDR wrap errors (%.1f) [%.1f]\n",M.NGDC_id,mgd77defs[MGD77_TWT].abbrev,\
 				wrapsum/n_wrap, 5.0 * rint ((wrapsum/n_wrap)/5.0));
 				gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}
@@ -2805,11 +2808,11 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 		/* Bathymetry correction code warnings */
 		if (warn[TYPE_WARN]) {
 			if (bccCode != 63 && bccCode != 88 && (M.bit_pattern[0] & MGD77_TWT_BIT)) {
-				sprintf (buffer, "%s - new bathymetry correction table available\n",placeStr);
+				snprintf(buffer, sizeof(buffer), "%s - new bathymetry correction table available\n",placeStr);
 				gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}
 			else if (bccCode > 0 && bccCode < 56 && !(M.bit_pattern[0] & MGD77_TWT_BIT)) {
-				sprintf (buffer, "%s - twt may be extracted from depth for Carter correction\n",placeStr);
+				snprintf(buffer, sizeof(buffer), "%s - twt may be extracted from depth for Carter correction\n",placeStr);
 				gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}
 		}
@@ -2820,23 +2823,23 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				if (i == MGD77_MAG || i == MGD77_FAA) { /* Only check mag and faa for constant sign */
 					if (warn[SUMMARY_WARN]) {
 						if (MGD77_sign_bit[i] == (MGD77_ZERO_BIT)) {
-							sprintf (buffer, "%s - all %s anomalies are zero.\n",placeStr,mgd77defs[i].abbrev);
+							snprintf(buffer, sizeof(buffer), "%s - all %s anomalies are zero.\n",placeStr,mgd77defs[i].abbrev);
 							gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 						}
 						else if (MGD77_sign_bit[i] == (MGD77_NEG_BIT)) {
-							sprintf (buffer, "%s - only found negative %s values.\n",placeStr,mgd77defs[i].abbrev);
+							snprintf(buffer, sizeof(buffer), "%s - only found negative %s values.\n",placeStr,mgd77defs[i].abbrev);
 							gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 						}
 						else if (MGD77_sign_bit[i] == (MGD77_NEG_BIT + MGD77_ZERO_BIT)) {
-							sprintf (buffer, "%s - all %s values less than or equal to zero.\n",placeStr,mgd77defs[i].abbrev);
+							snprintf(buffer, sizeof(buffer), "%s - all %s values less than or equal to zero.\n",placeStr,mgd77defs[i].abbrev);
 							gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 						}
 						else if (MGD77_sign_bit[i] == (MGD77_POS_BIT)) {
-							sprintf (buffer, "%s - only found positive %s values.\n",placeStr,mgd77defs[i].abbrev);
+							snprintf(buffer, sizeof(buffer), "%s - only found positive %s values.\n",placeStr,mgd77defs[i].abbrev);
 							gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 						}
 						else if (MGD77_sign_bit[i] == (MGD77_POS_BIT + MGD77_ZERO_BIT)) {
-							sprintf (buffer, "%s - all %s values greater than or equal to zero.\n",placeStr,mgd77defs[i].abbrev);
+							snprintf(buffer, sizeof(buffer), "%s - all %s values greater than or equal to zero.\n",placeStr,mgd77defs[i].abbrev);
 							gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 						}
 					}
@@ -2890,7 +2893,7 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 			/* E77 ERROR RECORDS */
 			fprintf (fpout,"# Errata: Data\n");
 			for (rec = 0; rec < curr; rec++) {
-				sprintf (placeStr, "%s%s%s%s%d%s",M.NGDC_id,GMT->current.setting.io_col_separator,timeStr,GMT->current.setting.io_col_separator,rec+1,\
+				snprintf(placeStr, sizeof(placeStr), "%s%s%s%s%d%s",M.NGDC_id,GMT->current.setting.io_col_separator,timeStr,GMT->current.setting.io_col_separator,rec+1,\
 				GMT->current.setting.io_col_separator);
 				errorStr[0]='\0';
 				for (type = 0; type < N_ERROR_CLASSES; type++) {
@@ -2911,13 +2914,13 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 				else
 					gmt_ascii_format_col (GMT, timeStr, distance[rec], GMT_OUT, GMT_Z);
 				/* Version 1 data corrections apply crucial nav errors and not value and gradient errors */
-				sprintf (placeStr, "%s%s%s%s%d%s",M.NGDC_id,GMT->current.setting.io_col_separator,timeStr,GMT->current.setting.io_col_separator,rec+1,\
+				snprintf(placeStr, sizeof(placeStr), "%s%s%s%s%d%s",M.NGDC_id,GMT->current.setting.io_col_separator,timeStr,GMT->current.setting.io_col_separator,rec+1,\
 				GMT->current.setting.io_col_separator);
 				if ((!D[rec].keep_nav && E[rec].flags[E77_NAV]) || E[rec].utc_offset OR_TRUE)
-					sprintf (placeStr, "%c%s%s%s%s%s%d%s",E77_APPLY,GMT->current.setting.io_col_separator,M.NGDC_id,GMT->current.setting.io_col_separator,\
+					snprintf(placeStr, sizeof(placeStr), "%c%s%s%s%s%s%d%s",E77_APPLY,GMT->current.setting.io_col_separator,M.NGDC_id,GMT->current.setting.io_col_separator,\
 					timeStr,GMT->current.setting.io_col_separator,rec+1,GMT->current.setting.io_col_separator);
 				else
-					sprintf (placeStr, "%c%s%s%s%s%s%d%s",E77_REVIEW,GMT->current.setting.io_col_separator,M.NGDC_id,GMT->current.setting.io_col_separator,\
+					snprintf(placeStr, sizeof(placeStr), "%c%s%s%s%s%s%d%s",E77_REVIEW,GMT->current.setting.io_col_separator,M.NGDC_id,GMT->current.setting.io_col_separator,\
 					timeStr,GMT->current.setting.io_col_separator,rec+1,GMT->current.setting.io_col_separator);
 				fprintf (fpout, "%s%s%s",placeStr,errorStr,GMT->current.setting.io_col_separator);
 				prevType = false;
@@ -2990,50 +2993,50 @@ EXTERN_MSC int GMT_mgd77sniffer (void *V_API, int mode, void *args) {
 		/* Print Error Summary */
 		if (warn[SUMMARY_WARN]) {
 			if (noTimeCount == curr - 1) {			/* no valid time in data */
-				sprintf (buffer, "%s (time) Cruise contains no time record\n", M.NGDC_id);
+				snprintf(buffer, sizeof(buffer), "%s (time) Cruise contains no time record\n", M.NGDC_id);
 				gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}
 
 			if (noTimeCount >0 && noTimeCount < curr) {	/* print the first and number of nine-filled time records */
-				sprintf (buffer, "%s (time) %d records contain no time starting at record #%d\n",M.NGDC_id,\
+				snprintf(buffer, sizeof(buffer), "%s (time) %d records contain no time starting at record #%d\n",M.NGDC_id,\
 				noTimeCount, noTimeStart);
 				gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}
 
 			if (timeErrorCount > 0 && timeErrorCount < curr) {/* print the first and number of time errors */
-				sprintf (buffer, "%s (time) %d records had time errors starting at record #%d\n",M.NGDC_id,\
+				snprintf(buffer, sizeof(buffer), "%s (time) %d records had time errors starting at record #%d\n",M.NGDC_id,\
 				timeErrorCount, timeErrorStart);
 				gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}
 
 			if (distanceErrorCount > 0) { /* print the first and number of distance errors */
-				sprintf (buffer, "%s (dist) %d records had distance errors starting at record #%d\n",M.NGDC_id,\
+				snprintf(buffer, sizeof(buffer), "%s (dist) %d records had distance errors starting at record #%d\n",M.NGDC_id,\
 				distanceErrorCount,distanceErrorStart);
 				gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}
 
 			for (i = MGD77_LATITUDE; i < MGD77_N_NUMBER_FIELDS; i++) {
 				if ((lowPrecision & (1 << i)) && !(lowPrecision5 & (1 << i))) {
-					sprintf (buffer, "%s (%s) Data Precision Warning: only integer values found\n",M.NGDC_id,mgd77defs[i].abbrev);
+					snprintf(buffer, sizeof(buffer), "%s (%s) Data Precision Warning: only integer values found\n",M.NGDC_id,mgd77defs[i].abbrev);
 					gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 				}
 				if (lowPrecision5 & (1 << i)) {	/* low precision data */
-					sprintf (buffer, "%s (%s) Data Precision Warning: only integer multiples of 5 found\n",M.NGDC_id, mgd77defs[i].abbrev);
+					snprintf(buffer, sizeof(buffer), "%s (%s) Data Precision Warning: only integer multiples of 5 found\n",M.NGDC_id, mgd77defs[i].abbrev);
 					gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 				}
 			}
 
 			if (n_grids) {
 				for (i = 0; i < n_grids; i++) {
-					sprintf (text, GMT->current.setting.format_float_out, MaxDiff[i]);
-					sprintf (buffer, "%s (%s) Max ship-grid difference [%s] at record %d\n",M.NGDC_id,\
+					snprintf(text, sizeof(text), GMT->current.setting.format_float_out, MaxDiff[i]);
+					snprintf(buffer, sizeof(buffer), "%s (%s) Max ship-grid difference [%s] at record %d\n",M.NGDC_id,\
 					mgd77defs[this_grid[i].col].abbrev,text,iMaxDiff[i]);
 					gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 				}
 			}
 
 			if (landcruise) {	/* vessel went over land (GPS error or other gross navigation) */
-				sprintf (buffer, "%s (nav) Navigation Warning: %d records went over land starting at record %d\n",\
+				snprintf(buffer, sizeof(buffer), "%s (nav) Navigation Warning: %d records went over land starting at record %d\n",\
 				M.NGDC_id, overLandCount, overLandStart);
 				gmt_M_fputs (buffer, GMT->session.std[GMT_OUT]);
 			}

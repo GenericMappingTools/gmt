@@ -443,7 +443,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMT2KML_CTRL *Ctrl, struct GMT_OP
 			case 'L':	/* Extended data */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->L.active);
 				pos = Ctrl->L.n_cols = 0;
-				while ((gmt_strtok (opt->arg, ",", &pos, p))) {
+				while ((gmt_strtok_n(GMT, opt->arg, ",", &pos, p, sizeof(p)))) {
 					if (Ctrl->L.n_cols == n_alloc) Ctrl->L.name = gmt_M_memory (GMT, Ctrl->L.name, n_alloc += GMT_TINY_CHUNK, char *);
 					Ctrl->L.name[Ctrl->L.n_cols++] = strdup (p);
 				}
@@ -476,7 +476,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMT2KML_CTRL *Ctrl, struct GMT_OP
 					case 'a': Ctrl->Q.mode = 0; Ctrl->Q.value[0] = atof (&opt->arg[1]); break;
 					case 's': strncpy (p, &opt->arg[1],GMT_LEN256-1);
 						k = (unsigned int)strlen (p); if (k > 0) k--; /* was k = (unsigned int)strlen(p) - 1, but Coverity screamed */
-						if (!strchr (GMT_LEN_UNITS, p[k])) strcat (p, "e");	/* Force meters as default unit */
+						if (!strchr (GMT_LEN_UNITS, p[k])) gmt_strcat_n(p, sizeof(p), "e");	/* Force meters as default unit */
 						Ctrl->Q.dmode = gmt_get_distance (GMT, p, &(Ctrl->Q.scale), &(Ctrl->Q.unit)); break;
 				}
 				break;
@@ -531,24 +531,24 @@ static int parse (struct GMT_CTRL *GMT, struct GMT2KML_CTRL *Ctrl, struct GMT_OP
 			case 'Z':	/* Visibility control */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->Z.active);
 				pos = 0;
-				while ((gmt_strtok (&opt->arg[1], "+", &pos, p))) {
+				while ((gmt_strtok_n(GMT, &opt->arg[1], "+", &pos, p, sizeof(p)))) {
 					switch (p[0]) {
 						case 'a':	/* Altitude range */
-							if (sscanf (&p[1], "%[^/]/%s", T[0], T[1]) != 2) {
+							if (gmt_sscanf_n(&p[1], "%[^/]/%s", T[0], sizeof(T[0]), T[1], sizeof(T[1])) != 2) {
 								GMT_Report (API, GMT_MSG_ERROR, "-Z+a requires 2 arguments\n");
 								n_errors++;
 							}
 							Ctrl->Z.min[ALT] = atof (T[0]);	Ctrl->Z.max[ALT] = atof (T[1]);
 							break;
 						case 'l':	/* LOD */
-							if (sscanf (&p[1], "%[^/]/%s", T[0], T[1]) != 2) {
+							if (gmt_sscanf_n(&p[1], "%[^/]/%s", T[0], sizeof(T[0]), T[1], sizeof(T[1])) != 2) {
 								GMT_Report (API, GMT_MSG_ERROR, "-Z+l requires 2 arguments\n");
 								n_errors++;
 							}
 							Ctrl->Z.min[LOD] = atof (T[0]);	Ctrl->Z.max[LOD] = atof (T[1]);
 							break;
 						case 'f':	/* Fading */
-							if (sscanf (&p[1], "%[^/]/%s", T[0], T[1]) != 2) {
+							if (gmt_sscanf_n(&p[1], "%[^/]/%s", T[0], sizeof(T[0]), T[1], sizeof(T[1])) != 2) {
 								GMT_Report (API, GMT_MSG_ERROR, "-Z+f requires 2 arguments\n");
 								n_errors++;
 							}
@@ -1023,7 +1023,7 @@ EXTERN_MSC int GMT_gmt2kml (void *V_API, int mode, void *args) {
 
 	/* Now start the data within a <Folder> */
 	if (!Ctrl->T.folder) {
-		sprintf (buffer, "%s Features", name[Ctrl->F.mode]);
+		snprintf(buffer, sizeof(buffer), "%s Features", name[Ctrl->F.mode]);
 		Ctrl->T.folder = strdup (buffer);
 	}
 	if (GMT->common.O.active || GMT->common.K.active) use_folder = true;	/* When at least one or -O, -K is used */
@@ -1115,15 +1115,15 @@ EXTERN_MSC int GMT_gmt2kml (void *V_API, int mode, void *args) {
 				do_description = false;
 				if (gmt_parse_segment_item (GMT, header, "-I", buffer)) {
 					do_description = true;
-					strcat (description, buffer);
+					gmt_strcat_n(description, sizeof(description), buffer);
 				}
 				if (gmt_M_compat_check (GMT, 4))	/* GMT4 LEVEL: Accept either -D or -T */
 					act = (gmt_parse_segment_item (GMT, header, "-D", buffer) || gmt_parse_segment_item (GMT, header, "-T", buffer));
 				else
 					act = (gmt_parse_segment_item (GMT, header, "-T", buffer));
 				if (act) {
-					if (do_description) strcat (description, " ");
-					strcat (description, buffer);
+					if (do_description) gmt_strcat_n(description, sizeof(description), " ");
+					gmt_strcat_n(description, sizeof(description), buffer);
 					do_description = true;
 				}
 				if (do_description)
@@ -1243,7 +1243,7 @@ EXTERN_MSC int GMT_gmt2kml (void *V_API, int mode, void *args) {
 								}
 								else {	/* Biting into trailing text */
 									word = strsepz (&trail, " \t", &P);
-									strcpy (item, word);
+									gmt_strcpy_n(item, sizeof(item), word);
 									L = strlen (item);
 									if (L && item[0] == '\"' && item[L-1] == '\"') {	/* Quoted string on input, remove quotes on output */
 										item[L-1] = '\0';

@@ -328,7 +328,7 @@ GMT_LOCAL int gmtesriio_read_info (struct GMT_CTRL *GMT, FILE *fp, struct GMT_GR
 		char tmp[16];
 		/* Read an extra record containing the endianness info */
 		gmt_fgets (GMT, record, GMT_BUFSIZ, fp);
-		if (sscanf (record, "%*s %s", tmp) != 1) {
+		if (gmt_sscanf_n(record, "%*s %s", tmp, sizeof(tmp)) != 1) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Arc/Info BINARY Grid: Error decoding endianness record\n");
 			gmt_fclose (GMT, fp2);
 			return (GMT_GRDIO_READ_FAILED);
@@ -705,7 +705,7 @@ int gmt_esri_write_grd (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *header, gm
 				snprintf (item, GMT_LEN64, "%ld%c", lrintf (header->nan_value), c[0]);
 			else if (floating) {
 				snprintf (item, GMT_LEN64-1, GMT->current.setting.format_float_out, grid[kk]);
-				strcat (item, c);
+				gmt_strcat_n(item, sizeof(item), c);
 			}
 			else
 				snprintf (item, GMT_LEN64, "%ld%c", lrint ((double)grid[kk]), c[0]);

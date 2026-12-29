@@ -264,9 +264,9 @@ static int parse (struct GMT_CTRL *GMT, struct SAMPLE1D_CTRL *Ctrl, struct GMT_O
 				if (gmt_M_compat_check (GMT, 5)) {
 					GMT_Report (API, GMT_MSG_COMPAT, "-S<start>[/<stop>] option is deprecated; use -T<tmin/tmax/tinc>[+a|n] instead.\n");
 					if (strchr (opt->arg, '/'))	/* Got start/stop */
-						sprintf (string, "%s", opt->arg);
+						snprintf(string, sizeof(string), "%s", opt->arg);
 					else
-						sprintf (string, "%s/-", opt->arg);
+						snprintf(string, sizeof(string), "%s/-", opt->arg);
 					s_arg = string;
 				}
 				else
@@ -304,11 +304,11 @@ static int parse (struct GMT_CTRL *GMT, struct SAMPLE1D_CTRL *Ctrl, struct GMT_O
 
 	if (i_arg && !Ctrl->T.active) {	/* Combine -I [and maybe -Sstart/stop] into a temporary -T option and parse that */
 		if (s_arg) {	/* Build -Tmin/max/inc */
-			strcat (string, "/");
-			strcat (string, i_arg);
+			gmt_strcat_n(string, sizeof(string), "/");
+			gmt_strcat_n(string, sizeof(string), i_arg);
 		}
 		else	/* Build -Tinc */
-			sprintf (string, "%s", i_arg);
+			snprintf(string, sizeof(string), "%s", i_arg);
 		t_arg = string;
 		Ctrl->T.active = true;
 	}

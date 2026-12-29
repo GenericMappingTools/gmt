@@ -177,7 +177,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRAVPRISMS_CTRL *Ctrl, struct GMT
 				if ((c = gmt_first_modifier (GMT, opt->arg, "qwz"))) {
 					unsigned int pos = 0;
 					char txt[GMT_LEN256] = {""};
-					while (gmt_getmodopt (GMT, 'C', c, "qwz", &pos, txt, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'C', c, "qwz", &pos, txt, sizeof(txt), &n_errors) && n_errors == 0) {
 						switch (txt[0]) {
 							case 'q':	/* Quit once prism file has been written */
 								Ctrl->C.quit = true;
@@ -242,7 +242,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRAVPRISMS_CTRL *Ctrl, struct GMT
 				if ((c = gmt_first_modifier (GMT, opt->arg, "bdp"))) {
 					unsigned int pos = 0;
 					char txt[GMT_LEN256] = {""};
-					while (gmt_getmodopt (GMT, 'H', c, "bdp", &pos, txt, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'H', c, "bdp", &pos, txt, sizeof(txt), &n_errors) && n_errors == 0) {
 						switch (txt[0]) {
 							case 'd':	/* Get densify rate over reference water depth H */
 								Ctrl->H.densify = atof (&txt[1]);
@@ -1087,7 +1087,7 @@ EXTERN_MSC int GMT_gravprisms (void *V_API, int mode, void *args) {
 		}
 		gmt_M_free (GMT, x_obs);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Create %s\n", Ctrl->G.file);
-		sprintf (remark, "Calculated 3-D %s", kind[Ctrl->F.mode]);
+		snprintf(remark, sizeof(remark), "Calculated 3-D %s", kind[Ctrl->F.mode]);
 		if (GMT_Set_Comment (API, GMT_IS_GRID, GMT_COMMENT_IS_REMARK, remark, G)) {
 			error = API->error;
 			goto end_it_all;

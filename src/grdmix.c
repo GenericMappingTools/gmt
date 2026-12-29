@@ -587,7 +587,7 @@ EXTERN_MSC int GMT_grdmix (void *V_API, int mode, void *args) {
 					G->data[node] = I_in[0]->data[node+off];
 
 			}
-			sprintf (file, Ctrl->G.file, code[band]);
+			snprintf(file, sizeof(file), Ctrl->G.file, code[band]);
 			/* Write out grid */
 			if (GMT_Set_Comment (API, GMT_IS_GRID, GMT_COMMENT_IS_OPTION | GMT_COMMENT_IS_COMMAND, options, G)) {
 				if (alpha) gmt_M_free (GMT, alpha);

@@ -434,7 +434,7 @@ static int parse(struct GMT_CTRL *GMT, struct GRDGRAVMAG3D_CTRL *Ctrl, struct GM
 					if (n == 0)
 						Ctrl->Q.pad_dist = atof(opt->arg);	/* Pad given as a scalar distance */
 					else if (n == 3)
-						strncpy(Ctrl->Q.region, opt->arg, GMT_BUFSIZ);	/* Pad given as a -R region */
+						gmt_strcpy_n(Ctrl->Q.region, sizeof(Ctrl->Q.region), opt->arg);	/* Pad given as a -R region */
 					else {
 						GMT_Report(API, GMT_MSG_ERROR, "Option -Q: Either -Q<pad> or -Q<region>\n");
 						n_errors++;
@@ -1312,7 +1312,7 @@ GMT_LOCAL void grdgravmag3d_calc_surf_ (struct THREAD_STRUCT *t) {
 		for (i = 0; i < MIN((unsigned)(t->thread_num + 1), 5); i++) {
 			tabs[i] = '\t';
 		}
-		sprintf(frmt, "Thread %%d%s Row = %%d\t of = %%.3d\r", tabs);
+		snprintf(frmt, sizeof(frmt), "Thread %%d%s Row = %%d\t of = %%.3d\r", tabs);
 	}
 
 	if (Ctrl->H.do_igrf) {

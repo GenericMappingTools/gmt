@@ -226,7 +226,7 @@ EXTERN_MSC int GMT_kml2gmt (void *V_API, int mode, void *args) {
 			Return (GMT_ERROR_ON_FOPEN);
 		}
 		GMT_Report (API, GMT_MSG_INFORMATION, "Processing %s\n", Ctrl->In.file);
-		sprintf (buffer, "kml2gmt: KML read from %s", Ctrl->In.file);
+		snprintf(buffer, sizeof(buffer), "kml2gmt: KML read from %s", Ctrl->In.file);
 	}
 	else {     /* Just read standard input */
 		fp = stdin;
@@ -266,7 +266,7 @@ EXTERN_MSC int GMT_kml2gmt (void *V_API, int mode, void *args) {
 			strncpy (name, &line[start], GMT_BUFSIZ-1);
 			gmt_chop (name);
 			if (first && !skip) {
-				sprintf (buffer, "%s", &line[start]);
+				snprintf(buffer, sizeof(buffer), "%s", &line[start]);
 				Out->text = buffer;
 				GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, Out);	/* Write this to output */
 				first = false;
@@ -281,7 +281,7 @@ EXTERN_MSC int GMT_kml2gmt (void *V_API, int mode, void *args) {
 			strncpy (description, &line[start], GMT_BUFSIZ-1);
 			gmt_chop (description);
 			if (first && !skip) {
-				sprintf (buffer, "%s", &line[start]);
+				snprintf(buffer, sizeof(buffer), "%s", &line[start]);
 				Out->text = buffer;
 				GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, Out);	/* Write this to output */
 				Out->text = NULL;
@@ -291,9 +291,9 @@ EXTERN_MSC int GMT_kml2gmt (void *V_API, int mode, void *args) {
 		if (skip) continue;
 		if (name[0] || description[0]) {
 			GMT->current.io.segment_header[0] = 0;
-			if (name[0]) { strcat (GMT->current.io.segment_header, "-L\""); strcat (GMT->current.io.segment_header, name); strcat (GMT->current.io.segment_header, "\""); }
-			if (name[0] && description[0]) strcat (GMT->current.io.segment_header, " ");
-			if (description[0]) { strcat (GMT->current.io.segment_header, "-D\""); strcat (GMT->current.io.segment_header, description); strcat (GMT->current.io.segment_header, "\""); }
+			if (name[0]) { gmt_strcat_n(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), "-L\""); gmt_strcat_n(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), name); gmt_strcat_n(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), "\""); }
+			if (name[0] && description[0]) gmt_strcat_n(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), " ");
+			if (description[0]) { gmt_strcat_n(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), "-D\""); gmt_strcat_n(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), description); gmt_strcat_n(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), "\""); }
 		}
 
 		if (Ctrl->E.active && strstr (line, "<ExtendedData>")) {
@@ -336,7 +336,7 @@ EXTERN_MSC int GMT_kml2gmt (void *V_API, int mode, void *args) {
 		else if (single) {	/* Process multiple points from current single record */
 			for (i = 0; i < length && line[i] != '>'; i++);		/* Find end of <coordinates> */
 			pos = i + 1;
-			while (gmt_strtok (line, " \t", &pos, word)) {	/* Look for clusters of x,y,z separated by whitespace */
+			while (gmt_strtok_n(GMT, line, " \t", &pos, word, sizeof(word))) {	/* Look for clusters of x,y,z separated by whitespace */
 				n_scan = sscanf (word, "%lg,%lg,%lg", &out[GMT_X], &out[GMT_Y], &out[GMT_Z]);
 				if (extended) out[GMT_Z] = elev;
 				if (n_scan == 2 || n_scan == 3)

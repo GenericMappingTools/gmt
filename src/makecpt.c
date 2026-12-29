@@ -208,7 +208,7 @@ GMT_LOCAL unsigned int makecpt_is_categories (struct GMT_CTRL *GMT, char *arg) {
 	if (arg == NULL || arg[0] == '\0') return 0;	/* Nothing at all */
 	if (strchr (arg, '/')) return 0;	/* Looks like xmin/xmax/xinc */
 	if (strchr (arg, ',') == NULL) return 0;	/* No comma, no list of any type */
-	sscanf (arg, "%[^,]", txt);
+	gmt_sscanf_n(arg, "%[^,]", txt, sizeof(txt));
 	if (gmt_not_numeric (GMT, txt))	/* Return the number of commas plus one */
 		return (gmt_count_char (GMT, arg, ',') + 1);
 	return 0;
@@ -276,11 +276,11 @@ static int parse (struct GMT_CTRL *GMT, struct MAKECPT_CTRL *Ctrl, struct GMT_OP
 			case 'F':	/* Sets format for color reporting */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->F.active);
 				if (gmt_validate_modifiers (GMT, opt->arg, 'F', "ck", GMT_MSG_ERROR)) n_errors++;
-				if (gmt_get_modifier (opt->arg, 'c', txt_a)) {
+				if (gmt_get_modifier_n(GMT, opt->arg, 'c', txt_a, sizeof(txt_a))) {
 					Ctrl->F.cat = true;
 					if (txt_a[0]) Ctrl->F.label = strdup (txt_a);
 				}
-				if (gmt_get_modifier (opt->arg, 'k', txt_a)) {
+				if (gmt_get_modifier_n(GMT, opt->arg, 'k', txt_a, sizeof(txt_a))) {
 					Ctrl->F.cat = true;
 					if (txt_a[0]) Ctrl->F.key = strdup (txt_a);
 				}
@@ -329,7 +329,7 @@ static int parse (struct GMT_CTRL *GMT, struct MAKECPT_CTRL *Ctrl, struct GMT_OP
 						Ctrl->S.mode = DO_MODE;	Ctrl->S.scale = atof (&opt->arg[1]);	break;
 					case 'q':
 						Ctrl->S.mode = DO_TRIM;
-						sscanf (&opt->arg[1], "%[^/]/%s", txt_a, txt_b);
+						gmt_sscanf_n(&opt->arg[1], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 						gmt_scanf_float (GMT, txt_a, &Ctrl->S.q[0]);
 						gmt_scanf_float (GMT, txt_b, &Ctrl->S.q[1]);
 						break;

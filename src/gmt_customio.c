@@ -573,7 +573,7 @@ int gmtlib_is_native_grid (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *header)
 	if (stat (HH->name, &buf)) {
 		free_and_return (GMT_GRDIO_STAT_FAILED);		/* Inquiry about file failed somehow */
 	}
-	strncpy (HHt->name, HH->name, GMT_LEN256);
+	gmt_strcpy_n(HHt->name, sizeof(HHt->name), HH->name);
 	if ((status = gmt_native_read_grd_info (GMT, t_head)) != 0) {
 		free_and_return (GMT_GRDIO_READ_FAILED);	/* Failed to read header */
 	}
@@ -2064,7 +2064,7 @@ int gmt_gdal_write_grd (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *header, gm
 		to_GDALW->co_options = strdup (pch);
 		pch[0] = '\0';
 	}
-	sscanf (HH->pocket, "%[^/]/%s", driver, type);
+	gmt_sscanf_n(HH->pocket, "%[^/]/%s", driver, sizeof(driver), type, sizeof(type));
 	to_GDALW->driver = strdup(driver);
 	if (header->ProjRefPROJ4) {to_GDALW->P.ProjRefPROJ4 = header->ProjRefPROJ4;	to_GDALW->P.active = true;}
 	if (header->ProjRefWKT)   {to_GDALW->P.ProjRefWKT   = header->ProjRefWKT;	to_GDALW->P.active = true;}

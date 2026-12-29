@@ -132,7 +132,7 @@ GMT_LOCAL void grdblend_decode_R (struct GMT_CTRL *GMT, char *string, double wes
 	/* Needed to decode the inner region -Rw/e/s/n string */
 
 	i = pos = 0;
-	while (!error && (gmt_strtok (string, "/", &pos, text))) {
+	while (!error && (gmt_strtok_n(GMT, string, "/", &pos, text, sizeof(text)))) {
 		error += gmt_verify_expectations (GMT, gmt_M_type (GMT, GMT_IN, i/2), gmt_scanf_arg (GMT, text, gmt_M_type (GMT, GMT_IN, i/2), true, &wesn[i]), text);
 		i++;
 	}
@@ -259,7 +259,7 @@ GMT_LOCAL int grdblend_init_blend_job(struct GMT_CTRL *GMT, char **files, unsign
 			 * i.e., file is required but region [grid extent] and/or weight [1] are optional
 			 */
 
-			n_scanned = sscanf (In->text, "%s %s %lf", file, r_in, &weight);
+			n_scanned = gmt_sscanf_n(In->text, "%s %s %lf", file, sizeof(file), r_in, sizeof(r_in), &weight);
 			if (n_scanned < 1) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Read error for blending parameters near row %d\n", n);
 				gmt_M_free (GMT, L);
@@ -487,8 +487,8 @@ GMT_LOCAL int grdblend_init_blend_job(struct GMT_CTRL *GMT, char **files, unsign
 					return GMT_RUNTIME_ERROR;
 				snprintf (cmd, GMT_LEN256, "%s %s %s %s -G%s -V%c", B[n].file, res,
 				         Iargs, Rargs, buffer, V_level[GMT->current.setting.verbose]);
-				if (gmt_M_is_geographic (GMT, GMT_IN)) strcat (cmd, " -fg");
-				strcat (cmd, " --GMT_HISTORY=readonly");
+				if (gmt_M_is_geographic (GMT, GMT_IN)) gmt_strcat_n(cmd, sizeof(cmd), " -fg");
+				gmt_strcat_n(cmd, sizeof(cmd), " --GMT_HISTORY=readonly");
 				GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Resample %s via grdsample %s\n", B[n].file, cmd);
 				if ((status = GMT_Call_Module (GMT->parent, "grdsample", GMT_MODULE_CMD, cmd))) {	/* Resample the file */
 					GMT_Report (GMT->parent, GMT_MSG_ERROR, "Unable to resample file %s - exiting\n", B[n].file);
@@ -506,8 +506,8 @@ GMT_LOCAL int grdblend_init_blend_job(struct GMT_CTRL *GMT, char **files, unsign
 				if (gmt_get_tempname(GMT->parent, template, ".nc", buffer))
 					return GMT_RUNTIME_ERROR;
 				snprintf (cmd, GMT_LEN256, "%s %s %s -V%c", B[n].file, Rargs, buffer, V_level[GMT->current.setting.verbose]);
-				if (gmt_M_is_geographic (GMT, GMT_IN)) strcat (cmd, " -fg");
-				strcat (cmd, " --GMT_HISTORY=readonly");
+				if (gmt_M_is_geographic (GMT, GMT_IN)) gmt_strcat_n(cmd, sizeof(cmd), " -fg");
+				gmt_strcat_n(cmd, sizeof(cmd), " --GMT_HISTORY=readonly");
 				GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Reformat %s via grdconvert %s\n", B[n].file, cmd);
 				if ((status = GMT_Call_Module (GMT->parent, "grdconvert", GMT_MODULE_CMD, cmd))) {	/* Resample the file */
 					GMT_Report (GMT->parent, GMT_MSG_ERROR, "Unable to resample file %s - exiting\n", B[n].file);
@@ -797,7 +797,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDBLEND_CTRL *Ctrl, struct GMT_O
 					GMT_Report (API, GMT_MSG_COMPAT, "Option -N is deprecated; use GMT common option -di<nodata> instead.\n");
 					if (opt->arg[0]) {
 						char arg[GMT_LEN64] = {""};
-						sprintf (arg, "i%s", opt->arg);
+						snprintf(arg, sizeof(arg), "i%s", opt->arg);
 						n_errors += gmt_parse_d_option (GMT, arg);
 					}
 					else {
@@ -896,7 +896,7 @@ EXTERN_MSC int GMT_grdblend (void *V_API, int mode, void *args) {
 			char test_file[PATH_MAX] = {""};
 			int ret_code;
 			struct GMT_GRID_HEADER *h_test = gmt_get_header (GMT);
-			strncpy (test_file, Ctrl->In.file[0], PATH_MAX);
+			gmt_strcpy_n(test_file, sizeof(test_file), Ctrl->In.file[0]);
 			if ((ret_code = gmt_grd_get_format (GMT, test_file, h_test, true)) == GMT_NOERROR) {
 				GMT_Report (API, GMT_MSG_ERROR, "Only a single grid found; no blending can take place\n");
 				gmt_free_header (API->GMT, &h_test);
@@ -1174,7 +1174,7 @@ EXTERN_MSC int GMT_grdblend (void *V_API, int mode, void *args) {
 	if (reformat) {	/* Must reformat the output grid to the non-supported format */
 		int status;
 		char cmd[GMT_LEN256] = {""}, *V_level = GMT_VERBOSE_CODES;
-		sprintf (cmd, "%s %s -V%c --GMT_HISTORY=readonly", outfile, Ctrl->G.file, V_level[GMT->current.setting.verbose]);
+		snprintf(cmd, sizeof(cmd), "%s %s -V%c --GMT_HISTORY=readonly", outfile, Ctrl->G.file, V_level[GMT->current.setting.verbose]);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Reformat %s via grdconvert %s\n", outfile, cmd);
 		if ((status = GMT_Call_Module (GMT->parent, "grdconvert", GMT_MODULE_CMD, cmd))) {	/* Resample the file */
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to resample file %s.\n", outfile);

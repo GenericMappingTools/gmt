@@ -215,7 +215,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRAVFFT_CTRL *Ctrl, struct GMT_OP
 				break;
 			case 'C':	/* For theoretical curves only */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
-				sscanf (opt->arg, "%d/%lf/%lf/%s", &Ctrl->C.n_pt, &Ctrl->C.theor_inc, &Ctrl->misc.z_level, t_or_b);
+				gmt_sscanf_n(opt->arg, "%d/%lf/%lf/%s", &Ctrl->C.n_pt, &Ctrl->C.theor_inc, &Ctrl->misc.z_level, t_or_b, sizeof(t_or_b));
 				for (n = 0; t_or_b[n]; n++) {
 					switch (t_or_b[n]) {
 						case 'w':
@@ -327,7 +327,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRAVFFT_CTRL *Ctrl, struct GMT_OP
 			case 'N':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->N.active);
 				if (popt && gmt_M_compat_check (GMT, 4)) {	/* Got both old -L and -N; append */
-					sprintf (combined, "%s%s", opt->arg, argument);
+					snprintf(combined, sizeof(combined), "%s%s", opt->arg, argument);
 					Ctrl->N.info = GMT_FFT_Parse (API, 'N', GMT_FFT_DIM, combined);
 				}
 				else

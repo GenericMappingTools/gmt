@@ -280,7 +280,7 @@ unsigned int gmt_modeltime_array (struct GMT_CTRL *GMT, char *arg, bool *log, st
 	else {	/* Gave times directly */
 		char A[GMT_LEN32] = {""}, B[GMT_LEN32] = {""}, C[GMT_LEN32] = {""}, e_unit, i_unit;
 		double e_time, i_time, e_scale, i_scale;
-		int n = sscanf (arg, "%[^/]/%[^/]/%s", A, B, C);
+		int n = gmt_sscanf_n(arg, "%[^/]/%[^/]/%s", A, sizeof(A), B, sizeof(B), C, sizeof(C));
 		if (!(n == 3 || n == 1)) {
 			GMT_Report (API, GMT_MSG_ERROR, "Option -T: Must give -T<tfile>, -T<t0> or -T<t0>/<t1>/<dt>[+l]\n");
 			return 0;
@@ -333,9 +333,9 @@ unsigned int gmt_modeltime_array (struct GMT_CTRL *GMT, char *arg, bool *log, st
 		T[k].unit = unit[u];
 		T[k].scale = scale[u];
 		if (T[k].unit)	/* Need trailing unit */
-			sprintf (T[k].tag, time_fmt, T[k].value * T[k].scale, T[k].unit);
+			snprintf(T[k].tag, sizeof(T[k].tag), time_fmt, T[k].value * T[k].scale, T[k].unit);
 		else
-			sprintf (T[k].tag, time_fmt, T[k].value * T[k].scale);
+			snprintf(T[k].tag, sizeof(T[k].tag), time_fmt, T[k].value * T[k].scale);
 	}
 	*T_array = T;
 	return (n_eval_times);
@@ -373,11 +373,11 @@ void gmt_modeltime_name (struct GMT_CTRL *GMT, char *file, char *format, struct 
 	/* Creates a filename from the format.  If %s is included we scale and append time units */
 	gmt_M_unused(GMT);
 	if (strstr (format, "%s"))	/* Want tag */
-		sprintf (file, format, T->tag);
+		snprintf(file, PATH_MAX, format, T->tag);
 	else if (strstr (format, "%c"))	/* Want unit letter */
-		sprintf (file, format, T->value*T->scale, T->unit);
+		snprintf(file, PATH_MAX, format, T->value*T->scale, T->unit);
 	else	/* Just use time in years */
-		sprintf (file, format, T->value);
+		snprintf(file, PATH_MAX, format, T->value);
 }
 
 GMT_LOCAL double grdflexure_mean_load_density (struct GMT_CTRL *GMT, struct GMT_GRID *G, struct GMT_GRID *R) {
@@ -732,7 +732,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFLEXURE_CTRL *Ctrl, struct GMT
 					Ctrl->D.root = true;
 					c[0] = '\0';	/* Hide modifier */
 				}
-				n = sscanf (opt->arg, "%lf/%[^/]/%lf/%lf", &Ctrl->D.rhom, A, &Ctrl->D.rhoi, &Ctrl->D.rhow);
+				n = gmt_sscanf_n(opt->arg, "%lf/%[^/]/%lf/%lf", &Ctrl->D.rhom, A, sizeof(A), &Ctrl->D.rhoi, &Ctrl->D.rhow);
 				if (!(n == 4 || n == 3)) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -D: must give 3-4 density values\n");
 					n_errors++;
@@ -769,7 +769,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFLEXURE_CTRL *Ctrl, struct GMT
 				break;
 			case 'F':	/* Firmoviscous response selected */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->F.active);
-				n = sscanf (opt->arg, "%lf/%[^/]/%lf", &Ctrl->F.nu_a, A, &Ctrl->F.nu_m);
+				n = gmt_sscanf_n(opt->arg, "%lf/%[^/]/%lf", &Ctrl->F.nu_a, A, sizeof(A), &Ctrl->F.nu_m);
 				if (!(n == 3 || n == 1)) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -F: must select -F<nu> or -F<nu_a>/<h_a>/<nu_m>\n");
 					n_errors++;
@@ -1277,9 +1277,9 @@ EXTERN_MSC int GMT_grdflexure (void *V_API, int mode, void *args) {
 			S = Tin->table[0]->segment[seg];	/* Shorthand for readability */
 			for (uint64_t row = 0; row < S->n_rows; row++, t_load++) {
 				if (Ctrl->D.var_rhol)
-					ns = sscanf (S->text[row], "%s %s %s", zfile, r_arg, t_arg);
+					ns = gmt_sscanf_n(S->text[row], "%s %s %s", zfile, sizeof(zfile), r_arg, sizeof(r_arg), t_arg, sizeof(t_arg));
 				else
-					ns = sscanf (S->text[row], "%s %s %s", zfile, t_arg, r_arg);
+					ns = gmt_sscanf_n(S->text[row], "%s %s %s", zfile, sizeof(zfile), t_arg, sizeof(t_arg), r_arg, sizeof(r_arg));
 				this_time.value = S->data[GMT_X][row];	/* Time in years from the numerical part of the list */
 				s_time = gmt_get_modeltime (t_arg, &s_unit, &s_scale);	/* Also returns time in years - we will check */
 				if (!doubleAlmostEqualZero (this_time.value, s_time)) {	/* These should be the same after accounting for units and scale */
@@ -1405,13 +1405,13 @@ EXTERN_MSC int GMT_grdflexure (void *V_API, int mode, void *args) {
 		if (Ctrl->T.active) { /* Separate and unique output grid names from time since there are many time steps */
 			char remark[GMT_GRID_REMARK_LEN160] = {""};
 			gmt_modeltime_name (GMT, zfile, Ctrl->G.file, &Ctrl->T.time[t_eval]);
-			sprintf (remark, "Solution for t = %s", Ctrl->T.time[t_eval].tag);
+			snprintf(remark, sizeof(remark), "Solution for t = %s", Ctrl->T.time[t_eval].tag);
 			if (GMT_Set_Comment (API, GMT_IS_GRID, GMT_COMMENT_IS_REMARK|GMT_COMMENT_IS_RESET, remark, Out)) {
 				error = API->error;	goto cleanup_time;
 			}
 		}
 		else	/* Single output grid (no -T set) */
-			strcpy (zfile, Ctrl->G.file);
+			gmt_strcpy_n(zfile, sizeof(zfile), Ctrl->G.file);
 		if (GMT_Set_Comment (API, GMT_IS_GRID, GMT_COMMENT_IS_OPTION | GMT_COMMENT_IS_COMMAND, options, Out)) {
 			error = API->error;	goto cleanup_time;
 		}
@@ -1428,9 +1428,9 @@ EXTERN_MSC int GMT_grdflexure (void *V_API, int mode, void *args) {
 		if (Ctrl->L.active) {	/* Add filename and evaluation time to list dataset */
 			/* Output will be: <numerical-time> <flexgridname> <timetag> */
 			char record[GMT_BUFSIZ] = {""};
-			sprintf (record, "%s\t", zfile);	/* Flexure output grid for this time */
+			snprintf(record, sizeof(record), "%s\t", zfile);	/* Flexure output grid for this time */
 			/* Add formatted time tag after file name */
-			strcat (record, Ctrl->T.time[t_eval].tag);
+			gmt_strcat_n(record, sizeof(record), Ctrl->T.time[t_eval].tag);
 			L->table[0]->segment[0]->data[GMT_X][t_eval] = Ctrl->T.time[t_eval].value;	/* Output time in years */
 			L->table[0]->segment[0]->text[t_eval] = strdup (record);
 		}

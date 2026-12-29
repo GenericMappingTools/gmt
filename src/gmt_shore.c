@@ -262,7 +262,7 @@ GMT_LOCAL char *gmtshore_getpathname (struct GMT_CTRL *GMT, char *stem, char *pa
 	/* 1. Check in GMT->session.GSHHGDIR */
 
 	if (GMT->session.GSHHGDIR) {
-		sprintf (path, "%s/%s%s", GMT->session.GSHHGDIR, stem, ".nc");
+		snprintf(path, PATH_MAX, "%s/%s%s", GMT->session.GSHHGDIR, stem, ".nc");
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "1. GSHHG: GSHHGDIR set, trying %s\n", path);
 		if (access (path, F_OK) == 0) {	/* File exists here */
 			if (access (path, R_OK) == 0 && gshhg_require_min_version (path, version) ) {
@@ -296,7 +296,7 @@ GMT_LOCAL char *gmtshore_getpathname (struct GMT_CTRL *GMT, char *stem, char *pa
 			while (fgets (dir, PATH_MAX, fp)) {	/* Loop over all input lines until found or done */
 				if (dir[0] == '#' || dir[0] == '\n') continue;	/* Comment or blank */
 				gmt_chop (dir);		/* Chop off LF or CR/LF */
-				sprintf (path, "%s/%s%s", dir, stem, ".nc");
+				snprintf(path, PATH_MAX, "%s/%s%s", dir, stem, ".nc");
 				GMT_Report (GMT->parent, GMT_MSG_DEBUG, "2. GSHHG: Trying %s\n", path);
 				found = (access (path, F_OK) == 0);	/* File was found */
 				if (access (path, R_OK) == 0) {		/* File can be read */
@@ -316,7 +316,7 @@ L1:
 					if (found)
 						GMT_Report(GMT->parent, GMT_MSG_DEBUG, "2. GSHHG: Found %s but cannot read it due to wrong permissions\n", path);
 					else {	/* Before giving up, try the old .cdf file names */
-						sprintf(path, "%s/%s%s", dir, stem, ".cdf");
+						snprintf(path, PATH_MAX, "%s/%s%s", dir, stem, ".cdf");
 						if (access(path, R_OK) == 0)	/* Yes, old .cdf version found */
 							goto L1;
 						GMT_Report (GMT->parent, GMT_MSG_ERROR, "2. GSHHG: Did not find %s nor the older *.cdf version\n", path);
@@ -355,7 +355,7 @@ L1:
 	if (download && GMT->session.USERDIR) {	/* Check user dir via remote download */
 		char remote_path[PATH_MAX] = {""};
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "4. GSHHG: Trying via remote download\n");
-		sprintf (path, "%s/geography/gshhg/%s.nc", GMT->session.USERDIR, stem);
+		snprintf(path, PATH_MAX, "%s/geography/gshhg/%s.nc", GMT->session.USERDIR, stem);
 		if (access (path, R_OK) == 0) {	/* Found it here */
 			if ( gshhg_require_min_version (path, version) ) {
 				GMT_Report (GMT->parent, GMT_MSG_DEBUG, "4. GSHHG: OK, could access %s\n", path);
@@ -367,12 +367,12 @@ L1:
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Unable to download the GSHHG for GMT since GMT_DATA_UPDATE_INTERVAL is off\n");
 			return NULL;
 		}
-		sprintf (path, "%s/geography/gshhg", GMT->session.USERDIR);	/* Local directory destination */
+		snprintf(path, PATH_MAX, "%s/geography/gshhg", GMT->session.USERDIR);	/* Local directory destination */
 		if (access (path, R_OK) && gmt_mkdir (path)) {	/* Must first create the directory */
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Unable to create GMT directory : %s\n", path);
 			return NULL;
 		}
-		sprintf (path, "%s/geography/gshhg/%s.nc", GMT->session.USERDIR, stem);	/* Final local path */
+		snprintf(path, PATH_MAX, "%s/geography/gshhg/%s.nc", GMT->session.USERDIR, stem);	/* Final local path */
 		snprintf (remote_path, PATH_MAX, "%s/geography/gshhg/%s.nc", gmt_dataserver_url (GMT->parent), stem);	/* Unique remote path */
 		GMT_Report (GMT->parent, GMT_MSG_NOTICE, "Downloading %s.nc for the first time - be patient\n", stem);
 		if (gmt_download_file (GMT, stem, remote_path, path, true)) {

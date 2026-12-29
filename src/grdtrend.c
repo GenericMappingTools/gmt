@@ -493,7 +493,7 @@ GMT_LOCAL void grdtrend_write_model_parameters (struct GMT_CTRL *GMT, struct GRD
 		sprintf (pbasis[9], "P3(y)");
 	}
 
-	sprintf(format, "Coefficient fit to %%s: %s\n", GMT->current.setting.format_float_out);
+	snprintf(format, sizeof(format), "Coefficient fit to %%s: %s\n", GMT->current.setting.format_float_out);
 	for (i = 0; i < Ctrl->N.value; i++) GMT_Report (GMT->parent, GMT_MSG_INFORMATION, format, pbasis[i], gtd[i]);
 
 	return;
@@ -731,7 +731,7 @@ EXTERN_MSC int GMT_grdtrend (void *V_API, int mode, void *args) {
 		if (Ctrl->N.robust) {
 			chisq = grdtrend_compute_chisq (GMT, R, W, scale);
 			iterations = 1;
-			sprintf (format, "grdtrend: Robust iteration %%d:  Old Chi Squared: %s  New Chi Squared: %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+			snprintf(format, sizeof(format), "grdtrend: Robust iteration %%d:  Old Chi Squared: %s  New Chi Squared: %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 			do {
 				old_chisq = chisq;
 				gmt_M_memcpy (old, gtd, Ctrl->N.value, double);

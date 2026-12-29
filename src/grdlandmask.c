@@ -174,7 +174,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDLANDMASK_CTRL *Ctrl, struct GM
 					Ctrl->E.linetrace = true;
 					j = pos = 0;
 					strncpy (line, opt->arg,  GMT_LEN256-1);
-					while (j < 4 && (gmt_strtok (line, "/", &pos, ptr))) {
+					while (j < 4 && (gmt_strtok_n(GMT, line, "/", &pos, ptr, sizeof(ptr)))) {
 						Ctrl->N.mask[2*j+1] = (ptr[0] == 'N' || ptr[0] == 'n') ? GMT->session.f_NaN : (gmt_grdfloat)atof (ptr);
 						j++;
 					}
@@ -197,7 +197,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDLANDMASK_CTRL *Ctrl, struct GM
 				break;
 			case 'N':	/* Mask values */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->N.active);
-				strncpy (line, opt->arg,  GMT_LEN256);
+				gmt_strcpy_n(line, sizeof(line), opt->arg);
 				if (line[strlen(line)-1] == 'o' && gmt_M_compat_check (GMT, 4)) { /* Edge is considered outside */
 					GMT_Report (API, GMT_MSG_COMPAT, "Option -N...o is deprecated; use -E instead\n");
 					n_errors += gmt_M_repeated_module_option (API, Ctrl->E.active);
@@ -205,7 +205,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDLANDMASK_CTRL *Ctrl, struct GM
 					line[strlen(line)-1] = 0;
 				}
 				j = pos = 0;
-				while (j < 5 && (gmt_strtok (line, "/", &pos, ptr))) {
+				while (j < 5 && (gmt_strtok_n(GMT, line, "/", &pos, ptr, sizeof(ptr)))) {
 					Ctrl->N.mask[2*j] = (ptr[0] == 'N' || ptr[0] == 'n') ? GMT->session.f_NaN : (gmt_grdfloat)atof (ptr);
 					j++;
 				}
@@ -336,7 +336,7 @@ EXTERN_MSC int GMT_grdlandmask (void *V_API, int mode, void *args) {
 		GMT_Report (API, GMT_MSG_INFORMATION, "%s\n", c.title);
 		GMT_Report (API, GMT_MSG_INFORMATION, "%s\n", c.source);
 
-		sprintf (line, "%s\n", GMT->current.setting.format_float_out);
+		snprintf(line, sizeof(line), "%s\n", GMT->current.setting.format_float_out);
 		if (Ctrl->N.wetdry) {
 			GMT_Report (API, GMT_MSG_INFORMATION, "Nodes in water will be set to ");
 			(gmt_M_is_fnan (Ctrl->N.mask[0])) ? GMT_Message (API, GMT_TIME_NONE, "NaN\n") : GMT_Message (API, GMT_TIME_NONE, line, Ctrl->N.mask[0]);
@@ -674,7 +674,7 @@ EXTERN_MSC int GMT_grdlandmask (void *V_API, int mode, void *args) {
 		Grid->header->wesn[XHI] -= 360.0;
 	}
 
-	sprintf (line, "Derived from the %s resolution shorelines", shore_resolution[base]);
+	snprintf(line, sizeof(line), "Derived from the %s resolution shorelines", shore_resolution[base]);
 	if (GMT_Set_Comment (API, GMT_IS_GRID, GMT_COMMENT_IS_REMARK, line, Grid)) return (API->error);
 	if (GMT_Set_Comment (API, GMT_IS_GRID, GMT_COMMENT_IS_OPTION | GMT_COMMENT_IS_COMMAND, options, Grid)) Return (API->error);
 	if (GMT_Write_Data (API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_AND_DATA, NULL, Ctrl->G.file, Grid) != GMT_NOERROR) {

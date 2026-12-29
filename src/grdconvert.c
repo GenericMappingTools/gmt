@@ -125,7 +125,7 @@ GMT_LOCAL unsigned int grdconvert_parse_Z_opt (struct GMT_CTRL *GMT, char *txt, 
 	if (gmt_found_modifier (GMT, txt, "os")) {
 		char p[GMT_LEN64] = {""};
 		unsigned int pos = 0;
-		while (gmt_getmodopt (GMT, 'Z', txt, "so", &pos, p, &uerr) && uerr == 0) {
+		while (gmt_getmodopt_n(GMT, 'Z', txt, "so", &pos, p, sizeof(p), &uerr) && uerr == 0) {
 			switch (p[0]) {
 				case 's':	Ctrl->Z.scale = atof (&p[1]);	break;
 				case 'o':	Ctrl->Z.offset = atof (&p[1]);	break;
@@ -266,13 +266,13 @@ EXTERN_MSC int GMT_grdconvert (void *V_API, int mode, void *args) {
 		Return (error);
 	}
 	type[GMT_IN] = Grid->header->type;
-	strncpy (fname[GMT_IN], HH->name, GMT_BUFSIZ);
+	gmt_strcpy_n(fname[GMT_IN], sizeof(fname[GMT_IN]), HH->name);
 	if ((error = gmt_M_err_fail (GMT, gmt_grd_get_format (GMT, Ctrl->G.file, Grid->header, false), Ctrl->G.file))) {
 		gmt_free_grid (GMT, &Grid, true);	/* Free temp grid, Grid is now NULL */
 		Return (error);
 	}
 	type[GMT_OUT] = Grid->header->type;
-	strncpy (fname[GMT_OUT], HH->name, GMT_BUFSIZ);
+	gmt_strcpy_n(fname[GMT_OUT], sizeof(fname[GMT_OUT]), HH->name);
 	gmt_free_grid (GMT, &Grid, true);	/* Free temp grid, Grid is now NULL */
 
 	if (type[GMT_OUT] == GMT_GRID_IS_SD) {

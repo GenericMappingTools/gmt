@@ -510,7 +510,7 @@ GMT_LOCAL unsigned int movie_get_item_default (struct GMT_CTRL *GMT, struct MOVI
 	movie_set_default_width (GMT, Ctrl, I);	/* Initialize progress indicator width if not set */
 	if (I->fill[0] == '-') /* Give default color for foreground wedge */
 		strcpy (I->fill, "lightred");
-	if (gmt_get_modifier (arg, 'G', I->fill2) && I->fill2[0]) {	/* Found +G<fill> */
+	if (gmt_get_modifier_n(GMT, arg, 'G', I->fill2, sizeof(I->fill2)) && I->fill2[0]) {	/* Found +G<fill> */
 		struct GMT_FILL fill;	/* Only used to make sure fill is given with correct syntax */
 		if (gmt_getfill (GMT, I->fill2, &fill)) n_errors++;
 	}
@@ -537,7 +537,7 @@ GMT_LOCAL unsigned int movie_get_item_two_pens (struct GMT_CTRL *GMT, struct MOV
 			case 'e': sprintf (I->pen, "%gp,red", 0.1 * MIN (rint (I->width * 0.25 * 72.0), 80)); break;	/* Give a variable pen thickness >= 8p in red */
 		}
 	}
-	if (gmt_get_modifier (arg, 'P', I->pen2) && I->pen2[0]) {	/* Found +P<pen> */
+	if (gmt_get_modifier_n(GMT, arg, 'P', I->pen2, sizeof(I->pen2)) && I->pen2[0]) {	/* Found +P<pen> */
 		if (gmt_getpen (GMT, I->pen2, &pen)) n_errors++;
 	}
 	if (I->pen2[0] == '-') {	/* Set pen for background (static) feature */
@@ -590,9 +590,9 @@ GMT_LOCAL unsigned int movie_parse_common_item_attributes (struct GMT_CTRL *GMT,
 	 *  3) the extra +a<labelinfo>+w<width> for progress bars
 	 */
 	if (gmt_validate_modifiers (GMT, arg, option, allowed_mods, GMT_MSG_ERROR)) n_errors++;
-	if (gmt_get_modifier (arg, 'c', string) && string[0])	/* Clearance for a text box */
+	if (gmt_get_modifier_n(GMT, arg, 'c', string, sizeof(string)) && string[0])	/* Clearance for a text box */
 		if (gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, I->clearance) < 0) n_errors++;
-	if (gmt_get_modifier (arg, 'f', string)) {	/* Gave a separate font for labeling */
+	if (gmt_get_modifier_n(GMT, arg, 'f', string, sizeof(string))) {	/* Gave a separate font for labeling */
 		if (!string[0]) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c: +f not given any font\n", option);
 			n_errors++;
@@ -600,12 +600,12 @@ GMT_LOCAL unsigned int movie_parse_common_item_attributes (struct GMT_CTRL *GMT,
 		else
 			n_errors += gmt_getfont (GMT, string, &(I->font));
 	}
-	if (gmt_get_modifier (arg, 'g', I->fill) && I->fill[0]) {	/* Primary fill color */
+	if (gmt_get_modifier_n(GMT, arg, 'g', I->fill, sizeof(I->fill)) && I->fill[0]) {	/* Primary fill color */
 		if (gmt_getfill (GMT, I->fill, &fill)) n_errors++;
 	}
-	if (gmt_get_modifier (arg, 'r', string))	/* Rounded text box */
+	if (gmt_get_modifier_n(GMT, arg, 'r', string, sizeof(string)))	/* Rounded text box */
 		I->box = 4;
-	if (gmt_get_modifier (arg, 'h', string)) {	/* Shaded text box fill color +h[<dx>/<dy>/][<shade>] */
+	if (gmt_get_modifier_n(GMT, arg, 'h', string, sizeof(string))) {	/* Shaded text box fill color +h[<dx>/<dy>/][<shade>] */
 		strcpy (I->sfill, "gray50");	/* Default shade color */
 		I->soff[GMT_X] = GMT->session.u2u[GMT_PT][GMT_INCH] * GMT_FRAME_CLEARANCE;	/* Default is 4p */
 		I->soff[GMT_Y] = -I->soff[GMT_X];	/* Set the shadow offsets [default is (4p, -4p)] */
@@ -616,22 +616,22 @@ GMT_LOCAL unsigned int movie_parse_common_item_attributes (struct GMT_CTRL *GMT,
 		}
 		else if (string[0]) {	/* Gave an argument to +h */
 			char txt_a[GMT_LEN64] = {""}, txt_b[GMT_LEN64] = {""}, txt_c[GMT_LEN64] = {""};
-			int n = sscanf (string, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+			int n = gmt_sscanf_n(string, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 			if (n == 1)	/* Just got a new fill */
-				strcpy (I->sfill, txt_a);
+				gmt_strcpy_n(I->sfill, sizeof(I->sfill), txt_a);
 			else if (n == 2) {	/* Just got a new offset */
 				if (gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, I->soff) < 0) n_errors++;
 			}
 			else if (n == 3) {	/* Got offset and fill */
 				I->soff[GMT_X] = gmt_M_to_inch (GMT, txt_a);
 				I->soff[GMT_Y] = gmt_M_to_inch (GMT, txt_b);
-				strcpy (I->sfill, txt_c);
+				gmt_strcpy_n(I->sfill, sizeof(I->sfill), txt_c);
 			}
 			else n_errors++;
 		}
 		if (gmt_getfill (GMT, I->sfill, &fill)) n_errors++;
 	}
-	if (gmt_get_modifier (arg, 'j', placement)) {	/* Placement on canvas for this item */
+	if (gmt_get_modifier_n(GMT, arg, 'j', placement, sizeof(placement))) {	/* Placement on canvas for this item */
 		if (I->kind == 'L')	/* Default label placement is top left of canvas */
 			gmt_just_validate (GMT, placement, "TL");
 		else if (strchr ("abc", I->kind))	/* Default circular progress indicator placement is top right of canvas */
@@ -640,12 +640,12 @@ GMT_LOCAL unsigned int movie_parse_common_item_attributes (struct GMT_CTRL *GMT,
 			gmt_just_validate (GMT, placement, "BC");
 		I->justify = gmt_just_decode (GMT, placement, PSL_NO_DEF);
 	}
-	if (gmt_get_modifier (arg, 'o', string))	/* Offset of refpoint */
+	if (gmt_get_modifier_n(GMT, arg, 'o', string, sizeof(string)))	/* Offset of refpoint */
 		if (gmt_get_pair (GMT, string, GMT_PAIR_DIM_DUP, I->off) < 0) n_errors++;
-	if (gmt_get_modifier (arg, 'p', I->pen) && I->pen[0]) {	/* Primary pen */
+	if (gmt_get_modifier_n(GMT, arg, 'p', I->pen, sizeof(I->pen)) && I->pen[0]) {	/* Primary pen */
 		if (gmt_getpen (GMT, I->pen, &pen)) n_errors++;
 	}
-	if (gmt_get_modifier (arg, 't', I->format) && !I->format[0]) {
+	if (gmt_get_modifier_n(GMT, arg, 't', I->format, sizeof(I->format)) && !I->format[0]) {
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Option -%c: +t not given any format\n", option);
 		n_errors++;
 	}
@@ -673,7 +673,7 @@ GMT_LOCAL unsigned int movie_parse_common_item_attributes (struct GMT_CTRL *GMT,
 		}
 		I->kind = toupper ((int)I->kind);	/* Use upper case B-F to indicate that labeling is requested */
 		I->n_labels = (strchr ("EF", I->kind)) ? 2 : 1;
-		if (I->mode == MOVIE_LABEL_IS_ELAPSED && (gmt_get_modifier (arg, 's', string) || gmt_get_modifier (arg, 'z', string))) {
+		if (I->mode == MOVIE_LABEL_IS_ELAPSED && (gmt_get_modifier_n(GMT, arg, 's', string, sizeof(string)) || gmt_get_modifier_n(GMT, arg, 'z', string, sizeof(string)))) {
 			/* Changed from +z to +s but we do backwards compatibility here */
 			/* Gave frame time length-scale */
 			I->scale = atof (string);
@@ -737,7 +737,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 						GMT_Report (API, GMT_MSG_COMPAT, "Option -A[+l<loop>][+s<stride>] is deprecated - use -F instead\n");
 						Ctrl->F.active[MOVIE_GIF] = Ctrl->F.active[MOVIE_PNG] = Ctrl->animate = true;	/* Old -A implies -Fpng */
 						pos = 0;	/* Reset to start of new word */
-						while (gmt_getmodopt (GMT, 'A', c, "ls", &pos, p, &n_errors) && n_errors == 0) {
+						while (gmt_getmodopt_n(GMT, 'A', c, "ls", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 							switch (p[0]) {
 								case 'l':	/* Specify loops */
 									Ctrl->F.loop = true;
@@ -824,7 +824,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 					else if ((c = strstr (arg, "+i")))	/* Got dimensions in dpi units */
 						c[0] = '\0';	/* Chop off modifier */
 					if (c) {	/* Got modifier and sides in dpi or dpc -C<width>x<height>x<dpu>[+c|i] */
-						if ((n = sscanf (arg, "%[^x]x%[^x]x%lg", txt_a, txt_b, &Ctrl->C.dim[GMT_Z])) != 3) {
+						if ((n = gmt_sscanf_n(arg, "%[^x]x%[^x]x%lg", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), &Ctrl->C.dim[GMT_Z])) != 3) {
 							GMT_Report (API, GMT_MSG_ERROR, "Option -C: Requires dimensions in pixels and either +c or +i for dots per unit\n");
 							n_errors++;
 						}
@@ -838,7 +838,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 						Ctrl->C.dim[GMT_Y] = atof (txt_b) / Ctrl->C.dim[GMT_Z];
 						Ctrl->C.unit = c[1];	/* Save inch or cm unit */
 					}
-					else if ((n = sscanf (arg, "%[^x]x%[^x]x%lg", txt_a, txt_b, &Ctrl->C.dim[GMT_Z])) != 3) {
+					else if ((n = gmt_sscanf_n(arg, "%[^x]x%[^x]x%lg", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), &Ctrl->C.dim[GMT_Z])) != 3) {
 						GMT_Report (API, GMT_MSG_ERROR, "Option -C: Requires name of a known format or give width x height x dpu string\n");
 						n_errors++;
 					}
@@ -862,7 +862,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->E.active);
 				if ((c = gmt_first_modifier (GMT, opt->arg, "dfg"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'E', c, "dfg", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'E', c, "dfg", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'd':	/* Duration of entire title/fade sequence */
 								Ctrl->E.duration = movie_get_n_frames (GMT, &p[1], Ctrl->D.framerate, "4s");
@@ -899,7 +899,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 					do_view = false;
 					pos = 0;	/* Reset to start of new word */
 					o = NULL;
-					while (gmt_getmodopt (GMT, 'F', c, "liostv", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'F', c, "liostv", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'l':	/* Specify loops for GIF */
 								Ctrl->F.loop = true;
@@ -989,7 +989,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 						n_errors++;
 					}
 					else	/* Pen is valid, just copy verbatim */
-						strncpy (Ctrl->G.pen, &c[2], GMT_LEN64);
+						gmt_strcpy_n(Ctrl->G.pen, sizeof(Ctrl->G.pen), &c[2]);
 					c[0] = '\0';	/* Chop off options */
 					Ctrl->G.mode |= 1;
 				}
@@ -1019,7 +1019,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 				frames = 0;
 				if ((c = gmt_first_modifier (GMT, opt->arg, "fgp"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'K', c, "fgp", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'K', c, "fgp", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'f':	/* In/out fades */
 								k = (p[1] && strchr ("io", p[1])) ? 2 : 1;	/* Did we get a common fade or different for in/out? */
@@ -1073,7 +1073,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->M.active);
 				if ((c = gmt_first_modifier (GMT, opt->arg, "rv"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'M', c, "rv", &pos, p, &n_errors) && n_errors == 0) {	
+					while (gmt_getmodopt_n(GMT, 'M', c, "rv", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {	
 						switch (p[0]) {
 							case 'r':	/* Gave specific resolution for master frame */
 								Ctrl->M.dpu = atof (&p[2]);
@@ -1137,13 +1137,13 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 				I = &Ctrl->item[MOVIE_ITEM_IS_PROG_INDICATOR][T];	/* Shorthand for the current progress indicator item */
 				I->kind = (opt->arg[0] && strchr ("abcdef", opt->arg[0])) ? opt->arg[0] : 'a';	/* This is a progress indicator item [Default to a] */
 				n_errors += movie_parse_common_item_attributes (GMT, 'P', opt->arg, I);
-				if (gmt_get_modifier (opt->arg, 'G', I->fill2) && I->fill2[0]) {	/* Secondary fill */
+				if (gmt_get_modifier_n(GMT, opt->arg, 'G', I->fill2, sizeof(I->fill2)) && I->fill2[0]) {	/* Secondary fill */
 					if (gmt_getfill (GMT, I->fill2, &fill)) n_errors++;
 				}
-				if (gmt_get_modifier (opt->arg, 'P', I->pen2) && I->pen2[0]) {	/* Secondary pen */
+				if (gmt_get_modifier_n(GMT, opt->arg, 'P', I->pen2, sizeof(I->pen2)) && I->pen2[0]) {	/* Secondary pen */
 					if (gmt_getpen (GMT, I->pen2, &pen)) n_errors++;
 				}
-				if (gmt_get_modifier (opt->arg, 'w', string))	/* Progress indicator dimension (length or width) */
+				if (gmt_get_modifier_n(GMT, opt->arg, 'w', string, sizeof(string)))	/* Progress indicator dimension (length or width) */
 					I->width = gmt_M_to_inch (GMT, string);
 				switch (I->kind) {	/* Deal with any missing required attributes for each progress indicator type */
 					case 'b':	case 'B':	 n_errors += movie_get_item_two_pens (GMT, Ctrl, opt->arg, I); break;	/* Progress ring */
@@ -1189,7 +1189,7 @@ static int parse (struct GMT_CTRL *GMT, struct MOVIE_CTRL *Ctrl, struct GMT_OPTI
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->T.active);
 				if ((c = gmt_first_modifier (GMT, opt->arg, "pswW"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'T', c, "pswW", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'T', c, "pswW", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'p':	/* Set a fixed precision in frame naming ###### */
 								Ctrl->T.precision = atoi (&p[1]);
@@ -1461,7 +1461,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 	one_frame = (Ctrl->M.active && Ctrl->M.exit);	/* true if we want to create a single master plot only (no frames nor animations) */
 	if (Ctrl->C.unit == 'c') Ctrl->C.dim[GMT_Z] *= 2.54;		/* Since gs requires dots per inch but we gave dots per cm */
 	else if (Ctrl->C.unit == 'p') Ctrl->C.dim[GMT_Z] *= 72.0;	/* Since gs requires dots per inch but we gave dots per point */
-	strcpy (frame_products, movie_raster_format[Ctrl->F.transparent]);	/* psconvert code for the desired PNG image type */
+	gmt_strcpy_n(frame_products, sizeof(frame_products), movie_raster_format[Ctrl->F.transparent]);	/* psconvert code for the desired PNG image type */
 
 	for (k = MOVIE_ITEM_IS_LABEL; k <= MOVIE_ITEM_IS_PROG_INDICATOR; k++) {
 		/* Compute auto label placement */
@@ -1532,7 +1532,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 
 		if (Ctrl->F.active[MOVIE_GIF]) {	/* Ensure we have the GraphicsMagick executable "gm" installed in the path */
 			if (gmt_check_executable (GMT, "gm", "version", "www.GraphicsMagick.org", line)) {
-				sscanf (line, "%*s %s %*s", version);
+				gmt_sscanf_n(line, "%*s %s %*s", version, sizeof(version));
 				GMT_Report (API, GMT_MSG_INFORMATION, "GraphicsMagick %s found.\n", version);
 			}
 			else {
@@ -1543,7 +1543,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		}
 		if (Ctrl->F.active[MOVIE_MP4] || Ctrl->F.active[MOVIE_WEBM]) {	/* Ensure we have FFmpeg installed */
 			if (gmt_check_executable (GMT, "ffmpeg", "-version", "FFmpeg developers", line)) {
-				sscanf (line, "%*s %*s %s %*s", version);
+				gmt_sscanf_n(line, "%*s %*s %s %*s", version, sizeof(version));
 				GMT_Report (API, GMT_MSG_INFORMATION, "FFmpeg %s found.\n", version);
 			}
 			else {
@@ -1597,15 +1597,15 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 #else
 			if (Ctrl->W.dir[0] == '/')	/* Absolute path under *nix|macOS */
 #endif
-				strcpy (workdir, Ctrl->W.dir);	/* Use exactly as given */
+				gmt_strcpy_n(workdir, sizeof(workdir), Ctrl->W.dir);	/* Use exactly as given */
 			else	/* Gave a relative path */
-				sprintf (workdir, "%s/%s", topdir, Ctrl->W.dir);
+				snprintf(workdir, sizeof(workdir), "%s/%s", topdir, Ctrl->W.dir);
 		}
 		else 	/* Make one in the official temp directory based on N.prefix */
-			sprintf (workdir, "%s/%s", API->tmp_dir, Ctrl->N.prefix);
+			snprintf(workdir, sizeof(workdir), "%s/%s", API->tmp_dir, Ctrl->N.prefix);
 	}
 	else	/* Use a subdirectory of the current directory */
-		sprintf (workdir, "%s/%s", topdir, Ctrl->N.prefix);
+		snprintf(workdir, sizeof(workdir), "%s/%s", topdir, Ctrl->N.prefix);
 
 	{	/* Block to check for existing workdir */
 		struct stat S;
@@ -1633,7 +1633,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 
 	if (!access ("gmt.conf", R_OK)) {	/* User has a gmt.conf file in the top directory that needs to be shared with the jobs */
 		has_conf = true;
-		sprintf (conf_file, "%s/gmt.conf", topdir);
+		snprintf(conf_file, sizeof(conf_file), "%s/gmt.conf", topdir);
 		gmt_replace_backslash_in_path (conf_file);
 		if (Ctrl->In.mode == GMT_DOS_MODE)	/* Make it suitable for DOS command line copying */
 			gmt_strrepc (conf_file, '/', '\\');
@@ -1662,22 +1662,22 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 	/* We use DATADIR to include the top and working directory so any files we supply or create can be found while inside frame directory */
 
 	if (GMT->session.DATADIR)	/* Prepend initial and subdir as new datadirs to the existing search list */
-		sprintf (datadir, "%s,%s,%s", topdir, cwd, GMT->session.DATADIR);	/* Start with topdir */
+		snprintf(datadir, sizeof(datadir), "%s,%s,%s", topdir, cwd, GMT->session.DATADIR);	/* Start with topdir */
 	else	/* Set the initial and prefix subdirectory as data dirs */
-		sprintf (datadir, "%s,%s", topdir, cwd);
+		snprintf(datadir, sizeof(datadir), "%s,%s", topdir, cwd);
 
 	gmt_replace_backslash_in_path (datadir);	/* Since we will be fprintf the path we must use // for a slash */
 	gmt_replace_backslash_in_path (workdir);
 
 	/* Make a path to workdir that works on current architecture (for command line calls) */
-	strncpy (tmpwpath, workdir, PATH_MAX);
+	gmt_strcpy_n(tmpwpath, sizeof(tmpwpath), workdir);
 	if (Ctrl->In.mode == GMT_DOS_MODE)		/* On Windows to do remove a file in a subdir one need to use back slashes */
 		gmt_strrepc (tmpwpath, '/', '\\');
 
 	/* Create the initialization file with settings common to all frames */
 
 	n_written = (n_frames > 0);
-	sprintf (init_file, "movie_init.%s", extension[Ctrl->In.mode]);
+	snprintf(init_file, sizeof(init_file), "movie_init.%s", extension[Ctrl->In.mode]);
 	GMT_Report (API, GMT_MSG_INFORMATION, "Create parameter initiation script %s\n", init_file);
 	if ((fp = fopen (init_file, "w")) == NULL) {
 		GMT_Report (API, GMT_MSG_ERROR, "Unable to create file %s - exiting\n", init_file);
@@ -1685,7 +1685,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		Return (GMT_ERROR_ON_FOPEN);
 	}
 
-	sprintf (string, "Static parameters set for animation sequence %s", Ctrl->N.prefix);
+	snprintf(string, sizeof(string), "Static parameters set for animation sequence %s", Ctrl->N.prefix);
 	gmt_set_comment (fp, Ctrl->In.mode, string);
 	gmt_set_dvalue (fp, Ctrl->In.mode, "MOVIE_WIDTH",  Ctrl->C.dim[GMT_X], Ctrl->C.unit);
 	gmt_set_dvalue (fp, Ctrl->In.mode, "MOVIE_HEIGHT", Ctrl->C.dim[GMT_Y], Ctrl->C.unit);
@@ -1698,7 +1698,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 			if (gmt_is_gmtmodule (line, "begin")) continue;		/* Skip gmt begin */
 			if (gmt_is_gmtmodule (line, "end")) continue;		/* Skip gmt end */
 			if (strstr (line, "#!/")) continue;			/* Skip any leading shell incantation */
-			if (strchr (line, '\n') == NULL) strcat (line, "\n");	/* In case the last line misses a newline */
+			if (strchr (line, '\n') == NULL) gmt_strcat_n(line, sizeof(line), "\n");	/* In case the last line misses a newline */
 			fprintf (fp, "%s", line);				/* Just copy the line as is */
 		}
 		fclose (Ctrl->I.fp);	/* Done reading the include script */
@@ -1719,7 +1719,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		if (Ctrl->S[MOVIE_PREFLIGHT].PS)	/* Just got a PS file, nothing to do */
 			fclose (Ctrl->S[MOVIE_PREFLIGHT].fp);
 		else {	/* Run the preflight script */
-			sprintf (pre_file, "movie_preflight.%s", extension[Ctrl->In.mode]);
+			snprintf(pre_file, sizeof(pre_file), "movie_preflight.%s", extension[Ctrl->In.mode]);
 			is_classic = gmt_script_is_classic (GMT, Ctrl->S[MOVIE_PREFLIGHT].fp);
 			if (is_classic) {
 				GMT_Report (API, GMT_MSG_ERROR, "Your preflight file %s is not in GMT modern node - exiting\n", pre_file);
@@ -1755,7 +1755,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 				}
 				else if (!strstr (line, "#!/"))	 {	/* Skip any leading shell incantation since already placed by gmt_set_script */
 					if (gmt_is_gmt_end_show (line)) sprintf (line, "gmt end\n");		/* Eliminate show from gmt end in this script */
-					else if (strchr (line, '\n') == NULL) strcat (line, "\n");	/* In case the last line misses a newline */
+					else if (strchr (line, '\n') == NULL) gmt_strcat_n(line, sizeof(line), "\n");	/* In case the last line misses a newline */
 					fprintf (fp, "%s", line);	/* Just copy the line as is */
 				}
 			}
@@ -1770,8 +1770,8 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 			}
 #endif
 			/* Run the pre-flight now which may or may not create a <timefile> needed later via -T, as well as a background plot */
-			sprintf (cmd, "%s %s", sys_cmd_wait[Ctrl->In.mode], pre_file);
-			if ((error = system (cmd))) {
+			snprintf(cmd, sizeof(cmd), "%s %s", sys_cmd_wait[Ctrl->In.mode], pre_file);
+			if ((error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd)))) {
 				GMT_Report (API, GMT_MSG_ERROR, "Running preflight script %s returned error %d - exiting.\n", pre_file, error);
 				fclose (Ctrl->In.fp);
 				error = GMT_RUNTIME_ERROR;
@@ -1810,9 +1810,9 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 				goto out_of_here;
 			}
 			if (GMT->common.f.active[GMT_IN])
-				sprintf (cmd, "-T%s -o1 -f%s --GMT_HISTORY=readonly T = %s", Ctrl->T.file, GMT->common.f.string, output);
+				snprintf(cmd, sizeof(cmd), "-T%s -o1 -f%s --GMT_HISTORY=readonly T = %s", Ctrl->T.file, GMT->common.f.string, output);
 			else
-				sprintf (cmd, "-T%s -o1 --GMT_HISTORY=readonly T = %s", Ctrl->T.file, output);
+				snprintf(cmd, sizeof(cmd), "-T%s -o1 --GMT_HISTORY=readonly T = %s", Ctrl->T.file, output);
 			GMT_Report (API, GMT_MSG_INFORMATION, "Calling gmtmath with args %s\n", cmd);
 			GMT->current.setting.verbose = GMT_MSG_ERROR;	/* So we don't get unwanted verbosity from gmtmath */
   			if (GMT_Call_Module (API, "gmtmath", GMT_MODULE_CMD, cmd)) {	/* Some sort of failure */
@@ -1896,7 +1896,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		if (Ctrl->S[MOVIE_POSTFLIGHT].PS)	/* Just got a PS file, nothing to do */
 			fclose (Ctrl->S[MOVIE_POSTFLIGHT].fp);
 		else {	/* Must run postflight script */
-			sprintf (post_file, "movie_postflight.%s", extension[Ctrl->In.mode]);
+			snprintf(post_file, sizeof(post_file), "movie_postflight.%s", extension[Ctrl->In.mode]);
 			is_classic = gmt_script_is_classic (GMT, Ctrl->S[MOVIE_POSTFLIGHT].fp);
 			if (is_classic) {
 				GMT_Report (API, GMT_MSG_ERROR, "Your postflight file %s is not in GMT modern node - exiting\n", post_file);
@@ -1932,7 +1932,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 				}
 				else if (!strstr (line, "#!/"))	{	/* Skip any leading shell incantation since already placed */
 					if (gmt_is_gmt_end_show (line)) sprintf (line, "gmt end\n");		/* Eliminate show from gmt end in this script */
-					else if (strchr (line, '\n') == NULL) strcat (line, "\n");	/* In case the last line misses a newline */
+					else if (strchr (line, '\n') == NULL) gmt_strcat_n(line, sizeof(line), "\n");	/* In case the last line misses a newline */
 					fprintf (fp, "%s", line);	/* Just copy the line as is */
 				}
 			}
@@ -1947,7 +1947,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 				}
 #endif
 			/* Run post-flight now before dealing with the loop so the overlay exists */
-			sprintf (cmd, "%s %s", sys_cmd_wait[Ctrl->In.mode], post_file);
+			snprintf(cmd, sizeof(cmd), "%s %s", sys_cmd_wait[Ctrl->In.mode], post_file);
 			if ((error = run_script (cmd))) {
 				GMT_Report (API, GMT_MSG_ERROR, "Running postflight script %s returned error %d - exiting.\n", post_file, error);
 				fclose (Ctrl->In.fp);
@@ -2003,7 +2003,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		}
 	}
 
-	if (Ctrl->Q.active) strcat (frame_products, MOVIE_DEBUG_FORMAT);	/* Want to save original PS file for debug */
+	if (Ctrl->Q.active) gmt_strcat_n(frame_products, sizeof(frame_products), MOVIE_DEBUG_FORMAT);	/* Want to save original PS file for debug */
 
 	if (Ctrl->E.active) {
 		/* The title/fade sequence will add more frames to the job.  However, we do not want the frame number
@@ -2016,17 +2016,17 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 			frame = i_frame + Ctrl->T.start_frame;	/* Actual frame number */
 			if (one_frame && frame != Ctrl->M.frame) continue;	/* Just doing a single frame for debugging */
 			sprintf (state_tag, "%*.*d", precision, precision, frame);
-			sprintf (state_prefix, "movie_params_%s", state_tag);
-			sprintf (param_file, "%s.%s", state_prefix, extension[Ctrl->In.mode]);
+			snprintf(state_prefix, sizeof(state_prefix), "movie_params_%s", state_tag);
+			snprintf(param_file, sizeof(param_file), "%s.%s", state_prefix, extension[Ctrl->In.mode]);
 			if ((fp = fopen (param_file, "w")) == NULL) {
 				GMT_Report (API, GMT_MSG_ERROR, "Unable to create frame parameter file %s - exiting\n", param_file);
 				fclose (Ctrl->In.fp);
 				error = GMT_ERROR_ON_FOPEN;
 				goto out_of_here;
 			}
-			sprintf (state_prefix, "Parameter file for pre-frame %s", state_tag);
+			snprintf(state_prefix, sizeof(state_prefix), "Parameter file for pre-frame %s", state_tag);
 			gmt_set_comment (fp, Ctrl->In.mode, state_prefix);
-			sprintf (state_prefix, "%s_%s", Ctrl->N.prefix, state_tag);
+			snprintf(state_prefix, sizeof(state_prefix), "%s_%s", Ctrl->N.prefix, state_tag);
 			gmt_set_tvalue (fp, Ctrl->In.mode, false, "MOVIE_NAME", state_prefix);	/* Current frame name prefix */
 			if (i_frame < Ctrl->E.fade[GMT_IN])	/* During title fade-in */
 				fade_level = 50 * (1.0 + cos (M_PI * i_frame / Ctrl->E.fade[GMT_IN]));
@@ -2038,7 +2038,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 			fclose (fp);	/* Done writing this parameter file */
 		}
 
-		sprintf (intro_file, "movie_intro.%s", extension[Ctrl->In.mode]);
+		snprintf(intro_file, sizeof(intro_file), "movie_intro.%s", extension[Ctrl->In.mode]);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Create movie intro frame script %s\n", intro_file);
 		if ((fp = fopen (intro_file, "w")) == NULL) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to create movie intro script file %s - exiting\n", intro_file);
@@ -2046,16 +2046,16 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 			error = GMT_ERROR_ON_FOPEN;
 			goto out_of_here;
 		}
-		sprintf (extra, "A+M+r,N+f%s", gmt_place_var (Ctrl->In.mode, "MOVIE_FADE"));	/* No cropping, image size is fixed, possibly fading */
-		if (Ctrl->E.fill) {strcat (extra, "+k"); strcat (extra, Ctrl->E.fill);}	/* Chose another fade color than black */
+		snprintf(extra, sizeof(extra), "A+M+r,N+f%s", gmt_place_var (Ctrl->In.mode, "MOVIE_FADE"));	/* No cropping, image size is fixed, possibly fading */
+		if (Ctrl->E.fill) {gmt_strcat_n(extra, sizeof(extra), "+k"); gmt_strcat_n(extra, sizeof(extra), Ctrl->E.fill);}	/* Chose another fade color than black */
 		if (Ctrl->E.PS) {	/* Need to place a background title first (which will be in parent dir when loop script is run) */
-			strcat (extra, ",Mb../../");
-			strcat (extra, Ctrl->E.file);
+			gmt_strcat_n(extra, sizeof(extra), ",Mb../../");
+			gmt_strcat_n(extra, sizeof(extra), Ctrl->E.file);
 		}
 		if (Ctrl->H.active) {	/* Must pass the DownScaleFactor option to psconvert */
 			char htxt[GMT_LEN16] = {""};
 			sprintf (htxt, ",H%d", Ctrl->H.factor);
-			strcat (extra, htxt);
+			gmt_strcat_n(extra, sizeof(extra), htxt);
 		}
 		gmt_set_script (fp, Ctrl->In.mode);					/* Write 1st line of a script */
 		gmt_set_comment (fp, Ctrl->In.mode, "Movie intro frame loop script");
@@ -2094,7 +2094,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 				}
 				else if (!strstr (line, "#!/")) {		/* Skip any leading shell incantation since already placed */
 					if (gmt_is_gmt_end_show (line)) sprintf (line, "gmt end\n");		/* Eliminate show from gmt end in this script */
-					else if (strchr (line, '\n') == NULL) strcat (line, "\n");	/* In case the last line misses a newline */
+					else if (strchr (line, '\n') == NULL) gmt_strcat_n(line, sizeof(line), "\n");	/* In case the last line misses a newline */
 					fprintf (fp, "%s", line);	/* Just copy the line as is */
 				}
 			}
@@ -2136,17 +2136,17 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		frame = data_frame = i_frame + Ctrl->T.start_frame;	/* The frame is normally same as data_frame number */
 		if (one_frame && (frame + Ctrl->E.duration) != Ctrl->M.frame) continue;	/* Just doing a single frame for debugging */
 		sprintf (state_tag, "%*.*d", precision, precision, frame + Ctrl->E.duration);
-		sprintf (state_prefix, "movie_params_%s", state_tag);
-		sprintf (param_file, "%s.%s", state_prefix, extension[Ctrl->In.mode]);
+		snprintf(state_prefix, sizeof(state_prefix), "movie_params_%s", state_tag);
+		snprintf(param_file, sizeof(param_file), "%s.%s", state_prefix, extension[Ctrl->In.mode]);
 		if ((fp = fopen (param_file, "w")) == NULL) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to create frame parameter file %s - exiting\n", param_file);
 			fclose (Ctrl->In.fp);
 			error = GMT_ERROR_ON_FOPEN;
 			goto out_of_here;
 		}
-		sprintf (state_prefix, "Parameter file for frame %s", state_tag);
+		snprintf(state_prefix, sizeof(state_prefix), "Parameter file for frame %s", state_tag);
 		gmt_set_comment (fp, Ctrl->In.mode, state_prefix);
-		sprintf (state_prefix, "%s_%s", Ctrl->N.prefix, state_tag);
+		snprintf(state_prefix, sizeof(state_prefix), "%s_%s", Ctrl->N.prefix, state_tag);
 		gmt_set_tvalue (fp, Ctrl->In.mode, false, "MOVIE_NAME", state_prefix);	/* Current frame name prefix */
 
 		if (Ctrl->K.active) {	/* Must stay on either first or last actual frame repeatedly to fade in/out the first/last true frame plot */
@@ -2174,7 +2174,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 			gmt_set_tvalue (fp, Ctrl->In.mode, false, "MOVIE_BACKGROUND", "");		/* Nothing */
 		if (Ctrl->F.transparent && Ctrl->F.active[MOVIE_GIF]) place_background = false;	/* Only place background once if transparent images */
 		for (col = 0; col < n_values; col++) {	/* Derive frame variables from <timefile> in each parameter file */
-			sprintf (string, "MOVIE_COL%u", col);
+			snprintf(string, sizeof(string), "MOVIE_COL%u", col);
 			gmt_set_value (GMT, fp, Ctrl->In.mode, col, string, D->table[0]->segment[0]->data[col][data_frame]);
 		}
 		if (issue_col0_par) gmt_set_ivalue (fp, Ctrl->In.mode, false, "MOVIE_COL0", data_frame);	/* Same as current frame number */
@@ -2186,7 +2186,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 				trail = orig;
 				while ((word = strsep (&trail, Ctrl->T.sep)) != NULL) {
 					if (*word != '\0') {	/* Skip empty strings */
-						sprintf (string, "MOVIE_WORD%u", col++);
+						snprintf(string, sizeof(string), "MOVIE_WORD%u", col++);
 						gmt_set_tvalue (fp, Ctrl->In.mode, false, string, word);
 					}
 				}
@@ -2208,11 +2208,11 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 					I = &Ctrl->item[k][T];	/* Shorthand for this item */
 					/* Set selected font: Prepend + if user specified a font, else just give current default font */
 					if (I->font.size > 0.0)	/* Users selected font */
-						sprintf (font, "+%s", gmt_putfont (GMT, &I->font));
+						snprintf(font, sizeof(font), "+%s", gmt_putfont (GMT, &I->font));
 					else	/* Default font */
-						sprintf (font, "%s", gmt_putfont (GMT, F));
+						snprintf(font, sizeof(font), "%s", gmt_putfont (GMT, F));
 					/* Place kind|x|y|t|width|just|clearance_x|clearance_Y|pen|pen2|fill|fill2|box|box_X|box_Y|sfill|font|txt in MOVIE_{LABEL|PROG_INDICATOR}_ARG */
-					sprintf (label, "MOVIE_%c: %c|%g|%g|%g|%g|%d|%g|%g|%s|%s|%s|%s|%d|%g|%g|%s|%s|", which[k], I->kind, I->x, I->y, t, I->width,
+					snprintf(label, sizeof(label), "MOVIE_%c: %c|%g|%g|%g|%g|%d|%g|%g|%s|%s|%s|%s|%d|%g|%g|%s|%s|", which[k], I->kind, I->x, I->y, t, I->width,
 						I->justify, I->clearance[GMT_X], I->clearance[GMT_Y], I->pen, I->pen2, I->fill, I->fill2, I->box, I->soff[GMT_X], I->soff[GMT_Y], I->sfill, font);
 					string[0] = '\0';
 					for (p = 0; p < I->n_labels; p++) {	/* Here, n_labels is 0 (no labels), 1 (just at the current time) or 2 (start/end times) */
@@ -2220,21 +2220,21 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 							use_frame = (p == 0) ? 0 : n_frames - 1;
 						else	/* Current frame only */
 							use_frame = data_frame;
-						if (I->kind == 'F' && p == 0) strcat (label, "-R");	/* We will write a functioning -R option to plot the time-axis */
+						if (I->kind == 'F' && p == 0) gmt_strcat_n(label, sizeof(label), "-R");	/* We will write a functioning -R option to plot the time-axis */
 						t = use_frame / (n_frames - 1.0);	/* Relative time 0-1 for selected frame */
 						if (I->mode == MOVIE_LABEL_IS_FRAME) {	/* Place a frame counter */
 							if (I->format[0] && movie_valid_format (I->format, 'd'))	/* Set as integer */
-								sprintf (string, I->format, (int)use_frame);
+								snprintf(string, sizeof(string), I->format, (int)use_frame);
 							else if (I->format[0])	/* Set as floating point */
-								sprintf (string, I->format, (double)use_frame);
+								snprintf(string, sizeof(string), I->format, (double)use_frame);
 							else	/* Default to the frame tag string format */
 								sprintf (string, "%*.*d", precision, precision, use_frame);
 						}
 						else if (I->mode == MOVIE_LABEL_IS_PERCENT) {	/* Place a percent counter */
 							if (I->format[0] && movie_valid_format (I->format, 'd'))	/* Set as integer */
-								sprintf (string, I->format, (int)irint (100.0 * t));
+								snprintf(string, sizeof(string), I->format, (int)irint (100.0 * t));
 							else if (I->format[0])	/* Set as floating point */
-								sprintf (string, I->format, (100.0 * t));
+								snprintf(string, sizeof(string), I->format, (100.0 * t));
 							else	/* Default to xxx % */
 								sprintf (string, "%3d%%", (int)irint (100.0 * t));
 						}
@@ -2246,10 +2246,10 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 							hh = urint (fmod (L_col, 24.0));	L_col = (L_col - hh) / 24.0;	/* Get seconds and switch to days */
 							dd = urint (L_col);
 							switch (I->ne) {
-								case 4: 	sprintf (string, I->format, dd, hh, mm, ss); break;
-								case 3: 	sprintf (string, I->format, hh, mm, ss); break;
-								case 2: 	sprintf (string, I->format, mm, ss); break;
-								case 1: 	sprintf (string, I->format, ss); break;
+								case 4: 	snprintf(string, sizeof(string), I->format, dd, hh, mm, ss); break;
+								case 3: 	snprintf(string, sizeof(string), I->format, hh, mm, ss); break;
+								case 2: 	snprintf(string, sizeof(string), I->format, mm, ss); break;
+								case 1: 	snprintf(string, sizeof(string), I->format, ss); break;
 							}
 						}
 						else if (I->mode == MOVIE_LABEL_IS_COL_C) {	/* Format a floatingpoint number */
@@ -2261,17 +2261,17 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 								else
 									gmt_format_calendar (GMT, date, clock, &GMT->current.plot.calclock.date, &GMT->current.plot.calclock.clock, upper_case[k], flavor[k], L_col);
 								if (GMT->current.plot.calclock.clock.skip)
-									sprintf (string, "%s", date);
+									snprintf(string, sizeof(string), "%s", date);
 								else if (GMT->current.plot.calclock.date.skip)
-									sprintf (string, "%s", clock);
+									snprintf(string, sizeof(string), "%s", clock);
 								else
-									sprintf (string, "%s%c%s", date, spacer, clock);
+									snprintf(string, sizeof(string), "%s%c%s", date, spacer, clock);
 							}
 							else {	/* Regular floating point (or latitude, etc.) */
 								if (I->format[0] && movie_valid_format (I->format, 'd'))	/* Set as an integer */
-									sprintf (string, I->format, (int)irint (L_col));
+									snprintf(string, sizeof(string), I->format, (int)irint (L_col));
 								else if (I->format[0])	/* Set as floating point */
-									sprintf (string, I->format, L_col);
+									snprintf(string, sizeof(string), I->format, L_col);
 								else	/* Uses standard formatting*/
 									gmt_ascii_format_one (GMT, string, L_col, type);
 							}
@@ -2287,21 +2287,21 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 								GMT_Report (API, GMT_MSG_ERROR, "Requested word number %d for label was not found - label skippedL\n", I->col);
 								continue;
 							}
-							strcpy (L_txt, word);
+							gmt_strcpy_n(L_txt, sizeof(L_txt), word);
 							gmt_M_str_free (orig);
 							if (I->format[0])	/* Use the given string format */
-								sprintf (string, I->format, L_txt);
+								snprintf(string, sizeof(string), I->format, L_txt);
 							else	/* Plot as is */
-								strcpy (string, L_txt);
+								gmt_strcpy_n(string, sizeof(string), L_txt);
 						}
 						else if (I->mode == MOVIE_LABEL_IS_STRING)	/* Place a fixed string */
-							strcpy (string, I->format);
-						strcat (label, string);
+							gmt_strcpy_n(string, sizeof(string), I->format);
+						gmt_strcat_n(label, sizeof(label), string);
 						if (I->kind == 'F' && p == 0)
-							strcat (label, "/");
-						else if (p < (I->n_labels-1)) strcat (label, ";");
+							gmt_strcat_n(label, sizeof(label), "/");
+						else if (p < (I->n_labels-1)) gmt_strcat_n(label, sizeof(label), ";");
 					}
-					if (I->kind == 'F') strcat (label, "/0/1");
+					if (I->kind == 'F') gmt_strcat_n(label, sizeof(label), "/0/1");
 					gmt_set_comment (fp, Ctrl->In.mode, label);
 				}
 			}
@@ -2314,7 +2314,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		char master_file[GMT_LEN32] = {""};
 		bool is_title = (Ctrl->M.frame < Ctrl->E.duration);
 		/* Because format may differ and name will differ we just make a special script for this job */
-		sprintf (master_file, "movie_master.%s", extension[Ctrl->In.mode]);
+		snprintf(master_file, sizeof(master_file), "movie_master.%s", extension[Ctrl->In.mode]);
 		GMT_Report (API, GMT_MSG_INFORMATION, "Create master frame script %s\n", master_file);
 		if ((fp = fopen (master_file, "w")) == NULL) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to create loop frame script file %s - exiting\n", master_file);
@@ -2334,43 +2334,43 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 			 * stale content it had from an earlier phase (typically the intro-script construction,
 			 * which already contains ",N+f..."), which then caused psconvert's -N option to be
 			 * duplicated once -G was also processed below. */
-			sprintf (extra, "A+M+r,N+f%s", gmt_place_var (Ctrl->In.mode, "MOVIE_FADE"));	/* No cropping, image size is fixed, possibly fading */
-			if (Ctrl->E.fill) {strcat (extra, "+k"); strcat (extra, Ctrl->E.fill);}	/* Chose another fade color than black */
+			snprintf(extra, sizeof(extra), "A+M+r,N+f%s", gmt_place_var (Ctrl->In.mode, "MOVIE_FADE"));	/* No cropping, image size is fixed, possibly fading */
+			if (Ctrl->E.fill) {gmt_strcat_n(extra, sizeof(extra), "+k"); gmt_strcat_n(extra, sizeof(extra), Ctrl->E.fill);}	/* Chose another fade color than black */
 		}
 		else if (Ctrl->K.active) {
-			sprintf (extra, "A+M+r,N+f%s", gmt_place_var (Ctrl->In.mode, "MOVIE_FADE"));	/* No cropping, image size is fixed, but fading may be in effect for some frames */
-			if (Ctrl->K.fill) {strcat (extra, "+k"); strcat (extra, Ctrl->K.fill);}	/* Chose another fade color than black */
+			snprintf(extra, sizeof(extra), "A+M+r,N+f%s", gmt_place_var (Ctrl->In.mode, "MOVIE_FADE"));	/* No cropping, image size is fixed, but fading may be in effect for some frames */
+			if (Ctrl->K.fill) {gmt_strcat_n(extra, sizeof(extra), "+k"); gmt_strcat_n(extra, sizeof(extra), Ctrl->K.fill);}	/* Chose another fade color than black */
 		}
 		else
 			sprintf (extra, "A+M+r");	/* No cropping, image size is fixed */
 		if (Ctrl->G.active) {	/* Want to set a fixed background canvas color and/or outline - we do this via the psconvert -N option */
-			if (!Ctrl->K.active && !is_title) strcat (extra, ",N");	/* Need to switch to the -N option first, unless already using N+f for fading [Bug #8322] */
-			if (Ctrl->G.mode & 1) strcat (extra, "+p"), strcat (extra, Ctrl->G.pen);
-			if (Ctrl->G.mode & 2) strcat (extra, "+g"), strcat (extra, Ctrl->G.fill);
+			if (!Ctrl->K.active && !is_title) gmt_strcat_n(extra, sizeof(extra), ",N");	/* Need to switch to the -N option first, unless already using N+f for fading [Bug #8322] */
+			if (Ctrl->G.mode & 1) gmt_strcat_n(extra, sizeof(extra), "+p"), gmt_strcat_n(extra, sizeof(extra), Ctrl->G.pen);
+			if (Ctrl->G.mode & 2) gmt_strcat_n(extra, sizeof(extra), "+g"), gmt_strcat_n(extra, sizeof(extra), Ctrl->G.fill);
 		}
 		if (is_title) {	/* Master frame is from the title sequence */
 			if (Ctrl->E.PS) {	/* Need to place a background title first (which will be in parent dir when loop script is run) */
-				strcat (extra, ",Mb../../");
-				strcat (extra, Ctrl->E.file);
+				gmt_strcat_n(extra, sizeof(extra), ",Mb../../");
+				gmt_strcat_n(extra, sizeof(extra), Ctrl->E.file);
 			}
 		}
 		else {	/* master is from main sequence */
 			if (!access ("movie_background.ps", R_OK))	/* Need to place a background layer first (which is in parent dir when loop script is run) */
-				strcat (extra, ",Mb../movie_background.ps");
+				gmt_strcat_n(extra, sizeof(extra), ",Mb../movie_background.ps");
 			else if (Ctrl->S[MOVIE_PREFLIGHT].PS) {	/* Got a background PS layer directly */
-				strcat (extra, ",Mb../../");
-				strcat (extra, Ctrl->S[MOVIE_PREFLIGHT].file);
+				gmt_strcat_n(extra, sizeof(extra), ",Mb../../");
+				gmt_strcat_n(extra, sizeof(extra), Ctrl->S[MOVIE_PREFLIGHT].file);
 			}
 			if (!access ("movie_foreground.ps", R_OK))	/* Need to append foreground layer at end (which is in parent dir when script is run) */
-				strcat (extra, ",Mf../movie_foreground.ps");
+				gmt_strcat_n(extra, sizeof(extra), ",Mf../movie_foreground.ps");
 			else if (Ctrl->S[MOVIE_POSTFLIGHT].PS) {	/* Got a foreground PS layer directly */
-				strcat (extra, ",Mf../../");
-				strcat (extra, Ctrl->S[MOVIE_POSTFLIGHT].file);
+				gmt_strcat_n(extra, sizeof(extra), ",Mf../../");
+				gmt_strcat_n(extra, sizeof(extra), Ctrl->S[MOVIE_POSTFLIGHT].file);
 			}
 		}
 		if (Ctrl->H.active) {	/* Must pass the DownScaleFactor option to psconvert */
 			sprintf (line, ",H%d", Ctrl->H.factor);
-			strcat (extra, line);
+			gmt_strcat_n(extra, sizeof(extra), line);
 		}
 		gmt_set_script (fp, Ctrl->In.mode);					/* Write 1st line of a script */
 		gmt_set_comment (fp, Ctrl->In.mode, "Master frame loop script");
@@ -2430,7 +2430,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 					}
 					else if (!strstr (line, "#!/")) {		/* Skip any leading shell incantation since already placed */
 						if (gmt_is_gmt_end_show (line)) sprintf (line, "gmt end\n");		/* Eliminate show from gmt end in this script */
-						else if (strchr (line, '\n') == NULL) strcat (line, "\n");	/* In case the last line misses a newline */
+						else if (strchr (line, '\n') == NULL) gmt_strcat_n(line, sizeof(line), "\n");	/* In case the last line misses a newline */
 						fprintf (fp, "%s", line);	/* Just copy the line as is */
 					}
 				}
@@ -2459,7 +2459,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 						sprintf (line, "gmt end\n");	/* Eliminate show from gmt end in this script */
 						Ctrl->M.view = true;			/* Backwards compatibility: Use +v modifier instead */
 					}
-					else if (strchr (line, '\n') == NULL) strcat (line, "\n");	/* In case the last line misses a newline */
+					else if (strchr (line, '\n') == NULL) gmt_strcat_n(line, sizeof(line), "\n");	/* In case the last line misses a newline */
 					fprintf (fp, "%s", line);	/* Just copy the line as is */
 				}
 			}
@@ -2491,7 +2491,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 			goto out_of_here;
 		}
 #endif
-		sprintf (cmd, "%s %s %*.*d", sys_cmd_nowait[Ctrl->In.mode], master_file, precision, precision, Ctrl->M.frame);
+		snprintf(cmd, sizeof(cmd), "%s %s %*.*d", sys_cmd_nowait[Ctrl->In.mode], master_file, precision, precision, Ctrl->M.frame);
 		if ((error = run_script (cmd))) {
 			GMT_Report (API, GMT_MSG_ERROR, "Running script %s returned error %d - exiting.\n", cmd, error);
 			fclose (Ctrl->In.fp);
@@ -2531,8 +2531,8 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 			}
 			if (!Ctrl->Q.active) {	/* Delete the entire directory */
 				/* Delete the entire working directory with batch jobs and tmp files */
-				sprintf (line, "%s %s\n", rmdir[Ctrl->In.mode], tmpwpath);
-				if ((error = system (line))) {
+				snprintf(line, sizeof(line), "%s %s\n", rmdir[Ctrl->In.mode], tmpwpath);
+				if ((error = (gmt_strfull(line, sizeof(line)) ? GMT_RUNTIME_ERROR : system(line)))) {
 					GMT_Report (API, GMT_MSG_ERROR, "Deleting the working directory %s returned error %d.\n", workdir, error);
 					error = GMT_RUNTIME_ERROR;
 					goto out_of_here;
@@ -2549,7 +2549,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 
 	/* Now build the main loop script from the mainscript */
 
-	sprintf (main_file, "movie_frame.%s", extension[Ctrl->In.mode]);
+	snprintf(main_file, sizeof(main_file), "movie_frame.%s", extension[Ctrl->In.mode]);
 	GMT_Report (API, GMT_MSG_INFORMATION, "Create main movie frame script %s\n", main_file);
 	if ((fp = fopen (main_file, "w")) == NULL) {
 		GMT_Report (API, GMT_MSG_ERROR, "Unable to create loop frame script file %s - exiting\n", main_file);
@@ -2558,35 +2558,35 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		goto out_of_here;
 	}
 	if (Ctrl->K.active) {
-		sprintf (extra, "A+M+r,N+f%s", gmt_place_var (Ctrl->In.mode, "MOVIE_FADE"));	/* No cropping, image size is fixed, but fading may be in effect for some frames */
-		if (Ctrl->K.fill) {strcat (extra, "+k"); strcat (extra, Ctrl->K.fill);}	/* Chose another fade color than black */
+		snprintf(extra, sizeof(extra), "A+M+r,N+f%s", gmt_place_var (Ctrl->In.mode, "MOVIE_FADE"));	/* No cropping, image size is fixed, but fading may be in effect for some frames */
+		if (Ctrl->K.fill) {gmt_strcat_n(extra, sizeof(extra), "+k"); gmt_strcat_n(extra, sizeof(extra), Ctrl->K.fill);}	/* Chose another fade color than black */
 	}
 	else
 		sprintf (extra, "A+M+r");	/* No cropping, image size is fixed */
 	if (Ctrl->G.active) {	/* Want to set a fixed background canvas color and/or outline - we do this via the psconvert -N option */
-		if (!Ctrl->K.active) strcat (extra, ",N");	/* Need to switch to the -N option first */
-		if (Ctrl->G.mode & 1) strcat (extra, "+p"), strcat (extra, Ctrl->G.pen);
-		if (Ctrl->G.mode & 2) strcat (extra, "+g"), strcat (extra, Ctrl->G.fill);
+		if (!Ctrl->K.active) gmt_strcat_n(extra, sizeof(extra), ",N");	/* Need to switch to the -N option first */
+		if (Ctrl->G.mode & 1) gmt_strcat_n(extra, sizeof(extra), "+p"), gmt_strcat_n(extra, sizeof(extra), Ctrl->G.pen);
+		if (Ctrl->G.mode & 2) gmt_strcat_n(extra, sizeof(extra), "+g"), gmt_strcat_n(extra, sizeof(extra), Ctrl->G.fill);
 	}
 	if (!access ("movie_background.ps", R_OK)) {	/* Need to place a background layer first (which will be in parent dir when loop script is run) */
 		layers = true;
 	}
 	else if (Ctrl->S[MOVIE_PREFLIGHT].PS) {	/* Got a background PS layer directly */
-		strcat (extra, ",Mb../../");
-		strcat (extra, Ctrl->S[MOVIE_PREFLIGHT].file);
+		gmt_strcat_n(extra, sizeof(extra), ",Mb../../");
+		gmt_strcat_n(extra, sizeof(extra), Ctrl->S[MOVIE_PREFLIGHT].file);
 	}
 	if (!access ("movie_foreground.ps", R_OK)) {	/* Need to append foreground layer at end (which will be in parent dir when script is run) */
-		strcat (extra, ",Mf../movie_foreground.ps");
+		gmt_strcat_n(extra, sizeof(extra), ",Mf../movie_foreground.ps");
 		layers = true;
 	}
 	else if (Ctrl->S[MOVIE_POSTFLIGHT].PS) {	/* Got a foreground PS layer directly */
-		strcat (extra, ",Mf../../");
-		strcat (extra, Ctrl->S[MOVIE_POSTFLIGHT].file);
+		gmt_strcat_n(extra, sizeof(extra), ",Mf../../");
+		gmt_strcat_n(extra, sizeof(extra), Ctrl->S[MOVIE_POSTFLIGHT].file);
 	}
 	if (Ctrl->H.active) {	/* Must pass the DownScaleFactor option to psconvert */
 		char htxt[GMT_LEN16] = {""};
 		sprintf (htxt, ",H%d", Ctrl->H.factor);
-		strcat (extra, htxt);
+		gmt_strcat_n(extra, sizeof(extra), htxt);
 	}
 	gmt_set_script (fp, Ctrl->In.mode);					/* Write 1st line of a script */
 	gmt_set_comment (fp, Ctrl->In.mode, "Main frame loop script");
@@ -2616,7 +2616,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		else if (!strstr (line, "#!/")) {		/* Skip any leading shell incantation since already placed */
 			if (gmt_is_gmt_end_show (line)) sprintf (line, "gmt end\n");		/* Eliminate show from gmt end in this script */
 			else if (strchr (line, '\n') == NULL)	/* In case the last line misses a newline */
-				strcat (line, "\n");
+				gmt_strcat_n(line, sizeof(line), "\n");
 			fprintf (fp, "%s", line);	/* Just copy the line as is */
 		}
 	}
@@ -2661,15 +2661,15 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		while (n_frames_not_started && n_cores_unused) {	/* Launch new jobs if possible */
 #ifdef WIN32
 			if (Ctrl->In.mode < 2)		/* A bash or csh run from Windows. Need to call via "start" to get parallel */
-				sprintf (cmd, "start /B %s %s %*.*d", sys_cmd_nowait[Ctrl->In.mode], script_file, precision, precision, frame);
+				snprintf(cmd, sizeof(cmd), "start /B %s %s %*.*d", sys_cmd_nowait[Ctrl->In.mode], script_file, precision, precision, frame);
 			else						/* Running batch, so no need for the above trick */
-				sprintf (cmd, "%s %s %*.*d &", sys_cmd_nowait[Ctrl->In.mode], script_file, precision, precision, frame);
+				snprintf(cmd, sizeof(cmd), "%s %s %*.*d &", sys_cmd_nowait[Ctrl->In.mode], script_file, precision, precision, frame);
 #else		/* Regular Linux/macOS shell behavior */
-			sprintf (cmd, "%s %s %*.*d &", sys_cmd_nowait[Ctrl->In.mode], script_file, precision, precision, frame);
+			snprintf(cmd, sizeof(cmd), "%s %s %*.*d &", sys_cmd_nowait[Ctrl->In.mode], script_file, precision, precision, frame);
 #endif
 
 			GMT_Report (API, GMT_MSG_DEBUG, "Launch script for frame %*.*d\n", precision, precision, frame);
-			if ((error = system (cmd))) {
+			if ((error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd)))) {
 				GMT_Report (API, GMT_MSG_ERROR, "Running script %s returned error %d - aborting.\n", cmd, error);
 				error = GMT_RUNTIME_ERROR;
 				goto out_of_here;
@@ -2687,7 +2687,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 			if (status[k].completed) continue;	/* Already finished with this frame */
 			if (!status[k].started) continue;	/* Not started this frame yet */
 			/* Here we can check if the frame job has completed by looking for the PNG product */
-			sprintf (png_file, "%s_%*.*d.%s", Ctrl->N.prefix, precision, precision, Ctrl->T.start_frame+k, MOVIE_RASTER_EXTENSION);
+			snprintf(png_file, sizeof(png_file), "%s_%*.*d.%s", Ctrl->N.prefix, precision, precision, Ctrl->T.start_frame+k, MOVIE_RASTER_EXTENSION);
 			if (access (png_file, F_OK)) continue;	/* Not found yet */
 			n_frames_completed++;		/* One more frame completed */
 			status[k].completed = true;	/* Flag this frame as completed */
@@ -2718,22 +2718,22 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		files[0] = '*';
 		if (Ctrl->F.skip) {	/* Only use every stride file */
 			if (Ctrl->F.stride == 2 || Ctrl->F.stride == 20 || Ctrl->F.stride == 200 || Ctrl->F.stride == 2000)
-				strcat (files, "[02468]");
+				gmt_strcat_n(files, sizeof(files), "[02468]");
 			else if (Ctrl->F.stride == 5 || Ctrl->F.stride == 50 || Ctrl->F.stride == 500 || Ctrl->F.stride == 5000)
-				strcat (files, "[05]");
+				gmt_strcat_n(files, sizeof(files), "[05]");
 			else	/* 10, 100, 1000, etc */
-				strcat (files, "[0]");
+				gmt_strcat_n(files, sizeof(files), "[0]");
 			if (Ctrl->F.stride > 1000)
-				strcat (files, "000");
+				gmt_strcat_n(files, sizeof(files), "000");
 			else if (Ctrl->F.stride > 100)
-				strcat (files, "00");
+				gmt_strcat_n(files, sizeof(files), "00");
 			else if (Ctrl->F.stride > 10)
-				strcat (files, "0");
+				gmt_strcat_n(files, sizeof(files), "0");
 		}
-		sprintf (cmd, "gm convert -delay %u -loop %u +dither \"%s%c%s_%s.%s\" \"%s.gif\"", delay, Ctrl->F.loops, tmpwpath, dir_sep, Ctrl->N.prefix, files, MOVIE_RASTER_EXTENSION, Ctrl->N.prefix);
+		snprintf(cmd, sizeof(cmd), "gm convert -delay %u -loop %u +dither \"%s%c%s_%s.%s\" \"%s.gif\"", delay, Ctrl->F.loops, tmpwpath, dir_sep, Ctrl->N.prefix, files, MOVIE_RASTER_EXTENSION, Ctrl->N.prefix);
 		gmt_sleep (MOVIE_PAUSE_A_SEC);	/* Wait 1 second to ensure all files are synced before building the movie */
 		GMT_Report (API, GMT_MSG_NOTICE, "Running: %s\n", cmd);
-		if ((error = system (cmd))) {
+		if ((error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd)))) {
 			GMT_Report (API, GMT_MSG_ERROR, "Running GIF conversion returned error %d - exiting.\n", error);
 			error = GMT_RUNTIME_ERROR;
 			goto out_of_here;
@@ -2745,7 +2745,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		if (Ctrl->A.exact) {	/* Need to get an exact fit */
 			double video_duration = n_frames / Ctrl->D.framerate;	/* We can easily compute the animation length in seconds */
 			/* Create ffprobe arguments to get duration of audio track in seconds */
-			sprintf (cmd, "-i %s -show_entries format=duration -v quiet -of csv=\"p=0\"", Ctrl->A.file);
+			snprintf(cmd, sizeof(cmd), "-i %s -show_entries format=duration -v quiet -of csv=\"p=0\"", Ctrl->A.file);
 			GMT_Report (API, GMT_MSG_INFORMATION, "Running: ffprobe %s\n", cmd);
 			if (gmt_run_process_get_first_line (GMT, "ffprobe", cmd, line))	/* Success */
 				Ctrl->A.duration = atof (line);
@@ -2760,10 +2760,10 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 				goto out_of_here;
 			}
 			/* Create audio options for ffmpeg to include the audiofile but first scale it by adio_stretch so it fits the length of the animation */
-			sprintf (audio_option, " -i %s -af atempo=%lg", Ctrl->A.file, audio_stretch);
+			snprintf(audio_option, sizeof(audio_option), " -i %s -af atempo=%lg", Ctrl->A.file, audio_stretch);
 		}
 		else if (Ctrl->A.file)	/* No stretching - just include the audio file as is */
-			sprintf (audio_option, " -i %s", Ctrl->A.file);
+			snprintf(audio_option, sizeof(audio_option), " -i %s", Ctrl->A.file);
 	}
 	if (Ctrl->F.active[MOVIE_MP4]) {
 		/* Set up system call to FFmpeg (which we know exists) */
@@ -2776,12 +2776,12 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		else
 			sprintf (extra, "quiet");
 		sprintf (png_file, "%%0%dd", precision);
-		sprintf (cmd, "ffmpeg %s -loglevel %s -f image2 -framerate %g -y -i \"%s%c%s_%s.%s\"%s -vcodec libx264 %s -pix_fmt yuv420p %s.mp4",
+		snprintf(cmd, sizeof(cmd), "ffmpeg %s -loglevel %s -f image2 -framerate %g -y -i \"%s%c%s_%s.%s\"%s -vcodec libx264 %s -pix_fmt yuv420p %s.mp4",
 			(Ctrl->F.i_options[MOVIE_MP4]) ? Ctrl->F.i_options[MOVIE_MP4] : "", extra, Ctrl->D.framerate, tmpwpath, dir_sep, Ctrl->N.prefix, png_file, MOVIE_RASTER_EXTENSION, audio_option,
 			(Ctrl->F.options[MOVIE_MP4]) ? Ctrl->F.options[MOVIE_MP4] : "", Ctrl->N.prefix);
 		gmt_sleep (MOVIE_PAUSE_A_SEC);	/* Wait 1 second to ensure all files are synced before building the movie */
 		GMT_Report (API, GMT_MSG_NOTICE, "Running: %s\n", cmd);
-		if ((error = system (cmd))) {
+		if ((error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd)))) {
 			GMT_Report (API, GMT_MSG_ERROR, "Running FFmpeg conversion to MP4 returned error %d - exiting.\n", error);
 			error = GMT_RUNTIME_ERROR;
 			goto out_of_here;
@@ -2809,12 +2809,12 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 		else
 			sprintf (extra, "quiet");
 		sprintf (png_file, "%%0%dd", precision);
-		sprintf (cmd, "ffmpeg %s -loglevel %s -f image2 -framerate %g -y -i \"%s%c%s_%s.%s\"%s -vcodec %s %s -pix_fmt %s %s.webm",
+		snprintf(cmd, sizeof(cmd), "ffmpeg %s -loglevel %s -f image2 -framerate %g -y -i \"%s%c%s_%s.%s\"%s -vcodec %s %s -pix_fmt %s %s.webm",
 			(Ctrl->F.i_options[MOVIE_MP4]) ? Ctrl->F.i_options[MOVIE_MP4] : "", extra, Ctrl->D.framerate, tmpwpath, dir_sep, Ctrl->N.prefix, png_file, MOVIE_RASTER_EXTENSION, audio_option, vpx[Ctrl->F.transparent],
 			(Ctrl->F.options[MOVIE_WEBM]) ? Ctrl->F.options[MOVIE_WEBM] : "", pix_fmt[Ctrl->F.transparent], Ctrl->N.prefix);
 		gmt_sleep (MOVIE_PAUSE_A_SEC);	/* Wait 1 second to ensure all files are synced before building the movie */
 		GMT_Report (API, GMT_MSG_NOTICE, "Running: %s\n", cmd);
-		if ((error = system (cmd))) {
+		if ((error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd)))) {
 			GMT_Report (API, GMT_MSG_ERROR, "Running FFmpeg conversion to webM returned error %d - exiting.\n", error);
 			error = GMT_RUNTIME_ERROR;
 			goto out_of_here;
@@ -2832,7 +2832,7 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 	}
 
 	/* Prepare the cleanup script */
-	sprintf (cleanup_file, "movie_cleanup.%s", extension[Ctrl->In.mode]);
+	snprintf(cleanup_file, sizeof(cleanup_file), "movie_cleanup.%s", extension[Ctrl->In.mode]);
 	if ((fp = fopen (cleanup_file, "w")) == NULL) {
 		GMT_Report (API, GMT_MSG_ERROR, "Unable to create cleanup file %s - exiting\n", cleanup_file);
 		error = GMT_ERROR_ON_FOPEN;
@@ -2866,10 +2866,10 @@ EXTERN_MSC int GMT_movie (void *V_API, int mode, void *args) {
 	if (!Ctrl->Q.active) {
 		/* Run cleanup script at the end */
 		if (Ctrl->In.mode == GMT_DOS_MODE)
-			error = system (cleanup_file);
+			error = (gmt_strfull(cleanup_file, sizeof(cleanup_file)) ? GMT_RUNTIME_ERROR : system(cleanup_file));
 		else {
-			sprintf (cmd, "%s %s", sys_cmd_nowait[Ctrl->In.mode], cleanup_file);
-			error = system (cmd);
+			snprintf(cmd, sizeof(cmd), "%s %s", sys_cmd_nowait[Ctrl->In.mode], cleanup_file);
+			error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd));
 		}
 		if (error) {
 			GMT_Report (API, GMT_MSG_ERROR, "Running cleanup script %s returned error %d - exiting.\n", cleanup_file, error);

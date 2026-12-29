@@ -284,7 +284,7 @@ EXTERN_MSC int GMT_mgd77convert (void *V_API, int mode, void *args) {
 
 			if (opt->option != '<') continue;	/* We are only processing filenames here */
 			if ((pos = (int)(strlen (opt->arg) - 4)) < 0) continue;	/* Odd item, skip */
-			strncpy (prefix, opt->arg, PATH_MAX);	/* Make copy of name/file */
+			gmt_strcpy_n(prefix, sizeof(prefix), opt->arg);	/* Make copy of name/file */
 			if (!strncmp (&prefix[pos], ".a77", 4U) || !strncmp (&prefix[pos], ".h77", 4U)) prefix[pos] = 0;	/* Truncate any extension */
 			snprintf (a77_file, PATH_MAX-4, "%s.a77", prefix);
 			snprintf (h77_file, PATH_MAX-4, "%s.h77", prefix);
@@ -364,10 +364,10 @@ EXTERN_MSC int GMT_mgd77convert (void *V_API, int mode, void *args) {
 			MGD77_Free_Dataset (GMT, &D);	/* Free memory allocated by MGD77_Read_File */
 			Return (GMT_DATA_READ_ERROR);
 		}
-		sprintf (file, "%s.%s", M.NGDC_id, MGD77_suffix[Ctrl->T.format]);
+		snprintf(file, sizeof(file), "%s.%s", M.NGDC_id, MGD77_suffix[Ctrl->T.format]);
 		if (Ctrl->F.format == Ctrl->T.format && !(M.path[0] == '/' || M.path[1] == ':')) {
 			GMT_Report (API, GMT_MSG_WARNING, "Input and Output file have same name! Output file will have extension \".new\" appended\n");
-			strcat (file, ".new");	/* To avoid overwriting original file */
+			gmt_strcat_n(file, sizeof(file), ".new");	/* To avoid overwriting original file */
 		}
 		if (!access (file, R_OK)) {	/* File exists */
 			if (Ctrl->T.mode) {	/* Must delete the file first */

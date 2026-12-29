@@ -190,7 +190,8 @@ static int parse (struct GMT_CTRL *GMT, struct GRDROTATER_CTRL *Ctrl, struct GMT
 					break;
 				}
 				/* Only get here if the above cases did not trip */
-				n_items = sscanf (opt->arg, "%[^/]/%[^/]/%[^/]/%s", txt[0], txt[1], txt[2], txt[3]);
+				n_items = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%[^/]/%s", txt[0], sizeof(txt[0]), txt[1], sizeof(txt[1]),
+					txt[2], sizeof(txt[2]), txt[3], sizeof(txt[3]));
 				if (n_items != 4) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -A: Give g, d, <grdfile>, or <west/east/south/north>\n");
 					n_errors++;
@@ -257,7 +258,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDROTATER_CTRL *Ctrl, struct GMT
 					break;
 				}
 				/* Not a file */
-				k = sscanf (opt->arg, "%[^/]/%[^/]/%s", txt_a, txt_b, txt_c);
+				k = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), txt_c, sizeof(txt_c));
 				if (k == 3) {	/* Gave -Ttstart/tstop/tinc[+n] or possibly ancient -Tlon/lat/angle */
 					if (gmt_M_compat_check (GMT, 4) && !gave_e) {	/* No -E|e so likely ancient syntax */
 						GMT_Report (API, GMT_MSG_COMPAT, "-T<lon>/<lat>/<angle> is deprecated; use -E<lon>/<lat>/<angle> instead.\n");
@@ -588,7 +589,7 @@ EXTERN_MSC int GMT_grdrotater (void *V_API, int mode, void *args) {
 		if (!Ctrl->N.active && not_global) {
 			char dfile[PATH_MAX] = {""}, *file = NULL;
 			if (Ctrl->T.n_times > 1) {
-				sprintf (dfile, Ctrl->D.file, Ctrl->T.value[t]);
+				snprintf(dfile, sizeof(dfile), Ctrl->D.file, Ctrl->T.value[t]);
 				file = dfile;
 			}
 			else
@@ -717,7 +718,7 @@ EXTERN_MSC int GMT_grdrotater (void *V_API, int mode, void *args) {
 			snprintf (G_rot->header->remark, GMT_GRID_REMARK_LEN160, "Grid reconstructed using R[lon lat omega] = %g %g %g for time %g", plon, plat, pw, Ctrl->T.value[t]);
 		if (GMT_Set_Comment (API, GMT_IS_GRID, GMT_COMMENT_IS_OPTION | GMT_COMMENT_IS_COMMAND, options, G_rot)) Return (API->error);
 		if (Ctrl->T.n_times > 1)	/* Use template to create name */
-			sprintf (gfile, Ctrl->G.file, Ctrl->T.value[t]);
+			snprintf(gfile, sizeof(gfile), Ctrl->G.file, Ctrl->T.value[t]);
 		else
 			strncpy (gfile, Ctrl->G.file, PATH_MAX-1);
 		if (GMT_Write_Data (API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_AND_DATA, NULL, gfile, G_rot) != GMT_NOERROR) {

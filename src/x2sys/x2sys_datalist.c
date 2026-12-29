@@ -197,7 +197,7 @@ GMT_LOCAL bool x2sysdatalist_load_adjustments (struct GMT_CTRL *GMT, char *DIR, 
 	FILE *fp = NULL;
 	struct X2SYS_ADJUST *adj = NULL;
 
-	sprintf (file, "%s/%s/%s.%s.adj", DIR, TAG, track, column);
+	snprintf(file, sizeof(file), "%s/%s/%s.%s.adj", DIR, TAG, track, column);
 	if ((fp = gmt_fopen (GMT, file, "r")) == NULL) return false;	/* Nuthin' to read */
 
 	adj = gmt_M_memory (GMT, NULL, 1, struct X2SYS_ADJUST);
@@ -495,7 +495,7 @@ EXTERN_MSC int GMT_x2sys_datalist (void *V_API, int mode, void *args) {
 		}
 
 		if (Ctrl->E.active) {	/* Insert a segment header between files */
-			sprintf (GMT->current.io.segment_header, "%s\n", trk_name[trk_no]);
+			snprintf(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), "%s\n", trk_name[trk_no]);
 			GMT_Put_Record (API, GMT_WRITE_SEGMENT_HEADER, NULL);
 		}
 
@@ -548,10 +548,10 @@ EXTERN_MSC int GMT_x2sys_datalist (void *V_API, int mode, void *args) {
 						if (gmt_M_is_dnan (out[ocol]))
 							sprintf (text, "NaN");
 						else
-							sprintf (text, s->info[s->out_order[ocol]].format, out[ocol]);
+							snprintf(text, sizeof(text), s->info[s->out_order[ocol]].format, out[ocol]);
 					}
-					if (ocol) strcat (fmt_record, GMT->current.setting.io_col_separator);
-					strcat (fmt_record, text);
+					if (ocol) gmt_strcat_n(fmt_record, sizeof(fmt_record), GMT->current.setting.io_col_separator);
+					gmt_strcat_n(fmt_record, sizeof(fmt_record), text);
 				}
 			}
 			GMT_Put_Record (API, GMT_WRITE_DATA, Out);

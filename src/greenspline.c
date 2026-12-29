@@ -415,7 +415,7 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 				}
 				if (opt->arg[0] == 'g' && opt->arg[1] == '/') {	/* Got -Rg/zmin/zmax */
 					Ctrl->R3.range[0] = 0.0;	Ctrl->R3.range[1] = 360.0;	Ctrl->R3.range[2] = -90.0;	Ctrl->R3.range[3] = 90.0;
-					n_items = sscanf (&opt->arg[2], "%[^/]/%s", txt[4], txt[5]);
+					n_items = gmt_sscanf_n(&opt->arg[2], "%[^/]/%s", txt[4], sizeof(txt[4]), txt[5], sizeof(txt[5]));
 					if (n_items != 2) {
 						GMT_Report (API, GMT_MSG_ERROR, "Option -Rg/z0/z1: Append the z-range\n");
 						n_errors++;
@@ -430,7 +430,7 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 				}
 				if (opt->arg[0] == 'd' && opt->arg[1] == '/') {	/* Got -Rd/zmin/zmax */
 					Ctrl->R3.range[0] = -180.0;	Ctrl->R3.range[1] = 180.0;	Ctrl->R3.range[2] = -90.0;	Ctrl->R3.range[3] = 90.0;
-					n_items = sscanf (&opt->arg[2], "%[^/]/%s", txt[4], txt[5]);
+					n_items = gmt_sscanf_n(&opt->arg[2], "%[^/]/%s", txt[4], sizeof(txt[4]), txt[5], sizeof(txt[5]));
 					if (n_items != 2) {
 						GMT_Report (API, GMT_MSG_ERROR, "Option -Rd/z0/z1: Append the z-range\n");
 						n_errors++;
@@ -455,7 +455,8 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 					break;
 				}
 				/* Only get here if the above cases did not trip */
-				n_items = sscanf (opt->arg, "%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%s", txt[0], txt[1], txt[2], txt[3], txt[4], txt[5]);
+				n_items = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%[^/]/%[^/]/%[^/]/%s", txt[0], sizeof(txt[0]), txt[1], sizeof(txt[1]),
+					txt[2], sizeof(txt[2]), txt[3], sizeof(txt[3]), txt[4], sizeof(txt[4]), txt[5], sizeof(txt[5]));
 				if (!(n_items == 2 || n_items == 4 || n_items == 6)) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -R: Give 2, 4, or 6 coordinates\n");
 					n_errors++;
@@ -514,7 +515,7 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
 				if (strchr (opt->arg, '/') && strstr (opt->arg, "+f") == NULL) {	/* Old-style file deprecated specification */
 					if (gmt_M_compat_check (API->GMT, 5)) {	/* OK */
-						sscanf (&opt->arg[k], "%lf/%s", &Ctrl->C.value, p);
+						gmt_sscanf_n(&opt->arg[k], "%lf/%s", &Ctrl->C.value, p, sizeof(p));
 						Ctrl->C.file = strdup (p);
 					}
 					else {
@@ -532,7 +533,7 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 				}
 				if ((c = gmt_first_modifier (GMT, &opt->arg[k], "cifmMn"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'C', c, "cifmMn", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'C', c, "cifmMn", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'c': Ctrl->C.history |= GMT_SVD_CUMULATIVE; break;
 							case 'i': Ctrl->C.history |= GMT_SVD_INCREMENTAL; break;
@@ -692,7 +693,7 @@ static int parse (struct GMT_CTRL *GMT, struct GREENSPLINE_CTRL *Ctrl, struct GM
 						if (Ctrl->S.value[0] == 0.0)	/* Switch to Parker_1994 since tension is zero */
 							Ctrl->S.mode = PARKER_1994;
 						if ((c = strchr (opt->arg, '+')) != NULL) {
-							while (gmt_strtok (c, "+", &pos, p)) {
+							while (gmt_strtok_n(GMT, c, "+", &pos, p, sizeof(p))) {
 								switch (p[0]) {
 									case 'e':	Ctrl->S.value[2] = atof (&p[1]);	break;	/* Change the truncation error limit */
 									case 'n':	Ctrl->S.value[3] = atof (&p[1]);	break;	/* Change the number of nodes for the spline lookup */
@@ -1587,7 +1588,7 @@ GMT_LOCAL void greenspline_set_filename (char *name, unsigned int k, unsigned in
 	static char *type[3] = {"", "inc", "cum"};
 	while (name[s] != '.') s--;	/* Wind backwards to start of extension */
 	name[s] = '\0';	/* Temporarily chop off extension */
-	sprintf (file, "%s_%s_%*.*d.%s", name, type[mode], width, width, k, &name[s+1]);
+	snprintf(file, PATH_MAX, "%s_%s_%*.*d.%s", name, type[mode], width, width, k, &name[s+1]);
 	name[s] = '.';	/* Restore original name */
 }
 
@@ -2481,7 +2482,7 @@ EXTERN_MSC int GMT_greenspline (void *V_API, int mode, void *args) {
 		M->table[0]->segment[0]->n_rows = nm;
 		M->table[0]->segment[0]->data[GMT_X] = alpha;
 
-		sprintf (header, "N: %" PRIu64 " S: %s G: %s", nm, (Ctrl->C.active) ? "SVD" : "G-J", Ctrl->S.arg);
+		snprintf(header, sizeof(header), "N: %" PRIu64 " S: %s G: %s", nm, (Ctrl->C.active) ? "SVD" : "G-J", Ctrl->S.arg);
 		gmt_insert_tableheader (GMT, M->table[0], header);
 		GMT->current.setting.io_header[GMT_OUT] = true;
 
@@ -2563,10 +2564,10 @@ EXTERN_MSC int GMT_greenspline (void *V_API, int mode, void *args) {
 				sprintf (header, "#lon\t");
 			else
 				sprintf (header, "#x\t");
-			if (dimension > 1) strcat (header, gmt_M_y_is_lat (GMT, GMT_IN) ? "lat\t" : "y\t");
-			if (dimension > 2) strcat (header, "z\t");
-			strcat (header, "obs\tpredict\tdev");
-			if (Ctrl->W.active) strcat (header, "\tchi2");
+			if (dimension > 1) gmt_strcat_n(header, sizeof(header), gmt_M_y_is_lat (GMT, GMT_IN) ? "lat\t" : "y\t");
+			if (dimension > 2) gmt_strcat_n(header, sizeof(header), "z\t");
+			gmt_strcat_n(header, sizeof(header), "obs\tpredict\tdev");
+			if (Ctrl->W.active) gmt_strcat_n(header, sizeof(header), "\tchi2");
 			if (GMT_Set_Comment (API, GMT_IS_DATASET, GMT_COMMENT_IS_COLNAMES, header, E)) {
 				Return (API->error);
 			}
@@ -2780,7 +2781,7 @@ EXTERN_MSC int GMT_greenspline (void *V_API, int mode, void *args) {
 
 				if (Ctrl->C.history & GMT_SVD_CUMULATIVE) {	/* Write out the cumulative solution first */
 					if (strchr (Ctrl->G.file, '%'))	/* Gave a template, use it to write one of the two types of grids */
-						sprintf (file, Ctrl->G.file, (int)e+1);
+						snprintf(file, sizeof(file), Ctrl->G.file, (int)e+1);
 					else	/* Create the appropriate cumulative gridfile name from static file name */
 						greenspline_set_filename (Ctrl->G.file, e, width, GMT_SVD_CUMULATIVE, file);
 					snprintf (Out->header->remark, GMT_GRID_REMARK_LEN160, "%s (-S%s). %s contribution for eigenvalue # %d", method[Ctrl->S.mode], Ctrl->S.arg, mkind[GMT_SVD_CUMULATIVE], (int)e+1);
@@ -2793,7 +2794,7 @@ EXTERN_MSC int GMT_greenspline (void *V_API, int mode, void *args) {
 					gmt_M_grd_loop (GMT, Out, row, col, ij) Out->data[ij] = current[ij] - previous[ij];	/* Incremental improvement since last time */
 					gmt_M_memcpy (previous, current, Out->header->size, gmt_grdfloat);	/* Save current solution which will be previous for next eigenvalue */
 					if (strchr (Ctrl->G.file, '%'))	/* Gave a template, use it to write one of the two types of grids */
-						sprintf (file, Ctrl->G.file, (int)e+1);
+						snprintf(file, sizeof(file), Ctrl->G.file, (int)e+1);
 					else	/* Create the appropriate cumulative gridfile name from static file name */
 						greenspline_set_filename (Ctrl->G.file, e, width, GMT_SVD_INCREMENTAL, file);
 					snprintf (Out->header->remark, GMT_GRID_REMARK_LEN160, "%s (-S%s). %s contribution for eigenvalue # %d", method[Ctrl->S.mode], Ctrl->S.arg, mkind[GMT_SVD_INCREMENTAL], (int)e+1);
@@ -2806,7 +2807,7 @@ EXTERN_MSC int GMT_greenspline (void *V_API, int mode, void *args) {
 			if (Ctrl->E.active) {	/* Compute the history of model misfit as rms */
 				char header[GMT_LEN64] = {""};
 				sprintf (header, "# eigenno\teigenval\tvar_percent\trms");
-				if (Ctrl->W.active) strcat (header, "\tchi2");
+				if (Ctrl->W.active) gmt_strcat_n(header, sizeof(header), "\tchi2");
 				if (GMT_Set_Comment (API, GMT_IS_DATASET, GMT_COMMENT_IS_COLNAMES, header, E)) {
 					Return (API->error);
 				}

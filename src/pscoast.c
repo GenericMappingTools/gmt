@@ -565,10 +565,10 @@ static int parse (struct GMT_CTRL *GMT, struct PSCOAST_CTRL *Ctrl, struct GMT_OP
 		struct GMT_RECORD *Rec = gmt_new_record (GMT, NULL, record);
 		size_t i, j;
 		GMT->current.io.geo.range = GMT_IGNORE_RANGE;	/* wesn is set correctly so don't mess with it during formatting */
-		gmt_ascii_format_col (GMT, text, GMT->common.R.wesn[XLO], GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, "/");
-		gmt_ascii_format_col (GMT, text, GMT->common.R.wesn[XHI], GMT_OUT, GMT_X);	strcat (record, text);	strcat (record, "/");
-		gmt_ascii_format_col (GMT, text, GMT->common.R.wesn[YLO], GMT_OUT, GMT_Y);	strcat (record, text);	strcat (record, "/");
-		gmt_ascii_format_col (GMT, text, GMT->common.R.wesn[YHI], GMT_OUT, GMT_Y);	strcat (record, text);
+		gmt_ascii_format_col (GMT, text, GMT->common.R.wesn[XLO], GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+		gmt_ascii_format_col (GMT, text, GMT->common.R.wesn[XHI], GMT_OUT, GMT_X);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+		gmt_ascii_format_col (GMT, text, GMT->common.R.wesn[YLO], GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);	gmt_strcat_n(record, sizeof(record), "/");
+		gmt_ascii_format_col (GMT, text, GMT->common.R.wesn[YHI], GMT_OUT, GMT_Y);	gmt_strcat_n(record, sizeof(record), text);
 		/* Remove any white space due to selected formatting */
 		for (i = j = 2; i < strlen (record); i++) {
 			if (record[i] == ' ') continue;	/* Skip spaces */
@@ -756,13 +756,13 @@ GMT_LOCAL bool pscoast_proj4_no_x0y0(struct GMT_CTRL *GMT) {
 	char *pch1 = NULL, *pch2 = NULL, token[GMT_LEN64] = {""};
 	char *pStr = strdup(GMT->common.J.proj4string);
 	if ((pch1 = strstr(pStr, "+x_0=")) != NULL) {
-		gmt_strtok (pch1, " \t+", &pos, token);
+		gmt_strtok_n(GMT, pch1, " \t+", &pos, token, sizeof(token));
 		if ((pch2 = strstr(pStr, token)) != NULL) {
 			for (k = 0; k < strlen(token); k++) pch2[k] = ' ';
 		}
 	}
 	if ((pch1 = strstr(pStr, "+y_0=")) != NULL) {
-		pos = 0;	gmt_strtok (pch1, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch1, " \t+", &pos, token, sizeof(token));
 		if ((pch2 = strstr(pStr, token)) != NULL) {
 			for (k = 0; k < strlen(token); k++) pch2[k] = ' ';
 		}
@@ -949,7 +949,7 @@ EXTERN_MSC int GMT_pscoast(void *V_API, int mode, void *args) {
 			GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, header);
 		}
 		else {
-			sprintf (header, "%s extracted from the %s resolution GSHHG version %s database\n", kind[id], shore_resolution[base], version);
+			snprintf(header, sizeof(header), "%s extracted from the %s resolution GSHHG version %s database\n", kind[id], shore_resolution[base], version);
 			GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, header);
 			GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, title);
 			GMT_Put_Record (API, GMT_WRITE_TABLE_HEADER, source);

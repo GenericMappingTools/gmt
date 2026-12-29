@@ -431,15 +431,15 @@ EXTERN_MSC int GMT_originater (void *V_API, int mode, void *args) {
 		if (Ctrl->F.mode) {	/* See if there is a drift file for this hotspot */
 			char path[PATH_MAX] = {""}, file[GMT_LEN64] = {""};
 			uint64_t row;
-			sprintf (file, "%s_drift.txt", hotspot[spot].h->abbrev);
-			strncpy (path, file, PATH_MAX);
+			snprintf(file, sizeof(file), "%s_drift.txt", hotspot[spot].h->abbrev);
+			gmt_strcpy_n(path, sizeof(path), file);
 			if (gmt_access (GMT, path, R_OK)) {	/* Not found in current dir or GMT_DATADIR; check if -F gave an explicit directory */
 				if (strchr (Ctrl->F.file, '/')) {	/* Filename has leading path so we will use that path */
-					strncpy (path, Ctrl->F.file, PATH_MAX);
+					gmt_strcpy_n(path, sizeof(path), Ctrl->F.file);
 					k = strlen (path);
 					while (k && path[k] != '/') k--;	/* Look for last slash  */
 					k++; path[k] = 0;	/* Truncate anything after last slash */
-					strcat (path, file);	/* Prepend path to drift file name */
+					gmt_strcat_n(path, sizeof(path), file);	/* Prepend path to drift file name */
 					if (gmt_access (GMT, path, R_OK)) continue;	/* file do not exist there either */
 				}
 				else	/* No directory given, so nothing to do */
@@ -464,13 +464,13 @@ EXTERN_MSC int GMT_originater (void *V_API, int mode, void *args) {
 
 	hot = gmt_M_memory (GMT, NULL, n_hotspots, struct HOTSPOT_ORIGINATOR);
 
-	sprintf (fmt1, "%s%s%s%s%s%s%s%s%%s", GMT->current.setting.format_float_out, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out,
+	snprintf(fmt1, sizeof(fmt1), "%s%s%s%s%s%s%s%s%%s", GMT->current.setting.format_float_out, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out,
 		GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out, GMT->current.setting.io_col_separator,
 		GMT->current.setting.format_float_out, GMT->current.setting.io_col_separator);
 	if (Ctrl->Z.active)
-		sprintf (fmt2, "%s%%d%s%%d%s%s%s%s", GMT->current.setting.io_col_separator, GMT->current.setting.io_col_separator, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out);
+		snprintf(fmt2, sizeof(fmt2), "%s%%d%s%%d%s%s%s%s", GMT->current.setting.io_col_separator, GMT->current.setting.io_col_separator, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out);
 	else
-		sprintf (fmt2, "%s%%s%s%%d%s%s%s%s", GMT->current.setting.io_col_separator, GMT->current.setting.io_col_separator, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out);
+		snprintf(fmt2, sizeof(fmt2), "%s%%s%s%%d%s%s%s%s", GMT->current.setting.io_col_separator, GMT->current.setting.io_col_separator, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out, GMT->current.setting.io_col_separator, GMT->current.setting.format_float_out);
 	n_input = (Ctrl->Q.active) ? 3 : 5;
 	n_expected_fields = (GMT->common.b.ncol[GMT_IN]) ? GMT->common.b.ncol[GMT_IN] : n_input;
 	if (Ctrl->L.active) {
@@ -683,10 +683,10 @@ EXTERN_MSC int GMT_originater (void *V_API, int mode, void *args) {
 				record[0] = '\0';
 				for (spot = 0; spot < n_max_spots; spot++) {
 					if (Ctrl->Z.active)
-						sprintf (buffer, fmt2, hot[spot].h->id, hot[spot].stage, hot[spot].np_time, hot[spot].np_dist);
+						snprintf(buffer, sizeof(buffer), fmt2, hot[spot].h->id, hot[spot].stage, hot[spot].np_time, hot[spot].np_dist);
 					else
-						sprintf (buffer, fmt2, hot[spot].h->abbrev, hot[spot].stage, hot[spot].np_time, hot[spot].np_dist);
-					strcat (record, buffer);
+						snprintf(buffer, sizeof(buffer), fmt2, hot[spot].h->abbrev, hot[spot].stage, hot[spot].np_time, hot[spot].np_dist);
+					gmt_strcat_n(record, sizeof(record), buffer);
 				}
 				Out->text = record;
 				GMT_Put_Record (API, GMT_WRITE_DATA, Out);

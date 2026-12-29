@@ -237,7 +237,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDMASK_CTRL *Ctrl, struct GMT_OP
 						break;
 					default:	/* Standard out/on/in constant values */
 						j = pos = 0;
-						while (j < GRDMASK_N_CLASSES && (gmt_strtok (opt->arg, "/", &pos, ptr))) {
+						while (j < GRDMASK_N_CLASSES && (gmt_strtok_n(GMT, opt->arg, "/", &pos, ptr, sizeof(ptr)))) {
 							Ctrl->N.mask[j] = grdmask_assign (GMT, ptr);
 							j++;
 						}
@@ -315,7 +315,7 @@ EXTERN_MSC int GMT_grdmask (void *V_API, int mode, void *args) {
 	openmp_int *d_col = NULL, d_row = 0, max_d_col = 0, rowu, colu;
 	uint64_t ij, k, seg;
 
-	char text_item[GMT_LEN64] = {""}, *node_is_set = NULL;
+	char text_item[GMT_BUFSIZ] = {""}, *node_is_set = NULL;
 
 	gmt_grdfloat mask_val[3], value, z_to_set;
 
@@ -375,7 +375,7 @@ EXTERN_MSC int GMT_grdmask (void *V_API, int mode, void *args) {
 			GMT_Report (API, GMT_MSG_INFORMATION, "Nodes completely inside the polygons or on the edge will be set to a polygon ID starting at %ld\n", lrint (z_value + 1.0));
 		}
 		else {
-			sprintf (line, "%s\n", GMT->current.setting.format_float_out);
+			snprintf(line, sizeof(line), "%s\n", GMT->current.setting.format_float_out);
 			GMT_Report (API, GMT_MSG_INFORMATION, "Nodes completely outside the %s will be set to ", msg[k]);
 			(gmt_M_is_dnan (Ctrl->N.mask[GMT_OUTSIDE])) ? GMT_Message (API, GMT_TIME_NONE, "NaN\n") : GMT_Message (API, GMT_TIME_NONE, line, Ctrl->N.mask[GMT_OUTSIDE]);
 			GMT_Report (API, GMT_MSG_INFORMATION, "Nodes completely inside the %s will be set to ", msg[k]);

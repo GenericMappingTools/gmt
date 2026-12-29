@@ -1334,7 +1334,7 @@ static int parse(struct GMT_CTRL *GMT, struct EARTHTIDE_CTRL *Ctrl, struct GMT_O
 
 			case 'C':	/* Requires -G and selects which components should be written as grids */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
-				while ((gmt_strtok(opt->arg, ",", &pos, p)) && Ctrl->C.n_selected < N_COMPS) {
+				while ((gmt_strtok_n(GMT, opt->arg, ",", &pos, p, sizeof(p))) && Ctrl->C.n_selected < N_COMPS) {
 					switch (p[0]) {
 						case 'x': case 'e':		Ctrl->C.selected[X_COMP] = Ctrl->G.do_east = true;	break;
 						case 'y': case 'n':		Ctrl->C.selected[Y_COMP] = Ctrl->G.do_north = true;	break;
@@ -1373,7 +1373,7 @@ static int parse(struct GMT_CTRL *GMT, struct EARTHTIDE_CTRL *Ctrl, struct GMT_O
 				break;
 			case 'L':	/* Location for time-series */
 				n_errors += gmt_M_repeated_module_option(API, Ctrl->L.active);
-				if (sscanf(opt->arg, "%[^/]/%s", txt_a, txt_b) != 2) {
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) != 2) {
 					GMT_Report(API, GMT_MSG_ERROR, "Option -C: Expected -C<lon>/<lat>\n");
 					n_errors++;
 				}
@@ -1514,7 +1514,7 @@ EXTERN_MSC int GMT_earthtide(void *V_API, int mode, void *args) {
 			if (!Ctrl->C.selected[k]) continue;
 			if (!API->external) kk = k;	/* On command line we pick item k from an array of 3 items */
 			if (strstr(Ctrl->G.file[kk], "%s"))
-				sprintf(file, Ctrl->G.file[kk], code[k]);
+				snprintf(file, sizeof(file), Ctrl->G.file[kk], code[k]);
 			else
 				strncpy(file, Ctrl->G.file[kk], PATH_MAX-1);
 

@@ -128,18 +128,18 @@ GMT_LOCAL int x2sys_mggpath_func (char *leg_path, char *leg) {
 
 	/* First look in current directory */
 
-	sprintf (geo_path, "%s.gmt", leg);
+	snprintf(geo_path, sizeof(geo_path), "%s.gmt", leg);
 	if (!access (geo_path, R_OK)) {
-		strcpy (leg_path, geo_path);
+		snprintf(leg_path, PATH_MAX, "%s", geo_path);
 		return (0);
 	}
 
 	/* Then look elsewhere */
 
 	for (id = 0; id < n_mgg_paths; id++) {
-		sprintf (geo_path, "%s/%s.gmt", mgg_path[id], leg);
+		snprintf(geo_path, sizeof(geo_path), "%s/%s.gmt", mgg_path[id], leg);
 		if (!access (geo_path, R_OK)) {
-			strcpy (leg_path, geo_path);
+			snprintf(leg_path, PATH_MAX, "%s", geo_path);
 			return (0);
 		}
 	}
@@ -251,7 +251,7 @@ int x2sys_set_home (struct GMT_CTRL *GMT) {
 
 void x2sys_path (struct GMT_CTRL *GMT, char *fname, char *path) {
 	gmt_M_unused(GMT);
-	sprintf (path, "%s/%s", X2SYS_HOME, fname);
+	snprintf(path, PATH_MAX, "%s/%s", X2SYS_HOME, fname);
 }
 
 FILE *x2sys_fopen (struct GMT_CTRL *GMT, char *fname, char *mode) {
@@ -328,12 +328,12 @@ int x2sys_initialize (struct GMT_CTRL *GMT, char *TAG, char *fname, struct GMT_I
 	X->file_type = X2SYS_ASCII;
 	X->x_col = X->y_col = X->t_col = GMT_NOTSET;
 	X->ms_flag = '>';	/* Default multisegment header flag */
-	sprintf (line, "%s/%s.%s", TAG, fname, X2SYS_FMT_EXT);
+	snprintf(line, sizeof(line), "%s/%s.%s", TAG, fname, X2SYS_FMT_EXT);
 	X->dist_flag = 0;	/* Cartesian distances */
-	sprintf (X->separators, "%s\n", GMT_TOKEN_SEPARATORS);
+	snprintf(X->separators, sizeof(X->separators), "%s\n", GMT_TOKEN_SEPARATORS);
 
 	if ((fp = x2sys_fopen (GMT, line, "r")) == NULL) {	/* Failed, try to deprecated extension instead */
-		sprintf (line, "%s/%s.%s", TAG, fname, X2SYS_FMT_EXT_OLD);
+		snprintf(line, sizeof(line), "%s/%s.%s", TAG, fname, X2SYS_FMT_EXT_OLD);
 		if ((fp = x2sys_fopen (GMT, line, "r")) == NULL) {	/* Even that failed so out of here */
 			gmt_M_free (GMT, X);
 			return (X2SYS_BAD_DEF);
@@ -384,7 +384,8 @@ int x2sys_initialize (struct GMT_CTRL *GMT, char *TAG, char *fname, struct GMT_I
 		}
 		gmt_chop (line);	/* Remove trailing CR or LF */
 
-		is = sscanf (line, "%s %c %c %lf %lf %lf %s %s", X->info[i].name, &X->info[i].intype, &yes_no, &X->info[i].nan_proxy, &X->info[i].scale, &X->info[i].offset, X->info[i].format, cardcol);
+		is = gmt_sscanf_n(line, "%s %c %c %lf %lf %lf %s %s", X->info[i].name, sizeof(X->info[i].name),
+			&X->info[i].intype, &yes_no, &X->info[i].nan_proxy, &X->info[i].scale, &X->info[i].offset, X->info[i].format, sizeof(X->info[i].format), cardcol, sizeof(cardcol));
 		if (X->info[i].intype == 'A') {	/* ASCII Card format */
 			sscanf (cardcol, "%d-%d", &X->info[i].start_col, &X->info[i].stop_col);
 			X->info[i].n_cols = X->info[i].stop_col - X->info[i].start_col + 1;
@@ -489,7 +490,7 @@ int x2sys_pick_fields (struct GMT_CTRL *GMT, char *string, struct X2SYS_INFO *s)
 	strncpy (line, string, GMT_BUFSIZ-1);	/* Make copy for later use */
 	gmt_M_memset (s->use_column, s->n_fields, bool);
 
-	while ((gmt_strtok (line, ",", &pos, p))) {
+	while ((gmt_strtok_n(GMT, line, ",", &pos, p, sizeof(p)))) {
 		j = 0;
 		while (j < s->n_fields && strcmp (p, s->info[j].name)) j++;
 		if (j < s->n_fields) {
@@ -567,8 +568,7 @@ GMT_LOCAL int x2sys_read_record (struct GMT_CTRL *GMT, FILE *fp, double *data, s
 					}
 					gmt_chop (line);	/* Remove trailing CR or LF */
 				}
-				strncpy (buffer, &line[s->info[j].start_col], s->info[j].n_cols);
-				buffer[s->info[j].n_cols] = 0;
+				gmt_substr_n(buffer, sizeof(buffer), &line[s->info[j].start_col], s->info[j].n_cols);
 				if (gmt_scanf (GMT, buffer, G->col_type[GMT_IN][j], &data[j]) == GMT_IS_NAN) data[j] = GMT->session.d_NaN;
 				break;
 
@@ -582,7 +582,7 @@ GMT_LOCAL int x2sys_read_record (struct GMT_CTRL *GMT, FILE *fp, double *data, s
 				}
 				gmt_chop (line);	/* Remove trailing CR or LF */
 				pos = 0;
-				while ((gmt_strtok (line, s->separators, &pos, p)) && k < s->n_fields) {
+				while ((gmt_strtok_n(GMT, line, s->separators, &pos, p, sizeof(p))) && k < s->n_fields) {
 					if (gmt_scanf (GMT, p, G->col_type[GMT_IN][k], &data[k]) == GMT_IS_NAN) data[k] = GMT->session.d_NaN;
 					k++;
 				}
@@ -660,7 +660,7 @@ int x2sys_read_file (struct GMT_CTRL *GMT, char *fname, double ***data, struct X
 
 	strncpy (file, fname, GMT_LEN32-1);
 	if (gmt_file_is_cache (GMT->parent, file)) {	/* Must be a cache file */
-		if (strstr (file, s->suffix) == NULL) {strcat (file, "."); strcat (file, s->suffix); }	/* Must have suffix to download */
+		if (strstr (file, s->suffix) == NULL) {gmt_strcat_n(file, sizeof(file), "."); gmt_strcat_n(file, sizeof(file), s->suffix); }	/* Must have suffix to download */
 		start = gmt_download_file_if_not_found (GMT, file, 0);
 	}
 	if (x2sys_get_data_path (GMT, path, &file[start], s->suffix)) {
@@ -671,7 +671,7 @@ int x2sys_read_file (struct GMT_CTRL *GMT, char *fname, double ***data, struct X
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "x2sys_read_file : Cannot open file %s\n", path);
   		return (-1);
 	}
-	strcpy (s->path, path);
+	gmt_strcpy_n(s->path, sizeof(s->path), path);
 
 	n_alloc = GMT_CHUNK;
 
@@ -734,7 +734,7 @@ int x2sys_read_gmtfile (struct GMT_CTRL *GMT, char *fname, double ***data, struc
 
 	strncpy (file, fname, GMT_LEN32-1);
 	if (gmt_file_is_cache (GMT->parent, file)) {	/* Must be a cache file */
-		if (strstr (file, s->suffix) == NULL) {strcat (file, "."); strcat (file, s->suffix); }	/* Must have suffix to download */
+		if (strstr (file, s->suffix) == NULL) {gmt_strcat_n(file, sizeof(file), "."); gmt_strcat_n(file, sizeof(file), s->suffix); }	/* Must have suffix to download */
 		first = gmt_download_file_if_not_found (GMT, file, 9);
 	}
  	if (n_x2sys_paths) {
@@ -747,11 +747,11 @@ int x2sys_read_gmtfile (struct GMT_CTRL *GMT, char *fname, double ***data, struc
 			s->flags |= 1;
 		}
 		strncpy (name, &file[first], 81U);
-		if (strstr (&file[first], ".gmt")) name[strlen(&file[first])-4] = 0;	/* Name includes .gmt suffix, remove it */
+		if (strstr(&file[first], ".gmt") && strlen(&file[first]) < sizeof(name)) name[strlen(&file[first])-4] = 0;	/* Name includes .gmt suffix, remove it */
 	  	if (x2sys_mggpath_func (path, name)) return (GMT_GRDIO_FILE_NOT_FOUND);
 
 	}
-	strcpy (s->path, path);
+	gmt_strcpy_n(s->path, sizeof(s->path), path);
 	if ((fp = fopen (path, G->r_mode)) == NULL) {
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "x2sys_read_file : Cannot open file %s\n", path);
   		return (-1);
@@ -839,7 +839,7 @@ int x2sys_read_mgd77file (struct GMT_CTRL *GMT, char *fname, double ***data, str
 
 	strncpy (file, fname, GMT_LEN32-1);
 	if (gmt_file_is_cache (GMT->parent, file)) {	/* Must be a cache file */
-		if (strstr (file, s->suffix) == NULL) {strcat (file, "."); strcat (file, s->suffix); }	/* Must have suffix to download */
+		if (strstr (file, s->suffix) == NULL) {gmt_strcat_n(file, sizeof(file), "."); gmt_strcat_n(file, sizeof(file), s->suffix); }	/* Must have suffix to download */
 		first = gmt_download_file_if_not_found (GMT, file, 0);
 	}
   	if (n_x2sys_paths) {
@@ -848,7 +848,7 @@ int x2sys_read_mgd77file (struct GMT_CTRL *GMT, char *fname, double ***data, str
 	}
 	else if (MGD77_Open_File (GMT, &file[first], &MC, 0))
 		return (GMT_GRDIO_FILE_NOT_FOUND);
-	strcpy (s->path, MC.path);
+	gmt_strcpy_n(s->path, sizeof(s->path), MC.path);
 
 	if (MGD77_Read_Header_Record (GMT, &file[first], &MC, &H)) {
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Failure while reading header sequence for cruise %s\n", &file[first]);
@@ -914,7 +914,7 @@ int x2sys_read_mgd77ncfile (struct GMT_CTRL *GMT, char *fname, double ***data, s
 
 	strncpy (file, fname, GMT_LEN32-1);
 	if (gmt_file_is_cache (GMT->parent, file)) {	/* Must be a cache file */
-		if (strstr (file, s->suffix) == NULL) {strcat (file, "."); strcat (file, s->suffix); }	/* Must have suffix to download */
+		if (strstr (file, s->suffix) == NULL) {gmt_strcat_n(file, sizeof(file), "."); gmt_strcat_n(file, sizeof(file), s->suffix); }	/* Must have suffix to download */
 		first = gmt_download_file_if_not_found (GMT, file, 0);
 	}
   	if (n_x2sys_paths) {
@@ -923,7 +923,7 @@ int x2sys_read_mgd77ncfile (struct GMT_CTRL *GMT, char *fname, double ***data, s
 	}
 	else if (MGD77_Open_File (GMT, &file[first], &MC, 0))
 		return (GMT_GRDIO_FILE_NOT_FOUND);
-	strcpy (s->path, MC.path);
+	gmt_strcpy_n(s->path, sizeof(s->path), MC.path);
 
 	if (MGD77_Read_Header_Record (GMT, &file[first], &MC, &S->H)) {	/* Returns info on all columns */
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "x2sys_read_mgd77ncfile: Failure while reading header sequence for cruise %s\n", &file[first]);
@@ -967,17 +967,17 @@ int x2sys_read_ncfile (struct GMT_CTRL *GMT, char *fname, double ***data, struct
 
 	strncpy (file, fname, GMT_LEN64-1);
 	if (gmt_file_is_cache (GMT->parent, file)) {	/* Must be a cache file */
-		if (strstr (file, s->suffix) == NULL) {strcat (file, "."); strcat (file, s->suffix); }	/* Must have suffix to download */
+		if (strstr (file, s->suffix) == NULL) {gmt_strcat_n(file, sizeof(file), "."); gmt_strcat_n(file, sizeof(file), s->suffix); }	/* Must have suffix to download */
 		first = gmt_download_file_if_not_found (GMT, file, 0);
 	}
   	if (x2sys_get_data_path (GMT, path, &file[first], s->suffix)) return (GMT_GRDIO_FILE_NOT_FOUND);
-	strcat (path, "?");	/* Set all the required fields */
+	gmt_strcat_n(path, sizeof(path), "?");	/* Set all the required fields */
 	for (i = 0; i < s->n_out_columns; i++) {
-		if (i) strcat (path, "/");
-		strcat (path, s->info[s->out_order[i]].name);
+		if (i) gmt_strcat_n(path, sizeof(path), "/");
+		gmt_strcat_n(path, sizeof(path), s->info[s->out_order[i]].name);
 	}
 
-	strcpy (s->path, path);
+	gmt_strcpy_n(s->path, sizeof(s->path), path);
 
 	gmt_parse_common_options (GMT, "b", 'b', "c");	/* Tell GMT this is a netCDF file */
 
@@ -1028,7 +1028,7 @@ int x2sys_read_list (struct GMT_CTRL *GMT, char *file, char ***list, unsigned in
 
 	while (fgets (line, GMT_BUFSIZ, fp)) {
 		gmt_chop (line);	/* Remove trailing CR or LF */
-		sscanf (line, "%s", name);
+		gmt_sscanf_n(line, "%s", name, sizeof(name));
 		first = (strncmp (name, "./", 2U)) ? 0 : 2;	/* Skip leading ./ for local directory */
 		p[n] = strdup (&name[first]);
 		n++;
@@ -1062,7 +1062,7 @@ int x2sys_read_weights (struct GMT_CTRL *GMT, char *file, char ***list, double *
 
 	while (fgets (line, GMT_BUFSIZ, fp)) {
 		gmt_chop (line);	/* Remove trailing CR or LF */
-		if (sscanf (line, "%s %lg", name, &this_w) != 2) {
+		if (gmt_sscanf_n(line, "%s %lg", name, sizeof(name), &this_w) != 2) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "x2sys_read_weights : Failure while parsing file %s near line %d\n", file, n);
 			fclose (fp);
 			for (k = 0; k < n; k++) free (p[k]);
@@ -1119,7 +1119,7 @@ int x2sys_set_system (struct GMT_CTRL *GMT, char *TAG, struct X2SYS_INFO **S, st
 	B->time_gap = B->dist_gap = dist = DBL_MAX;	/* Default is no data gap */
 	B->periodic = false;
 
-	sprintf (tag_file, "%s/%s.tag", TAG, TAG);
+	snprintf(tag_file, sizeof(tag_file), "%s/%s.tag", TAG, TAG);
 	if ((fp = x2sys_fopen (GMT, tag_file, "r")) == NULL) {	/* Not in current directory */
 		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Could not find/open file %s either in current of X2SYS_HOME directories\n", tag_file);
 		return (GMT_GRDIO_FILE_NOT_FOUND);
@@ -1128,7 +1128,7 @@ int x2sys_set_system (struct GMT_CTRL *GMT, char *TAG, struct X2SYS_INFO **S, st
 	while (fgets (line, GMT_BUFSIZ, fp) && line[0] == '#');	/* Skip comment records */
 	gmt_chop (line);	/* Remove trailing CR or LF */
 
-	while ((gmt_strtok (line, " \t", &pos, p))) {	/* Process the -C (now -j) -D -G -I -N -m -R -W arguments from the header */
+	while ((gmt_strtok_n(GMT, line, " \t", &pos, p, sizeof(p)))) {	/* Process the -C (now -j) -D -G -I -N -m -R -W arguments from the header */
 		if (p[0] == '-') {
 			switch (p[1]) {
 				/* Common parameters */
@@ -1310,9 +1310,9 @@ int x2sys_set_system (struct GMT_CTRL *GMT, char *TAG, struct X2SYS_INFO **S, st
 	s->multi_segment = true;
 	s->ms_flag = GMT->current.setting.io_seg_marker[GMT_IN];
 	if (suffix[0])
-		strncpy (s->suffix, suffix, 16);
+		gmt_strcpy_n(s->suffix, sizeof(s->suffix), suffix);
 	else
-		strncpy (s->suffix, sfile, 16);
+		gmt_strcpy_n(s->suffix, sizeof(s->suffix), sfile);
 
 	if (x2sys_path_init (GMT, s))		/* Prepare directory paths to data */
 		return (GMT_DIM_TOO_LARGE);
@@ -1356,7 +1356,7 @@ int x2sys_bix_read_tracks (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, struct X2
 	FILE *ftrack = NULL;
 	struct X2SYS_BIX_TRACK_INFO *this_info = NULL;
 
-	sprintf (track_file, "%s/%s_tracks.d", S->TAG, S->TAG);
+	snprintf(track_file, sizeof(track_file), "%s/%s_tracks.d", S->TAG, S->TAG);
 	x2sys_path (GMT, track_file, track_path);
 
 	if ((ftrack = fopen (track_path, "r")) == NULL) return (GMT_GRDIO_FILE_NOT_FOUND);
@@ -1379,7 +1379,7 @@ int x2sys_bix_read_tracks (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, struct X2
 	}
 	while (fgets (line, GMT_BUFSIZ, ftrack)) {
 		gmt_chop (line);	/* Remove trailing CR or LF */
-		if (sscanf (line, "%s %d %d", name, &id, &flag) != 3) {
+		if (gmt_sscanf_n(line, "%s %d %d", name, sizeof(name), &id, &flag) != 3) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "Failed to read name id flag from track data file\n");
 			fclose (ftrack);
 			return GMT_RUNTIME_ERROR;
@@ -1418,7 +1418,7 @@ int x2sys_bix_read_index (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, struct X2S
 	FILE *fbin = NULL;
 	uint32_t i, index = 0, flag, no_of_tracks, id; /* These must remain uint32_t */
 
-	sprintf (index_file, "%s/%s_index.b", S->TAG, S->TAG);
+	snprintf(index_file, sizeof(index_file), "%s/%s_index.b", S->TAG, S->TAG);
 	x2sys_path (GMT, index_file, index_path);
 
 	if ((fbin = fopen (index_path, "rb")) == NULL) {
@@ -1546,7 +1546,7 @@ int x2sys_path_init (struct GMT_CTRL *GMT, struct X2SYS_INFO *S) {
 	if (x2sys_set_home (GMT))
 		return (GMT_RUNTIME_ERROR);
 
-	sprintf (file, "%s/%s/%s_paths.txt", X2SYS_HOME, S->TAG, S->TAG);
+	snprintf(file, sizeof(file), "%s/%s/%s_paths.txt", X2SYS_HOME, S->TAG, S->TAG);
 
 	n_x2sys_paths = 0;
 
@@ -1613,9 +1613,9 @@ int x2sys_get_data_path (struct GMT_CTRL *GMT, char *track_path, char *track, ch
 
 	if (track[0] == '/' || track[1] == ':') {	/* Full path given, just return it, possibly after appending suffix */
 		if (add_suffix)
-			sprintf (track_path, "%s.%s", track, suffix);
+			snprintf(track_path, PATH_MAX, "%s.%s", track, suffix);
 		else
-			strcpy (track_path, track);
+			snprintf(track_path, PATH_MAX, "%s", track);
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "x2sys_get_data_path: Full path for %s will be %s\n", track, track_path);
 		return (0);
 	}
@@ -1623,12 +1623,12 @@ int x2sys_get_data_path (struct GMT_CTRL *GMT, char *track_path, char *track, ch
 	/* First look in current directory */
 
 	if (add_suffix)
-		sprintf (geo_path, "%s.%s", track, suffix);
+		snprintf(geo_path, sizeof(geo_path), "%s.%s", track, suffix);
 	else
 		strncpy (geo_path, track, PATH_MAX-1);
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "x2sys_get_data_path: Testing path for %s: %s\n", track, geo_path);
 	if (!access(geo_path, R_OK)) {
-		strcpy (track_path, geo_path);
+		snprintf(track_path, PATH_MAX, "%s", geo_path);
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "x2sys_get_data_path: Successful path for %s: %s\n", track, track_path);
 		return (0);
 	}
@@ -1639,12 +1639,12 @@ int x2sys_get_data_path (struct GMT_CTRL *GMT, char *track_path, char *track, ch
 
 	for (id = 0; id < n_x2sys_paths; id++) {
 		if (add_suffix)
-			sprintf (geo_path, "%s/%s.%s", x2sys_datadir[id], track, suffix);
+			snprintf(geo_path, sizeof(geo_path), "%s/%s.%s", x2sys_datadir[id], track, suffix);
 		else
-			sprintf (geo_path, "%s/%s", x2sys_datadir[id], track);
+			snprintf(geo_path, sizeof(geo_path), "%s/%s", x2sys_datadir[id], track);
 		GMT_Report (GMT->parent, GMT_MSG_DEBUG, "x2sys_get_data_path: Testing path for %s: %s\n", track, geo_path);
 		if (!access (geo_path, R_OK)) {
-			strcpy (track_path, geo_path);
+			snprintf(track_path, PATH_MAX, "%s", geo_path);
 			GMT_Report (GMT->parent, GMT_MSG_DEBUG, "x2sys_get_data_path: Successful path for %s: %s\n", track, track_path);
 			return (0);
 		}
@@ -1721,19 +1721,18 @@ int64_t x2sys_read_coe_dbase (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, char *
 			continue;	/* Goto next record */
 		}
 		if (!strncmp (line, "# ", 2)) {	/* Found the possible # lon lat ... record */
-			sscanf (&line[2], "%*s %*s %s %*s %*s %*s %*s %*s %*s %*s %s", kind, txt);	/* Get first column name after lon/x etc */
+			gmt_sscanf_n(&line[2], "%*s %*s %s %*s %*s %*s %*s %*s %*s %*s %s", kind, sizeof(kind), txt, sizeof(txt));	/* Get first column name after lon/x etc */
 			if (strchr (txt, '_')) {	/* A column name with underscore; we thus assume this is the correct record */
 				char ptr[GMT_BUFSIZ] = {""};
 				unsigned int pos = 0, item = 0;
 				no_time = !strcmp (kind, "i_1");	/* No time in this database */
 				if (txt[strlen(txt)-1] == '1') two_values = true;	/* Option -2 was used */
-				while (our_item == -1 && (gmt_strtok (&line[2], " \t", &pos, ptr))) {    /* Process all tokens */
+				while (our_item == -1 && (gmt_strtok_n(GMT, &line[2], " \t", &pos, ptr, sizeof(ptr)))) {    /* Process all tokens */
 					item++;
 					i = (int)strlen (ptr) - 1;
 					while (i >= 0 && ptr[i] != '_') i--;	/* Start at end and find last underscore */
 					if (i < 0) continue;		/* First records 'lon' & 'lat' have no '_' */
-					strncpy (txt, ptr, i);
-					txt[i] = '\0';
+					gmt_substr_n(txt, sizeof(txt), ptr, i);
 					if (!strcmp (txt, fflag)) our_item = item;	/* Found the desired column */
 				}
 			}
@@ -1757,9 +1756,9 @@ int64_t x2sys_read_coe_dbase (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, char *
 
 	/* OK, our file has the required column name, lets build the format statement */
 
-	sprintf (fmt, "%%s %%s %%s %%s %%s %%s %%s %%s %%s %%s");	/* The standard 10 items up front */
-	for (i = 1; i < our_item; i++) strcat (fmt, " %*s");	/* The items to skip */
-	strcat (fmt, " %s %s");	/* The item we want */
+	snprintf(fmt, sizeof(fmt), "%%s %%s %%s %%s %%s %%s %%s %%s %%s %%s");	/* The standard 10 items up front */
+	for (i = 1; i < our_item; i++) gmt_strcat_n(fmt, sizeof(fmt), " %*s");	/* The items to skip */
+	gmt_strcat_n(fmt, sizeof(fmt), " %s %s");	/* The item we want */
 
 	trk_list = gmt_M_memory (GMT, NULL, n_alloc_t, char *);
 
@@ -1777,7 +1776,8 @@ int64_t x2sys_read_coe_dbase (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, char *
 			x2sys_free_list (GMT, ignore, n_ignore);
 			return (-GMT_RUNTIME_ERROR);
 		}
-		n_items = sscanf (&line[2], "%s %d %s %d %s %s", trk[0], &year[0], trk[1], &year[1], info[0], info[1]);
+		n_items = gmt_sscanf_n(&line[2], "%s %d %s %d %s %s", trk[0], sizeof(trk[0]), &year[0], trk[1], sizeof(trk[1]),
+			&year[1], info[0], sizeof(info[0]), info[1], sizeof(info[1]));
 		for (k = 0; k < strlen (trk[0]); k++) if (trk[0][k] == '.') trk[0][k] = '\0';
 		for (k = 0; k < strlen (trk[1]); k++) if (trk[1][k] == '.') trk[1][k] = '\0';
 		skip = false;
@@ -1825,8 +1825,8 @@ int64_t x2sys_read_coe_dbase (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, char *
 
 		p = n_pairs;
 		for (k = 0; k < 2; k++) {	/* Copy the values we found */
-			sscanf (info[k], "%[^/]/%[^/]/%lg", start[k], stop[k], &dist[k]);
-			strcpy (P[p].trk[k], trk[k]);
+			gmt_sscanf_n(info[k], "%[^/]/%[^/]/%lg", start[k], sizeof(start[k]), stop[k], sizeof(stop[k]), &dist[k]);
+			gmt_strcpy_n(P[p].trk[k], sizeof(P[p].trk[k]), trk[k]);
 			P[p].id[k] = id[k];
 			P[p].year[k] = year[k];
 			if (n_items == 4)	/* Old format with no start/dist stuff */
@@ -1858,7 +1858,9 @@ int64_t x2sys_read_coe_dbase (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, char *
 		while ((t = fgets (line, GMT_BUFSIZ, fp)) != NULL && !(line[0] == '>' || line[0] == '#')) {	/* As long as we are reading data records */
 			rec_no++;
 			gmt_chop (line);	/* Get rid of [CR]LF */
-			sscanf (line, fmt, x_txt, y_txt, t_txt[0], t_txt[1], d_txt[0], d_txt[1], h_txt[0], h_txt[1], v_txt[0], v_txt[1], z_txt[0], z_txt[1]);
+			gmt_sscanf_n(line, fmt, x_txt, sizeof(x_txt), y_txt, sizeof(y_txt), t_txt[0], sizeof(t_txt[0]), t_txt[1], sizeof(t_txt[1]),
+				d_txt[0], sizeof(d_txt[0]), d_txt[1], sizeof(d_txt[1]), h_txt[0], sizeof(h_txt[0]), h_txt[1], sizeof(h_txt[1]),
+				v_txt[0], sizeof(v_txt[0]), v_txt[1], sizeof(v_txt[1]), z_txt[0], sizeof(z_txt[0]), z_txt[1], sizeof(z_txt[1]));
 			if (gmt_scanf (GMT, x_txt, GMT_IS_FLOAT, &d_val) == GMT_IS_NAN) d_val = GMT->session.d_NaN;
 			P[p].COE[k].data[0][COE_X] = d_val;
 			if (gmt_scanf (GMT, y_txt, GMT_IS_FLOAT, &d_val) == GMT_IS_NAN) d_val = GMT->session.d_NaN;
@@ -2043,7 +2045,7 @@ int x2sys_get_corrtable (struct GMT_CTRL *GMT, struct X2SYS_INFO *S, char *ctabl
 	char path[PATH_MAX] = {""}, **item_names = NULL, **col_name = NULL, **aux_name = NULL;
 
 	if (!ctable || !strlen(ctable)) {	/* Try default correction table */
-		sprintf (path, "%s/%s/%s_corrections.txt", X2SYS_HOME, S->TAG, S->TAG);
+		snprintf(path, sizeof(path), "%s/%s/%s_corrections.txt", X2SYS_HOME, S->TAG, S->TAG);
 		if (access (path, R_OK)) {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "No default X2SYS Correction table (%s) for %s found!\n", path, S->TAG);
 			return (GMT_FILE_NOT_FOUND);

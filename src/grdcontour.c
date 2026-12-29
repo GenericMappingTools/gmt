@@ -287,7 +287,7 @@ GMT_LOCAL unsigned int grdcontour_parse_Z_opt (struct GMT_CTRL *GMT, char *txt, 
 	if (gmt_found_modifier (GMT, txt, "ops")) {
 		char p[GMT_LEN64] = {""};
 		unsigned int pos = 0;
-		while (gmt_getmodopt (GMT, 'Z', txt, "sop", &pos, p, &uerr) && uerr == 0) {
+		while (gmt_getmodopt_n(GMT, 'Z', txt, "sop", &pos, p, sizeof(p), &uerr) && uerr == 0) {
 			switch (p[0]) {
 				case 's':	Ctrl->Z.scale = atof (&p[1]);	break;
 				case 'o':	Ctrl->Z.offset = atof (&p[1]);	break;
@@ -460,7 +460,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCONTOUR_CTRL *Ctrl, struct GMT
 					/* Get the argument following a or c and up to first comma, slash (or to the end) */
 					n = k+1;
 					while (!(opt->arg[n] == ',' || opt->arg[n] == '/' || opt->arg[n] == '\0')) n++;
-					strncpy (txt_a, &opt->arg[k], (size_t)(n-k));	txt_a[n-k] = '\0';
+					gmt_substr_n(txt_a, sizeof(txt_a), &opt->arg[k], (size_t)(n-k));
 					if (gmt_colorname2index (GMT, txt_a) >= 0) j = k;	/* Found a colorname; wind j back by 1 */
 					id = (opt->arg[k] == 'a') ? PEN_ANNOT : PEN_CONT;
 					if (gmt_getpen (GMT, &opt->arg[j], &Ctrl->W.pen[id])) {
@@ -928,49 +928,49 @@ EXTERN_MSC int GMT_grdcontour (void *V_API, int mode, void *args) {
 
 		for (opt = options; opt; opt = opt->next) {
 			if (opt->option == GMT_OPT_INFILE) gmt_filename_set (opt->arg);	/* Replace any spaces with ASCII 29 */
-			sprintf (string, " -%c%s", opt->option, opt->arg);
+			snprintf(string, sizeof(string), " -%c%s", opt->option, opt->arg);
 			if (opt->option == GMT_OPT_INFILE) gmt_filename_get (opt->arg);	/* Undo */
 			switch (opt->option) {
 				case 'A' : case 'D': case 'F': case 'G': case 'K': case 'L': case 'Q': case 'T': case 'U': case 'W': case 'Z':	/* Only for grdcontour */
-					strcat (cmd2, string); break;
+					gmt_strcat_n(cmd2, sizeof(cmd2), string); break;
 				case 'B':	/* Must worry about spaces */
 					if (strchr (opt->arg, ' ') || strchr (opt->arg, '\t')) {	/* Must place all string arguments in quotes */
 						char dup_string[GMT_LEN128] = {""};
 						grdcontour_embed_quotes (opt->arg, dup_string);
-						sprintf (string, " -%c%s", opt->option, dup_string);
+						snprintf(string, sizeof(string), " -%c%s", opt->option, dup_string);
 					}
-					strcat (cmd2, string); break;
+					gmt_strcat_n(cmd2, sizeof(cmd2), string); break;
 				case 'C':	/* grdcontour, but maybe this is a cpt to be used in grdview as well */
 					got_cpt = got_C_cpt = true;
-					strcat (cmd2, string);
+					gmt_strcat_n(cmd2, sizeof(cmd2), string);
 					if (optN->arg[0])	/* Use the -N cpt instead */
-						sprintf (string, " -C%s", optN->arg);
+						snprintf(string, sizeof(string), " -C%s", optN->arg);
 					else if (gmt_M_file_is_memory (opt->arg))	/* CPT passed in as an object */
-						strcpy (cptfile, opt->arg);
+						gmt_strcpy_n(cptfile, sizeof(cptfile), opt->arg);
 					else if ((L = strlen (opt->arg)) >= 4 && !strncmp (&opt->arg[L-4], GMT_CPT_EXTENSION, GMT_CPT_EXTENSION_LEN)) {	/* Gave a -C<cpt> argument, check that it is valid */
 						if (gmt_access (API->GMT, opt->arg, R_OK)) {
 							GMT_Report (API, GMT_MSG_ERROR, "Option -C: CPT file %s not found\n", opt->arg);
 							bailout (GMT_PARSE_ERROR);
 						}
-						strcpy (cptfile, opt->arg);
+						gmt_strcpy_n(cptfile, sizeof(cptfile), opt->arg);
 					}
 					else if (L < 4) {
 						GMT_Report (API, GMT_MSG_ERROR, "Options -C or -N: No CPT given\n");
 						bailout (GMT_PARSE_ERROR);
 					}
-					strcat (cmd1, string);	break;
+					gmt_strcat_n(cmd1, sizeof(cmd1), string);	break;
 				case 'O': /* This would only apply to the first grdcontour call */
-					strcat (cmd1, string);	break;
+					gmt_strcat_n(cmd1, sizeof(cmd1), string);	break;
 				case 'N':	/* Just skip since it is what got us in here */
 					break;
 				case 'X': case 'Y':	/* Only grdview gets these unless they are absolute positionings */
-					strcat (cmd1, string);
-					if (opt->arg[0] == 'a') strcat (cmd2, string);
+					gmt_strcat_n(cmd1, sizeof(cmd1), string);
+					if (opt->arg[0] == 'a') gmt_strcat_n(cmd2, sizeof(cmd2), string);
 					break;
 				case GMT_OPT_OUTFILE:	/* PostScript file explicitly given in external interface in classic mode */
-					strcat (cmd1, string);
-					sprintf (string, " -%c%c%s", opt->option, opt->option, opt->arg);	/* Must explicitly append */
-					strcat (cmd2, string);
+					gmt_strcat_n(cmd1, sizeof(cmd1), string);
+					snprintf(string, sizeof(string), " -%c%c%s", opt->option, opt->option, opt->arg);	/* Must explicitly append */
+					gmt_strcat_n(cmd2, sizeof(cmd2), string);
 					break;
 				case 'b':
 				case 'e':
@@ -980,19 +980,19 @@ EXTERN_MSC int GMT_grdcontour (void *V_API, int mode, void *args) {
 					if (strcmp (opt->arg, "df") == 0 || strcmp (opt->arg, "ng") == 0 || strcmp (opt->arg, "pm") == 0 || strcmp (opt->arg, "s") == 0 ||
 						strcmp (opt->arg, "gp") == 0 || strcmp (opt->arg, "peg") == 0 || strcmp (opt->arg, "if") == 0 || strcmp (opt->arg, "iff") == 0 ||
 						strcmp (opt->arg, "mp") == 0 || strcmp (opt->arg, "ps") == 0) {
-						sprintf (cmd0, "%s %c%s", opt->next->arg, opt->option, opt->arg);
+						snprintf(cmd0, sizeof(cmd0), "%s %c%s", opt->next->arg, opt->option, opt->arg);
 						oneliner = true;
 						opt = opt->next;	/* Skip the file name */
 					}
 					else if (opt->option == 'P')
-						strcat (cmd1, string);
+						gmt_strcat_n(cmd1, sizeof(cmd1), string);
 					else {
-						strcat (cmd1, string);	strcat (cmd2, string);
+						gmt_strcat_n(cmd1, sizeof(cmd1), string);	gmt_strcat_n(cmd2, sizeof(cmd2), string);
 					}
 					break;
 
 				default:	/* These arguments go into both commands (may be -p -n, --, etc) */
-					strcat (cmd1, string);	strcat (cmd2, string);
+					gmt_strcat_n(cmd1, sizeof(cmd1), string);	gmt_strcat_n(cmd2, sizeof(cmd2), string);
 					break;
 			}
 		}
@@ -1023,11 +1023,11 @@ EXTERN_MSC int GMT_grdcontour (void *V_API, int mode, void *args) {
 			}
 		}
 		/* Required options for grdview to fill the grid */
-		strcat (cmd1, " -Qs");
-		if (API->GMT->current.setting.run_mode == GMT_CLASSIC && !oneliner) strcat (cmd1, " -K");	/* If classic mode then we need to say we will append more PostScript later */
+		gmt_strcat_n(cmd1, sizeof(cmd1), " -Qs");
+		if (API->GMT->current.setting.run_mode == GMT_CLASSIC && !oneliner) gmt_strcat_n(cmd1, sizeof(cmd1), " -K");	/* If classic mode then we need to say we will append more PostScript later */
 		if (!got_C_cpt) {	/* Must pass -N<cpt> via -C to grdview since no -C was given */
-			strcat (cmd1, " -C");
-			strcat (cmd1, optN->arg);
+			gmt_strcat_n(cmd1, sizeof(cmd1), " -C");
+			gmt_strcat_n(cmd1, sizeof(cmd1), optN->arg);
 		}
 		GMT_Report (API, GMT_MSG_DEBUG, "Run: grdview %s\n", cmd1);
 		if ((API->error = GMT_Call_Module (API, "grdview", GMT_MODULE_CMD, cmd1))) {
@@ -1035,7 +1035,7 @@ EXTERN_MSC int GMT_grdcontour (void *V_API, int mode, void *args) {
 			bailout (API->error);
 		}
 		/* Required options for grdcontour */
-		if (API->GMT->current.setting.run_mode == GMT_CLASSIC && !oneliner) strcat (cmd2, " -O");	/* If classic mode then we need to say we this is an overlay */
+		if (API->GMT->current.setting.run_mode == GMT_CLASSIC && !oneliner) gmt_strcat_n(cmd2, sizeof(cmd2), " -O");	/* If classic mode then we need to say we this is an overlay */
 		GMT_Report (API, GMT_MSG_DEBUG, "Run: grdcontour %s\n", cmd2);
 		if ((API->error = GMT_Call_Module (API, "grdcontour", GMT_MODULE_CMD, cmd2))) {
 			GMT_Report (API, GMT_MSG_ERROR, "The call to grdcontour failed\n");
@@ -1610,7 +1610,7 @@ EXTERN_MSC int GMT_grdcontour (void *V_API, int mode, void *args) {
 						}
 						else {
 							gmt_get_format (GMT, cval, Ctrl->contour.unit, NULL, format);
-							sprintf (cont_label, format, cval);
+							snprintf(cont_label, sizeof(cont_label), format, cval);
 						}
 					}
 					else

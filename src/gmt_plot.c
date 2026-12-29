@@ -433,7 +433,7 @@ GMT_LOCAL unsigned char * gmtplot_latex_eps (struct GMT_CTRL *GMT, struct GMT_FO
 	fclose (fp);
 
 	/* Run the script via a system call */
-	if ((error = system (cmd))) {
+	if ((error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd)))) {
 		GMT_Report (API, GMT_MSG_ERROR, "gmtplot_latex_eps: Running \"%s\" returned error %d.\n", cmd, error);
 		GMT_Report (API, GMT_MSG_ERROR, "gmtplot_latex_eps: Please run it manually to learn what LaTeX packages you are missing.\n", cmd, error);
 		GMT_Report (API, GMT_MSG_ERROR, "gmtplot_latex_eps: The script and logs can be found here: %s\n", tmpdir);
@@ -484,7 +484,7 @@ GMT_LOCAL void gmtplot_linear_map_boundary (struct GMT_CTRL *GMT, struct PSL_CTR
 			char txt_a[GMT_LEN128] = {""}, txt_b[GMT_LEN128] = {""};
 			unsigned int n_errors = 0;
 
-			sscanf (&GMT->current.setting.map_graph_origin_txt[2], "%[^/]/%s", txt_a, txt_b);
+			gmt_sscanf_n(&GMT->current.setting.map_graph_origin_txt[2], "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 			n_errors += gmt_verify_expectations (GMT, gmt_M_type (GMT, GMT_IN, GMT_X),
 				gmt_scanf_arg (GMT, txt_a, gmt_M_type (GMT, GMT_IN, GMT_X), false,
 				&GMT->current.setting.map_graph_origin[GMT_X]), txt_a);
@@ -2525,7 +2525,7 @@ GMT_LOCAL void gmtplot_consider_internal_annotations (struct GMT_CTRL *GMT, stru
 		}
 		if (GMT->current.plot.r_theta_annot) {	/* Make format for radial term */
 			char tmp[GMT_LEN64] = {""};
-			strcpy (format, GMT->current.setting.format_float_map);
+			gmt_strcpy_n(format, sizeof(format), GMT->current.setting.format_float_map);
 			gmt_get_format (GMT, dy, NULL, NULL, tmp);
 			strncpy (GMT->current.setting.format_float_map, tmp, GMT_LEN64-1);
 		}
@@ -2618,7 +2618,7 @@ GMT_LOCAL void gmtplot_consider_internal_annotations (struct GMT_CTRL *GMT, stru
 		}
 		if (GMT->current.proj.z_down) gmt_M_free (GMT, tval);
 		if (GMT->current.plot.r_theta_annot)	/* Restore the format */
-			strcpy (GMT->current.setting.format_float_map, format);
+			gmt_strcpy_n(GMT->current.setting.format_float_map, sizeof(GMT->current.setting.format_float_map), format);
 	}
 
 	if (GMT->current.map.frame.internal_annot == 2) {	/* Placement of longitude annotations along selected parallel */
@@ -2919,7 +2919,7 @@ GMT_LOCAL void gmtplot_map_annotate (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL,
 			}
 			if (GMT->current.plot.r_theta_annot) {	/* Make format for radial term */
 				char tmp[GMT_LEN64] = {""};
-				strcpy (format, GMT->current.setting.format_float_map);
+				gmt_strcpy_n(format, sizeof(format), GMT->current.setting.format_float_map);
 				gmt_get_format (GMT, dy[k], NULL, NULL, tmp);
 				strncpy (GMT->current.setting.format_float_map, tmp, GMT_LEN64-1);
 			}
@@ -2981,7 +2981,7 @@ GMT_LOCAL void gmtplot_map_annotate (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL,
 			}
 			if (GMT->current.proj.z_down) gmt_M_free (GMT, tval);
 			if (GMT->current.plot.r_theta_annot)	/* Restore the format */
-				strcpy (GMT->current.setting.format_float_map, format);
+				gmt_strcpy_n(GMT->current.setting.format_float_map, sizeof(GMT->current.setting.format_float_map), format);
 		}
 	}
 
@@ -3285,8 +3285,7 @@ GMT_LOCAL void gmtplot_echo_command (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL,
 	 * etc was used to produce this plot.  Any options with arguments
 	 * containing spaces will be enclosed in single quotes.
 	 */
-	size_t length = 0;
-	char outstring[GMT_LEN1024] = {""}, not_used[GMT_LEN32] = {""};
+	char outstring[GMT_LEN1024] = {""}, not_used[GMT_LEN32] = {""}, code[4] = {""};
 	struct GMT_OPTION *opt = NULL;
 
 	if (GMT->current.setting.run_mode == GMT_MODERN)
@@ -3294,20 +3293,18 @@ GMT_LOCAL void gmtplot_echo_command (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL,
 	else
 		PSL_command (PSL, "\n%% PostScript produced by:\n%%@GMT: gmt %s", GMT->init.module_name);
 	for (opt = options; opt; opt = opt->next) {
-		if (length >= GMT_LEN512) {
+		bool quote = (strchr(opt->arg, ' ') != NULL);
+		if (strlen(outstring) >= GMT_LEN512) {
 			PSL_command (PSL, "%s \\\n%%@GMT:+", outstring);
-			length = 0;
 			gmt_M_memset (outstring, GMT_LEN1024, char);
 		}
-		strcat (outstring, " ");	length++;
+		gmt_strcat_n(outstring, sizeof(outstring), " ");
 		if (!(opt->option == GMT_OPT_INFILE || opt->option == GMT_OPT_OUTFILE)) {
-			if (strchr (opt->arg, ' ')) outstring[length++] = '\'';
-			outstring[length++] = '-';
-			outstring[length++] = opt->option;
+			snprintf(code, sizeof(code), "%s-%c", quote ? "'" : "", opt->option);
+			gmt_strcat_n(outstring, sizeof(outstring), code);
 		}
-		if ((strlen (opt->arg) + length) < GMT_LEN1024) strcat (outstring, opt->arg);
-		length += strlen (opt->arg);
-		if (strchr (opt->arg, ' ')) outstring[length++] = '\'';
+		if ((strlen(opt->arg) + strlen(outstring)) < GMT_LEN1024) gmt_strcat_n(outstring, sizeof(outstring), opt->arg);
+		if (quote) gmt_strcat_n(outstring, sizeof(outstring), "'");
 	}
 	PSL_command (PSL, "%s\n", outstring);
 }
@@ -3950,18 +3947,18 @@ GMT_LOCAL void gmtplot_format_symbol_string (struct GMT_CTRL *GMT, struct GMT_CU
 	 */
 	unsigned int n;
 	if (s->action == GMT_SYMBOL_TEXT)	/* Constant text given, just duplicate */
-		strcpy (text, s->string);
+		snprintf(text, GMT_LEN256, "%s", s->string);
 	else if (!strcmp (s->string, "$t"))	/* Get entire string from trailing text in the input */
-		strcpy (text, GMT->current.io.curr_trailing_text);
+		snprintf(text, GMT_LEN256, "%s", GMT->current.io.curr_trailing_text);
 	else if (!strncmp (s->string, "$t", 2U) && isdigit (s->string[2])) {	/* Get word number n from trailing text in the input */
 		char *word = gmt_get_word (GMT->current.io.curr_trailing_text, " \t", s->var[0]);
 		if (word) {	/* Got it */
-			strcpy (text, word);
+			snprintf(text, GMT_LEN256, "%s", word);
 			gmt_M_str_free (word);
 		}
 		else {
 			GMT_Report (GMT->parent, GMT_MSG_WARNING, "No word # %d in the trailing text - return all text instead\n", s->var[0]);
-			strcpy (text, GMT->current.io.curr_trailing_text);
+			snprintf(text, GMT_LEN256, "%s", GMT->current.io.curr_trailing_text);
 		}
 	}
 	else {	/* Must replace special items within a template string */
@@ -3974,7 +3971,7 @@ GMT_LOCAL void gmtplot_format_symbol_string (struct GMT_CTRL *GMT, struct GMT_CU
 					if (s->string[in+1] == 'X' || s->string[in+1] == 'Y') {	/* Yes it was */
 						n = (s->string[in+1] == 'X') ? GMT_X : GMT_Y;
 						gmt_ascii_format_col (GMT, tmp, GMT->current.io.curr_rec[n], GMT_IN, n);
-						strcat (text, tmp);
+						gmt_strcat_n(text, GMT_LEN256, tmp);
 						in++;	/* Skip past the X or Y */
 						out += (unsigned int)strlen (tmp);
 					}
@@ -3993,7 +3990,7 @@ GMT_LOCAL void gmtplot_format_symbol_string (struct GMT_CTRL *GMT, struct GMT_CU
 						}
 						else
 							snprintf (tmp, GMT_LEN64, GMT->current.setting.format_float_out, size[n]);
-						strcat (text, tmp);
+						gmt_strcat_n(text, GMT_LEN256, tmp);
 						in += n_skip;	/* Skip past the $n[+X|Y|T] */
 						out += (unsigned int)strlen (tmp);
 					}
@@ -5741,7 +5738,7 @@ void gmt_xy_axis (struct GMT_CTRL *GMT, double x0, double y0, double length, dou
 			char format_w_phase[GMT_LEN256] = {""};	/* Format used if phase is added */
 			int ndec_p = gmt_get_format (GMT, gmtlib_get_map_interval (GMT, A->type, &A->item[GMT_ANNOT_UPPER]) + A->item[GMT_ANNOT_UPPER].phase, A->unit, A->prefix, format_w_phase);
 			if (ndec_p > n_dec)	/* Use the phase format which has more decimals */
-				strncpy (format, format_w_phase, GMT_LEN256);
+				gmt_strcpy_n(format, sizeof(format), format_w_phase);
 		}
 	}
 	/* Compute angle/justify/ortho independently for primary [GMT_PRIMARY] and secondary [GMT_SECONDARY] annotations,
@@ -7423,7 +7420,7 @@ int gmt_draw_map_scale (struct GMT_CTRL *GMT, struct GMT_MAP_SCALE *ms) {
 			if (ms->do_label)
 				snprintf (txt, GMT_LEN256, "%s %s", format, ms->label);
 			else
-				strcpy (txt, format);
+				gmt_strcpy_n(txt, sizeof(txt), format);
 		}
 		form = gmt_setfont (GMT, &GMT->current.setting.font_annot[GMT_PRIMARY]);
 		PSL_plottext (PSL, ms->refpoint->x, ms->refpoint->y - dist_to_annot, GMT->current.setting.font_annot[GMT_PRIMARY].size, txt, 0.0, PSL_TC, form);
@@ -8253,7 +8250,7 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 		}
 		snprintf(szProj4, GMT_LEN256-1, "%s", pszResult);
 		snprintf(epsg2proj, GMT_LEN256-1, "%s", pszResult);			/* This one now has the proj4 conversion of the EPSG code. */
-		if (scale_c[0] != '\0') strcat (szProj4, scale_c);		/* Add the width/scale found above */
+		if (scale_c[0] != '\0') gmt_strcat_n(szProj4, sizeof(szProj4), scale_c);		/* Add the width/scale found above */
 		CPLFree(pszResult);
 		OSRDestroySpatialReference(hSRS);
 
@@ -8283,26 +8280,26 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 #endif
 	}
 
-	if (gmt_strtok(szProj4, " \t+", &pos, token)) {
+	if (gmt_strtok_n(GMT, szProj4, " \t+", &pos, token, sizeof(token))) {
 		snprintf(prjcode, 16, "%s",(token[0] == '+' ? &token[6] : &token[5]));	/* PROJ4 projection code. */
 		//gmtplot_wipe_substr(szProj4, token);	/* Consumed, clear it from list */
 	}
 
 	if (!strcmp(prjcode, "longlat") || !strcmp(prjcode, "latlong")) {
-		strcat (opt_J, "X");
+		gmt_strcat_n(opt_J, sizeof(opt_J), "X");
 		GMT->current.proj.projection_GMT = GMT_LINEAR;
 		//got_lonlat = true;			/* At the end we need to append a 'd' to the scale */
 	}
 	/* Cylindrical projections */
 	else if (!strcmp(prjcode, "cea") || !strcmp(prjcode, "eqc") || !strcmp(prjcode, "tmerc") ||
 			  !strcmp(prjcode, "mill") || !strcmp(prjcode, "merc") || !strcmp(prjcode, "cass")) {
-		if (!strcmp(prjcode, "tmerc"))     strcat (opt_J, "T");
-		else if (!strcmp(prjcode, "cea"))  strcat (opt_J, "Y");
-		else if (!strcmp(prjcode, "eqc"))  strcat (opt_J, "Q");
-		else if (!strcmp(prjcode, "merc")) strcat (opt_J, "M");
-		else if (!strcmp(prjcode, "mill")) strcat (opt_J, "J");
-		else strcat (opt_J, "C");
-		while (gmt_strtok (szProj4, " \t+", &pos, token)) {
+		if (!strcmp(prjcode, "tmerc"))     gmt_strcat_n(opt_J, sizeof(opt_J), "T");
+		else if (!strcmp(prjcode, "cea"))  gmt_strcat_n(opt_J, sizeof(opt_J), "Y");
+		else if (!strcmp(prjcode, "eqc"))  gmt_strcat_n(opt_J, sizeof(opt_J), "Q");
+		else if (!strcmp(prjcode, "merc")) gmt_strcat_n(opt_J, sizeof(opt_J), "M");
+		else if (!strcmp(prjcode, "mill")) gmt_strcat_n(opt_J, sizeof(opt_J), "J");
+		else gmt_strcat_n(opt_J, sizeof(opt_J), "C");
+		while (gmt_strtok_n(GMT, szProj4, " \t+", &pos, token, sizeof(token))) {
 			if ((pch = strstr(token, "lon_0=")) != NULL) {
 				strncat(lon_0, &token[6], 31);
 				//gmtplot_wipe_substr(szProj4, token);
@@ -8316,17 +8313,17 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 			 !strcmp(prjcode, "tmerc") || !strcmp(prjcode, "merc")) {
 			if (!lon_0[0]) strcat(lon_0, "0");
 			if (!lat_0[0]) strcat(lat_0, "0");
-			strcat(opt_J, lon_0);	strcat (opt_J, "/");
-			strcat(opt_J, lat_0);	strcat (opt_J, "/");
+			gmt_strcat_n(opt_J, sizeof(opt_J), lon_0);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
+			gmt_strcat_n(opt_J, sizeof(opt_J), lat_0);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
 		}
 		else {		// "mill"
-			if (lon_0[0]) strcat(opt_J, lon_0),	strcat (opt_J, "/");
+			if (lon_0[0]) gmt_strcat_n(opt_J, sizeof(opt_J), lon_0),	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
 		}
 	}
 	else if (!strcmp(prjcode, "omerc")) {
 		char lon_1[32] = {""}, lon_2[32] = {""}, lonc[32] = {""}, alpha[32] = {""};
-		strcat (opt_J, "OC");
-		while (gmt_strtok (szProj4, " \t+", &pos, token)) {
+		gmt_strcat_n(opt_J, sizeof(opt_J), "OC");
+		while (gmt_strtok_n(GMT, szProj4, " \t+", &pos, token, sizeof(token))) {
 			if ((pch = strstr(token, "lon_1=")) != NULL)
 				strncat(lon_1, &token[6], 31);
 			else if ((pch = strstr(token, "lat_1=")) != NULL)
@@ -8345,13 +8342,13 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 		if (lon_2[0] && lat_2[0]) {
 			if (!lon_1[0]) strcat(lon_1, "0");
 			if (!lat_1[0]) strcat(lat_1, "0");
-			strcat(opt_J, lon_1);	strcat (opt_J, "/");	strcat(opt_J, lat_1);	strcat (opt_J, "/");
-			strcat(opt_J, lon_2);	strcat (opt_J, "/");	strcat(opt_J, lat_2);	strcat (opt_J, "/");
+			gmt_strcat_n(opt_J, sizeof(opt_J), lon_1);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");	gmt_strcat_n(opt_J, sizeof(opt_J), lat_1);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
+			gmt_strcat_n(opt_J, sizeof(opt_J), lon_2);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");	gmt_strcat_n(opt_J, sizeof(opt_J), lat_2);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
 		}
 		else if (lonc[0] && alpha[0]) {
 			if (!lat_0[0]) strcat(lat_0, "0");
-			strcat(opt_J, lonc);	strcat (opt_J, "/");	strcat(opt_J, lat_0);	strcat (opt_J, "/");
-			strcat(opt_J, alpha);	strcat (opt_J, "/");
+			gmt_strcat_n(opt_J, sizeof(opt_J), lonc);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");	gmt_strcat_n(opt_J, sizeof(opt_J), lat_0);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
+			gmt_strcat_n(opt_J, sizeof(opt_J), alpha);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
 			opt_J[1] = 'A';
 		}
 		else {
@@ -8361,8 +8358,8 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 	}
 	else if (!strcmp(prjcode, "utm")) {
 		int zone = 100;
-		strcat (opt_J, "U");
-		while (gmt_strtok (szProj4, " \t+", &pos, token)) {
+		gmt_strcat_n(opt_J, sizeof(opt_J), "U");
+		while (gmt_strtok_n(GMT, szProj4, " \t+", &pos, token, sizeof(token))) {
 			if ((pch = strstr(token, "zone=")) != NULL) {
 				zone = atoi(&token[5]);
 				//gmtplot_wipe_substr(szProj4, token);
@@ -8389,17 +8386,17 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 		else {
 			char t[4];
 			sprintf(t, "%d/", zone);
-			strcat(opt_J, t);
+			gmt_strcat_n(opt_J, sizeof(opt_J), t);
 		}
 	}
 
 	/* Conic projections */
 	else if (!strcmp(prjcode, "aea") || !strcmp(prjcode, "eqdc") || !strcmp(prjcode, "lcc") || !strcmp(prjcode, "poly")) {
-		if (!strcmp(prjcode, "aea")) strcat (opt_J, "B");
-		else if (!strcmp(prjcode, "eqdc")) strcat (opt_J, "D");
-		else if (!strcmp(prjcode, "lcc")) strcat (opt_J, "L");
-		else strcat (opt_J, "Poly/");
-		while (gmt_strtok (szProj4, " \t+", &pos, token)) {
+		if (!strcmp(prjcode, "aea")) gmt_strcat_n(opt_J, sizeof(opt_J), "B");
+		else if (!strcmp(prjcode, "eqdc")) gmt_strcat_n(opt_J, sizeof(opt_J), "D");
+		else if (!strcmp(prjcode, "lcc")) gmt_strcat_n(opt_J, sizeof(opt_J), "L");
+		else gmt_strcat_n(opt_J, sizeof(opt_J), "Poly/");
+		while (gmt_strtok_n(GMT, szProj4, " \t+", &pos, token, sizeof(token))) {
 			if ((pch = strstr(token, "lon_0=")) != NULL) {
 				strncat(lon_0, &token[6], 31);
 				//gmtplot_wipe_substr(szProj4, token);
@@ -8425,23 +8422,23 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 				GMT_Report (GMT->parent, GMT_MSG_WARNING, "Projection %s needs the lat_1 & lat_2 proj parameters\n", prjcode);
 				return (pStrOut);
 			}
-			strcat(opt_J, lon_0);	strcat (opt_J, "/");	strcat(opt_J, lat_0);	strcat (opt_J, "/");
-			strcat(opt_J, lat_1);	strcat (opt_J, "/");	strcat(opt_J, lat_2);	strcat (opt_J, "/");
+			gmt_strcat_n(opt_J, sizeof(opt_J), lon_0);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");	gmt_strcat_n(opt_J, sizeof(opt_J), lat_0);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
+			gmt_strcat_n(opt_J, sizeof(opt_J), lat_1);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");	gmt_strcat_n(opt_J, sizeof(opt_J), lat_2);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
 		}
 		else {
-			strcat(opt_J, lon_0);	strcat (opt_J, "/");	strcat(opt_J, lat_0);	strcat (opt_J, "/");
+			gmt_strcat_n(opt_J, sizeof(opt_J), lon_0);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");	gmt_strcat_n(opt_J, sizeof(opt_J), lat_0);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
 		}
 	}
 
 	/* Azimuthal projections */
 	else if (!strcmp(prjcode, "stere") || !strcmp(prjcode, "laea") || !strcmp(prjcode, "aeqd") || !strcmp(prjcode, "gnom") ||
 				!strcmp(prjcode, "sterea") || !strcmp(prjcode, "stere")) {
-		if (!strcmp(prjcode, "stere")) strcat (opt_J, "S");
-		else if (!strcmp(prjcode, "laea")) strcat (opt_J, "A");
-		else if (!strcmp(prjcode, "aeqd")) strcat (opt_J, "E");
-		else if (!strcmp(prjcode, "gnom")) strcat (opt_J, "F");
-		else strcat (opt_J, "S");
-		while (gmt_strtok (szProj4, " \t+", &pos, token)) {
+		if (!strcmp(prjcode, "stere")) gmt_strcat_n(opt_J, sizeof(opt_J), "S");
+		else if (!strcmp(prjcode, "laea")) gmt_strcat_n(opt_J, sizeof(opt_J), "A");
+		else if (!strcmp(prjcode, "aeqd")) gmt_strcat_n(opt_J, sizeof(opt_J), "E");
+		else if (!strcmp(prjcode, "gnom")) gmt_strcat_n(opt_J, sizeof(opt_J), "F");
+		else gmt_strcat_n(opt_J, sizeof(opt_J), "S");
+		while (gmt_strtok_n(GMT, szProj4, " \t+", &pos, token, sizeof(token))) {
 			if ((pch = strstr(token, "lon_0=")) != NULL) {
 				strncat(lon_0, &token[6], 31);
 				//gmtplot_wipe_substr(szProj4, token);
@@ -8461,29 +8458,29 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 		}
 		if (!lon_0[0]) strcat(lon_0, "0");
 		if (!lat_0[0]) strcat(lat_0, "0");
-		strcat(opt_J, lon_0);	strcat (opt_J, "/");	strcat(opt_J, lat_0);	strcat (opt_J, "/");
-		if (!strcmp(prjcode, "stere")) strcat(opt_J, "75/");
+		gmt_strcat_n(opt_J, sizeof(opt_J), lon_0);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");	gmt_strcat_n(opt_J, sizeof(opt_J), lat_0);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
+		if (!strcmp(prjcode, "stere")) gmt_strcat_n(opt_J, sizeof(opt_J), "75/");
 	}
 
 	/* Misc projections */
 	else if (!strcmp(prjcode, "moll") || !strcmp(prjcode, "sinu") || !strcmp(prjcode, "vandg") ||
 				!strcmp(prjcode, "robin") || !strcmp(prjcode, "wintri") || !strcmp(prjcode, "hammer") ||
 				!strcmp(prjcode, "eck4") || !strcmp(prjcode, "eck6")) {
-		if (!strcmp(prjcode, "moll")) strcat (opt_J, "W");
-		else if (!strcmp(prjcode, "sinu"))   strcat (opt_J, "I");
-		else if (!strcmp(prjcode, "vandg"))  strcat (opt_J, "V");
-		else if (!strcmp(prjcode, "robin"))  strcat (opt_J, "N");
-		else if (!strcmp(prjcode, "wintri")) strcat (opt_J, "R");
-		else if (!strcmp(prjcode, "hammer")) strcat (opt_J, "H");
-		else if (!strcmp(prjcode, "eck4"))   strcat (opt_J, "Kf");
-		else strcat (opt_J, "Ks");
-		while (gmt_strtok (szProj4, " \t+", &pos, token)) {
+		if (!strcmp(prjcode, "moll")) gmt_strcat_n(opt_J, sizeof(opt_J), "W");
+		else if (!strcmp(prjcode, "sinu"))   gmt_strcat_n(opt_J, sizeof(opt_J), "I");
+		else if (!strcmp(prjcode, "vandg"))  gmt_strcat_n(opt_J, sizeof(opt_J), "V");
+		else if (!strcmp(prjcode, "robin"))  gmt_strcat_n(opt_J, sizeof(opt_J), "N");
+		else if (!strcmp(prjcode, "wintri")) gmt_strcat_n(opt_J, sizeof(opt_J), "R");
+		else if (!strcmp(prjcode, "hammer")) gmt_strcat_n(opt_J, sizeof(opt_J), "H");
+		else if (!strcmp(prjcode, "eck4"))   gmt_strcat_n(opt_J, sizeof(opt_J), "Kf");
+		else gmt_strcat_n(opt_J, sizeof(opt_J), "Ks");
+		while (gmt_strtok_n(GMT, szProj4, " \t+", &pos, token, sizeof(token))) {
 			if ((pch = strstr(token, "lon_0=")) != NULL) {
-				strncat(opt_J, &token[6], GMT_LEN256-1);	strcat (opt_J, "/");
+				gmt_strcat_n(opt_J, sizeof(opt_J), &token[6]);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
 				//gmtplot_wipe_substr(szProj4, token);
 			}
 			else if ((pch = strstr(token, "lun_0=")) != NULL) {
-				strncat(opt_J, &token[6], GMT_LEN256-1);	strcat (opt_J, "/");
+				gmt_strcat_n(opt_J, sizeof(opt_J), &token[6]);	gmt_strcat_n(opt_J, sizeof(opt_J), "/");
 			}
 		}
 		//if (opt_J[strlen(opt_J)-1] != '/')		/* Not strictly needed by GMT but needed in gmt_parse_common_options() */
@@ -8498,7 +8495,7 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 	char ename[GMT_LEN16] = {""};
 	/* Work on common flags */
 	if ((pch = strstr(szProj4, "+a=")) != NULL) {	/* Check for major axis +a=xxxx */
-		pos = 0;	gmt_strtok (pch, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token));
 		GMT->current.setting.ref_ellipsoid[GMT->current.setting.proj_ellipsoid].eq_radius = atof(&token[2]);
 		got_a = true;
 		gmtplot_wipe_substr(szProj4, token);	/* Set the token part in szProj4 to blanks */
@@ -8509,7 +8506,7 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "+b= in proj4 string without the companion +a\n");
 			return (pStrOut);
 		}
-		pos = 0;	gmt_strtok (pch, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token));
 		/* f =  1 - b / a; */
 		f =  1 - atof(&token[2]) / GMT->current.setting.ref_ellipsoid[GMT->current.setting.proj_ellipsoid].eq_radius;
 		GMT->current.setting.ref_ellipsoid[GMT->current.setting.proj_ellipsoid].flattening = f;
@@ -8517,18 +8514,18 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 		gmtplot_wipe_substr(szProj4, token);
 	}
 	if ((pch = strstr(szProj4, "+k_0=")) != NULL) {		/* Check for scale factor */
-		pos = 0;	gmt_strtok (pch, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token));
 		GMT->current.setting.proj_scale_factor = atof (&token[4]);
 		gmtplot_wipe_substr(szProj4, token);
 	}
 	if ((pch = strstr(szProj4, "+k=")) != NULL) {		/* Check for scale factor */
-		pos = 0;	gmt_strtok (pch, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token));
 		GMT->current.setting.proj_scale_factor = atof (&token[2]);
 		gmtplot_wipe_substr(szProj4, token);
 	}
 
 	if ((pch = strstr(szProj4, "+ellps=")) != NULL) {	/* Check for ellipsoids */
-		pos = 0;	gmt_strtok (pch, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token));
 		gmtplot_ellipsoid_name_convert2(&token[6], ename);
 		if (ename[0] != '\0')
 			;//sprintf(GMT->current.setting.ref_ellipsoid[GMT->current.setting.proj_ellipsoid].name, "%s", ename);
@@ -8541,7 +8538,7 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 
 	if ((pch = strstr(szProj4, "+datum=")) != NULL) {	/* Check for datum */
 		char t[128] = {""};
-		pos = 0;	gmt_strtok (pch, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token));
 
 		if (!strcmp(&token[6], "WGS84"))
 			gmtplot_ellipsoid_name_convert2("WGS84", ename);
@@ -8561,12 +8558,12 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 		}
 
 		if (ename[0] != '\0')
-			sprintf(GMT->current.setting.ref_ellipsoid[GMT->current.setting.proj_ellipsoid].name, "%s", ename);
+			snprintf(GMT->current.setting.ref_ellipsoid[GMT->current.setting.proj_ellipsoid].name, sizeof(GMT->current.setting.ref_ellipsoid[GMT->current.setting.proj_ellipsoid].name), "%s", ename);
 		else {
 			GMT_Report (GMT->parent, GMT_MSG_WARNING, "could not translate the ellipsoid name %s\n", &token[6]);
 			return (pStrOut);
 		}
-		strcat(szProj4, t);			/* Append to the proj4 string so that the +towgs84 case below will handle this */
+		gmt_strcat_n(szProj4, sizeof(szProj4), t);			/* Append to the proj4 string so that the +towgs84 case below will handle this */
 		gmtplot_wipe_substr(szProj4, token);
 	}
 
@@ -8583,12 +8580,12 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 						 "(miss +ellips=xxxx OR +a=xxxx +b=xxxx)\n");
 			return (pStrOut);
 		}
-		pos = 0;	gmt_strtok (pch, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token));
 		txt = strdup (&token[8]);
 		if (ename[0] != '\0')                   /* We know the ellipsoid name */
-			sprintf(t, "%s:%s", ename, txt);    /* Create an ellip:dx,dy,dz string */
+			snprintf(t, sizeof(t), "%s:%s", ename, txt);    /* Create an ellip:dx,dy,dz string */
 		else                                    /* Need to pass a,1/f */
-			sprintf(t, "%12g,%.10f:%s",
+			snprintf(t, sizeof(t), "%12g,%.10f:%s",
 					  GMT->current.setting.ref_ellipsoid[GMT->current.setting.proj_ellipsoid].eq_radius,
 					1 / GMT->current.setting.ref_ellipsoid[GMT->current.setting.proj_ellipsoid].flattening,
 					txt);
@@ -8606,18 +8603,18 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 	}
 
 	if ((pch = strstr(szProj4, "+x_0=")) != NULL) {
-		pos = 0;	gmt_strtok (pch, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token));
 		GMT->current.proj.proj4_x0 = atof(&token[4]);
 		gmtplot_wipe_substr(szProj4, token);
 	}
 	if ((pch = strstr(szProj4, "+y_0=")) != NULL) {
-		pos = 0;	gmt_strtok (pch, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token));
 		GMT->current.proj.proj4_y0 = atof(&token[4]);
 		gmtplot_wipe_substr(szProj4, token);
 	}
 
 	if ((pch = strstr(szProj4, "+units=")) != NULL) {
-		pos = 0;	gmt_strtok (pch, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token));
 		if (token[6] != 'm') {
 			GMT_Report (GMT->parent, GMT_MSG_ERROR, "using units other than meters is not yet implemented\n");
 		}
@@ -8626,11 +8623,11 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 
 	/* Remove known unused fields in proj4 string */
 	if ((pch = strstr(szProj4, "+no_defs")) != NULL) {
-		pos = 0;	gmt_strtok (pch, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token));
 		gmtplot_wipe_substr(szProj4, token);
 	}
 	if ((pch = strstr(szProj4, "+wktext")) != NULL) {	/* +wktext is used by GDAL to capture the proj.4 string of unsupported projs */
-		pos = 0;	gmt_strtok (pch, " \t+", &pos, token);
+		pos = 0;	gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token));
 		gmtplot_wipe_substr(szProj4, token);
 	}
 #endif
@@ -8638,7 +8635,7 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 	/* Override the /1:xxx scale set at the beginning of this function if a +scale=scale is found */
 	if ((pch = strstr(szProj4, "+scale=")) != NULL) {
 		pos = 0;
-		if (gmt_strtok (pch, " \t+", &pos, token)) sprintf(scale_c, "%s", &token[6]);
+		if (gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token))) snprintf(scale_c, sizeof(scale_c), "%s", &token[6]);
 		//gmtplot_wipe_substr(szProj4, token);
 		GMT->current.proj.gave_map_width = 0;
 		GMT->current.proj.proj4_scl = gmt_M_to_inch (GMT, scale_c);
@@ -8646,7 +8643,7 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 	/* If a +width=xx is given, append it a 'W' so that we identify this in gmt_parse_common_options() and act */
 	if ((pch = strstr(szProj4, "+width=")) != NULL) {
 		pos = 0;
-		if (gmt_strtok (pch, " \t+", &pos, token)) sprintf(scale_c, "%sW", &token[6]);
+		if (gmt_strtok_n(GMT, pch, " \t+", &pos, token, sizeof(token))) snprintf(scale_c, sizeof(scale_c), "%sW", &token[6]);
 		//gmtplot_wipe_substr(szProj4, token);
 		GMT->current.proj.gave_map_width = 1;
 		GMT->current.proj.proj4_scl = gmt_M_to_inch (GMT, &token[6]);
@@ -8655,9 +8652,9 @@ char *gmt_importproj4 (struct GMT_CTRL *GMT, char *pStr, int *scale_pos, char *e
 	*scale_pos = (int)strlen(opt_J);		/* The position at which the scale string will be appended */
 
 	if (!opt_J[0])		/* No corresponding GMT proj found but we need the scale separated with a slash */
-		sprintf(opt_J, "/%s", scale_c);
+		snprintf(opt_J, sizeof(opt_J), "/%s", scale_c);
 	else
-		strcat(opt_J, scale_c);	/* Append the scale */
+		gmt_strcat_n(opt_J, sizeof(opt_J), scale_c);	/* Append the scale */
 
 	if (strchr(scale_c, ':')) {	/* If we have a scale in the 1:xxxx form use lower case codes */
 		opt_J[0] = (char)tolower(opt_J[0]);
@@ -9097,7 +9094,7 @@ GMT_LOCAL void gmtplot_prog_indicator_F (struct GMT_CTRL *GMT, double x, double 
 	}
 	else if (label[2] == ' ') { /* Eliminate leading spaces... */
 		int k = 2; while (label[k] && label[k] == ' ') k++;	/* Find first non-space character */
-		sprintf (region, "-R%s", &label[k]);
+		snprintf(region, sizeof(region), "-R%s", &label[k]);
 	}
 	else	/* Use as is */
 		strncpy (region, label, GMT_LEN256-1);
@@ -9106,9 +9103,9 @@ GMT_LOCAL void gmtplot_prog_indicator_F (struct GMT_CTRL *GMT, double x, double 
 	if (fsize == 0.0)
 			F->size = 3.0 * dy * PSL_POINTS_PER_INCH;	/* Set a scaled font size */
 	if (kind == 'F')	/* Want annotations so add -Baf and set annotation font */
-		sprintf (cmd, "%s -JX%gi/0.0001i -Baf%s -B%c -X0 -Y0 --MAP_FRAME_PEN=%s --FONT_ANNOT_PRIMARY=+%s --GMT_HISTORY=false", region, width, unit, axis, P1, gmt_putfont (GMT, F));
+		snprintf(cmd, sizeof(cmd), "%s -JX%gi/0.0001i -Baf%s -B%c -X0 -Y0 --MAP_FRAME_PEN=%s --FONT_ANNOT_PRIMARY=+%s --GMT_HISTORY=false", region, width, unit, axis, P1, gmt_putfont (GMT, F));
 	else	/* Only axis with ticks so only -Bf is used */
-		sprintf (cmd, "%s -JX%gi/0.0001i -Bf%s -B%c -X0 -Y0 --MAP_FRAME_PEN=%s --GMT_HISTORY=false", region, width, unit, axis, P1);
+		snprintf(cmd, sizeof(cmd), "%s -JX%gi/0.0001i -Bf%s -B%c -X0 -Y0 --MAP_FRAME_PEN=%s --GMT_HISTORY=false", region, width, unit, axis, P1);
 	GMT->current.map.frame.init = false;	/* To enable more -B parsing */
 	GMT_Report (GMT->parent, GMT_MSG_DEBUG, "Call basemap from gmtplot_prog_indicator_F with args %s\n", cmd);
 	if (GMT_Call_Module (GMT->parent, "basemap", GMT_MODULE_CMD, cmd) != GMT_NOERROR) {
@@ -9459,19 +9456,16 @@ struct PSL_CTRL *gmt_plotinit (struct GMT_CTRL *GMT, struct GMT_OPTION *options)
 	if (GMT->current.ps.logo_cmd) {
 		char txt[4] = {' ', '-', 'X', 0}, not_used[GMT_LEN32] = {""};
 		struct GMT_OPTION *opt = NULL;
-		size_t len;
 		/* -Uc was given as shorthand for "plot current command line" */
 		if (GMT->current.setting.run_mode == GMT_MODERN)
 			strncpy (GMT->current.ps.map_logo_label, gmt_current_name (GMT->init.module_name, not_used), GMT_LEN256-1);
 		else
 			strncpy (GMT->current.ps.map_logo_label, GMT->init.module_name, GMT_LEN256-1);
-		len = strlen (GMT->current.ps.map_logo_label);
 		for (opt = options; opt; opt = opt->next) {
 			if (opt->option == GMT_OPT_INFILE || opt->option == GMT_OPT_OUTFILE) continue;	/* Skip file names */
 			txt[2] = opt->option;
-			strncat (GMT->current.ps.map_logo_label, txt, GMT_LEN256-len);
-			len += 3;
-			strncat (GMT->current.ps.map_logo_label, opt->arg, GMT_LEN256-len);
+			gmt_strcat_n(GMT->current.ps.map_logo_label, sizeof(GMT->current.ps.map_logo_label), txt);
+			gmt_strcat_n(GMT->current.ps.map_logo_label, sizeof(GMT->current.ps.map_logo_label), opt->arg);
 		}
 		GMT->current.ps.logo_cmd = false;	/* Mission accomplished */
 	}
@@ -9601,7 +9595,7 @@ no_latex_tags:
 			/* Parse -|x|y|-|-|just|clearance_x|clearance_Y|offX|offY|pen|-|fill|-|box|box_X|box_Y|sfill|font|txt in MOVIE_LABEL_ARG# strings (- means we don't parse but skip) */
 			/* Replace the 19 leading slashes first with spaces */
 			for (kk = nc = 0; movie_item_arg[k][T][kk] && nc < 19; kk++) if (movie_item_arg[k][T][kk] == '|') { movie_item_arg[k][T][kk] = ' '; nc++;}
-			if ((kk = sscanf (movie_item_arg[k][T], "%*c %lg %lg %*s %*s %d %lg %lg %s %*s %s %*s %d %lg %lg %s %s %[^\n]", &plot_x, &plot_y, &justify, &clearance[GMT_X], &clearance[GMT_Y], PP, FF, &box, &soff[GMT_X], &soff[GMT_Y], FS, font, label)) != 13) {
+			if ((kk = gmt_sscanf_n(movie_item_arg[k][T], "%*c %lg %lg %*s %*s %d %lg %lg %s %*s %s %*s %d %lg %lg %s %s %[^\n]", &plot_x, &plot_y, &justify, &clearance[GMT_X], &clearance[GMT_Y], PP, sizeof(PP), FF, sizeof(FF), &box, &soff[GMT_X], &soff[GMT_Y], FS, sizeof(FS), font, sizeof(font), label, sizeof(label))) != 13) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Unable to parse MOVIE_LABEL_ARG %s for 9 required items [only made %d of 13 conversions]\n", movie_item_arg[k][T], kk);
 				return NULL;	/* Should never happen */
 			}
@@ -9668,7 +9662,7 @@ no_latex_tags:
 			PSL_command (PSL, "V\n");
 			/* Replace the 19 leading bars first with spaces */
 			for (kk = nc = 0; movie_item_arg[k][T][kk] && nc < 19; kk++) if (movie_item_arg[k][T][kk] == '|') { movie_item_arg[k][T][kk] = ' '; nc++;}
-			if ((kk = sscanf (movie_item_arg[k][T], "%c %lg %lg %lg %lg %d %lg %lg %s %s %s %s %*d %*lg %*lg %*s %s %[^\n]", &kind, &plot_x, &plot_y, &t, &width, &justify, &clearance[GMT_X], &clearance[GMT_Y], P1, P2, F1, F2, font, label)) < 13) {
+			if ((kk = gmt_sscanf_n(movie_item_arg[k][T], "%c %lg %lg %lg %lg %d %lg %lg %s %s %s %s %*d %*lg %*lg %*s %s %[^\n]", &kind, &plot_x, &plot_y, &t, &width, &justify, &clearance[GMT_X], &clearance[GMT_Y], P1, sizeof(P1), P2, sizeof(P2), F1, sizeof(F1), F2, sizeof(F2), font, sizeof(font), label, sizeof(label))) < 13) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Unable to parse MOVIE_PROG_INDICATOR_ARG %s for 14 required items [only made %d of 13-14 conversions]\n", movie_item_arg[k][T], kk);
 				return NULL;	/* Should never happen */
 			}

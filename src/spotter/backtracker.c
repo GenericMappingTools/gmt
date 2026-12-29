@@ -242,7 +242,7 @@ static int parse (struct GMT_CTRL *GMT, struct BACKTRACKER_CTRL *Ctrl, struct GM
 			case 'A':	/* Output only an age-limited segment of the track */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->A.active);
 				if (opt->arg[0]) {	/* Gave specific limits for all input points */
-					k = sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b);
+					k = gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b));
 					if (k == 2) {
 						Ctrl->A.t_low = atof (txt_a);
 						Ctrl->A.t_high= atof (txt_b);
@@ -459,7 +459,7 @@ EXTERN_MSC int GMT_backtracker (void *V_API, int mode, void *args) {
 			char tmpfile[GMT_LEN32] = {""}, cmd[GMT_LEN128] = {""};
 			sprintf (tmpfile, "gmt_half_rots.%d", (int)getpid());
 			gmt_filename_set (Ctrl->E.rot.file);	/* Replace any spaces in filename with ASCII 29 */
-			sprintf (cmd, "%s -M%g -Fs ->%s", Ctrl->E.rot.file, Ctrl->M.value, tmpfile);
+			snprintf(cmd, sizeof(cmd), "%s -M%g -Fs ->%s", Ctrl->E.rot.file, Ctrl->M.value, tmpfile);
 			gmt_filename_get (Ctrl->E.rot.file);	/* Replace any ASCII 29 with spaces */
 			if (GMT_Call_Module (API, "rotconverter", GMT_MODULE_CMD, cmd) != GMT_NOERROR) {
 				GMT_Report (API, GMT_MSG_ERROR, "Unable to convert %s to half-rates\n", Ctrl->E.rot.file);
@@ -613,10 +613,10 @@ EXTERN_MSC int GMT_backtracker (void *V_API, int mode, void *args) {
 		if (make_path) {	/* Asked for flowline or backtrack paths, must write out several multiple segment tracks */
 			if (Ctrl->S.active) {
 				out[3] = (double)n_points;	/* Put the seamount id number in 4th column and use -L in header */
-				sprintf (GMT->current.io.segment_header, "%s %s %g %g -L%" PRIu64, type, dir, in[GMT_X], in[GMT_Y], n_points);
+				snprintf(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), "%s %s %g %g -L%" PRIu64, type, dir, in[GMT_X], in[GMT_Y], n_points);
 			}
 			else
-				sprintf (GMT->current.io.segment_header, "%s %s %g %g", type, dir, in[GMT_X], in[GMT_Y]);
+				snprintf(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), "%s %s %g %g", type, dir, in[GMT_X], in[GMT_Y]);
 			GMT_Put_Record (API, GMT_WRITE_SEGMENT_HEADER, NULL);
 
 			if (Ctrl->F.active && Ctrl->L.mode == SPOTTER_TRAILLINE && Ctrl->D.mode == SPOTTER_TOWARDS_PAST) {	/* Must deal with drift before or after rotations */

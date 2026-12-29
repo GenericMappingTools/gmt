@@ -96,7 +96,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMT_OPTION *options) {
 	if (opt == NULL) return GMT_NOERROR;	/* Done, still no formats found */
 	if (opt) {	/* Also gave replacement primary format(s) */
 		int k;
-		while (gmt_strtok (opt->arg, ",", &pos, p)) {	/* Check each format to make sure each is OK */
+		while (gmt_strtok_n(GMT, opt->arg, ",", &pos, p, sizeof(p))) {	/* Check each format to make sure each is OK */
 			if ((k = gmt_get_graphics_id (GMT, p)) == GMT_NOTSET) {
 				GMT_Report (GMT->parent, GMT_MSG_ERROR, "Unrecognized graphics format %s\n", p);
 				n_errors++;
@@ -114,16 +114,14 @@ static char * begin_get_session_name_and_format (struct GMTAPI_CTRL *API, struct
 	char buffer[GMT_LEN256] = {""};
 	bool space = false;
 	unsigned int n = 0;
-	size_t len = 0;
 	*error = GMT_NOERROR;
 	*mode = GMT_BEGIN_WORKFLOW;
 	if (opt == NULL) return NULL;	/* Go with the default settings */
 	while (opt && n < 3) {	/* May have up to 3 valid arguments (not counting -C -V) */
 		if (opt->option == GMT_OPT_INFILE) {	/* Valid "file" argument */
 			gmt_filename_set (opt->arg);	/* Replace any spaces with ASCII 29 */
-			if (space) len++, strncat (buffer, " ", GMT_LEN256-len);
-			len += strlen (opt->arg);
-			strncat (buffer, opt->arg, GMT_LEN256-len);
+			if (space) gmt_strcat_n(buffer, sizeof(buffer), " ");
+			gmt_strcat_n(buffer, sizeof(buffer), opt->arg);
 			space = true;
 			gmt_filename_get (opt->arg);	/* Undo ASCII 29 */
 			n++;

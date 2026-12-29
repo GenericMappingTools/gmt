@@ -270,7 +270,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDGRADIENT_CTRL *Ctrl, struct GM
 						Ctrl->E.mode = 3;	/* "full" Lambertian case */
 						if ((c = gmt_first_modifier (GMT, opt->arg, "adps"))) {	/* Process any modifiers */
 							pos = 0;	/* Reset to start of new word */
-							while (gmt_getmodopt (GMT, 'E', c, "adps", &pos, p, &n_errors) && n_errors == 0) {
+							while (gmt_getmodopt_n(GMT, 'E', c, "adps", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 								switch (p[0]) {
 									case 'a': Ctrl->E.ambient  = atof (&p[1]); break;
 									case 'd': Ctrl->E.diffuse  = atof (&p[1]); break;
@@ -285,7 +285,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDGRADIENT_CTRL *Ctrl, struct GM
 						else {	/* Old-style args */
 							n_errors += gmt_M_check_condition (GMT, sscanf(opt->arg, "%lf/%lf", &Ctrl->E.azimuth, &Ctrl->E.elevation) < 2, "Option -E: Must give at least azimuth and elevation\n");
 							entry = pos = 0;
-							while (entry < 6 && (gmt_strtok (opt->arg, "/", &pos, p))) {
+							while (entry < 6 && (gmt_strtok_n(GMT, opt->arg, "/", &pos, p, sizeof(p)))) {
 								switch (entry) {
 									case 2:
 										if (p[0] != '=') Ctrl->E.ambient = atof (p);
@@ -345,7 +345,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDGRADIENT_CTRL *Ctrl, struct GM
 				}
 				if ((c = gmt_first_modifier (GMT, opt->arg, "aos"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'N', c, "aos", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'N', c, "aos", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'a': Ctrl->N.ambient = atof (&p[1]); break;
 							case 'o': Ctrl->N.set[1] = 1; if (p[1]) Ctrl->N.offset = atof (&p[1]); else Ctrl->N.set[1] = 2; break;
@@ -370,7 +370,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDGRADIENT_CTRL *Ctrl, struct GM
 			case 'Q':	/* Read/write normalization values */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->Q.active);
 				if (gmt_validate_modifiers (GMT, opt->arg, 'Q', "f", GMT_MSG_ERROR)) n_errors++;
-				if (gmt_get_modifier (opt->arg, 'f', p)) {
+				if (gmt_get_modifier_n(GMT, opt->arg, 'f', p, sizeof(p))) {
 					if (p[0]) Ctrl->Q.file = strdup (p);
 				}
 				switch (opt->arg[0]) {
@@ -462,11 +462,11 @@ EXTERN_MSC int GMT_grdgradient (void *V_API, int mode, void *args) {
 		char sfile[PATH_MAX] = {""};
 		FILE *fp = NULL;
 		if (Ctrl->Q.file)
-			sprintf (sfile, "%s", Ctrl->Q.file);
+			snprintf(sfile, sizeof(sfile), "%s", Ctrl->Q.file);
 		else if (GMT->session.TMPDIR)
-			sprintf (sfile, "%s/grdgradient.stat", GMT->session.TMPDIR);
+			snprintf(sfile, sizeof(sfile), "%s/grdgradient.stat", GMT->session.TMPDIR);
 		else if (API->tmp_dir)
-			sprintf (sfile, "%s/grdgradient.stat", API->tmp_dir);
+			snprintf(sfile, sizeof(sfile), "%s/grdgradient.stat", API->tmp_dir);
 		else
 			sprintf (sfile, "grdgradient.stat");
 		GMT_Report (API, GMT_MSG_DEBUG, "Read statistics file [%s] with offset and sigma\n", sfile);
@@ -827,7 +827,7 @@ EXTERN_MSC int GMT_grdgradient (void *V_API, int mode, void *args) {
 				strcpy (buffer, "Normalized directional derivative(s)");
 			else
 				strcpy (buffer, "Directional derivative(s)");
-			sprintf (format, "\t%s\t%s\t%s\t%s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+			snprintf(format, sizeof(format), "\t%s\t%s\t%s\t%s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 			GMT_Report (API, GMT_MSG_INFORMATION, " Min Mean Max sigma intensities:");
 			GMT_Report (API, GMT_MSG_INFORMATION, format, min_gradient, ave_gradient, max_gradient, Ctrl->N.sigma);
 		}
@@ -859,11 +859,11 @@ EXTERN_MSC int GMT_grdgradient (void *V_API, int mode, void *args) {
 		char sfile[PATH_MAX] = {""};
 		FILE *fp = NULL;
 		if (Ctrl->Q.file)
-			sprintf (sfile, "%s", Ctrl->Q.file);
+			snprintf(sfile, sizeof(sfile), "%s", Ctrl->Q.file);
 		else if (GMT->session.TMPDIR)
-			sprintf (sfile, "%s/grdgradient.stat", GMT->session.TMPDIR);
+			snprintf(sfile, sizeof(sfile), "%s/grdgradient.stat", GMT->session.TMPDIR);
 		else if (API->tmp_dir)
-			sprintf (sfile, "%s/grdgradient.stat", API->tmp_dir);
+			snprintf(sfile, sizeof(sfile), "%s/grdgradient.stat", API->tmp_dir);
 		else
 			sprintf (sfile, "grdgradient.stat");
 		GMT_Report (API, GMT_MSG_DEBUG, "Create statistics file [%s] with offset and sigma\n", sfile);

@@ -748,7 +748,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFILTER_CTRL *Ctrl, struct GMT_
 				}
 				else {
 					Ctrl->A.mode = opt->arg[0];
-					sscanf (&opt->arg[1], "%[^/]/%s", a, b);
+					gmt_sscanf_n(&opt->arg[1], "%[^/]/%s", a, sizeof(a), b, sizeof(b));
 					Ctrl->A.x = atof (a);
 					Ctrl->A.y = atof (b);
 				}
@@ -795,7 +795,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFILTER_CTRL *Ctrl, struct GMT_
 							if ((p = strstr (c, "+c"))) Ctrl->F.center = true;
 							c[0] = '\0';	/* Hide modifiers */
 						}
-						if (sscanf (&txt[1], "%[^/]/%s", a, b) != 2) {	/* Get filter width and bin width */
+						if (gmt_sscanf_n(&txt[1], "%[^/]/%s", a, sizeof(a), b, sizeof(b)) != 2) {	/* Get filter width and bin width */
 							GMT_Report (API, GMT_MSG_ERROR, "Option -Fh: Must supply <filterwidth>/<binwidth>\n");
 							n_errors++;
 						}
@@ -822,7 +822,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRDFILTER_CTRL *Ctrl, struct GMT_
 						if (c) c[0] = '+';	/* Restore modifiers */
 					}
 					else if (strchr (txt, '/')) {	/* Gave xwidth/ywidth for rectangular Cartesian filtering */
-						sscanf (&txt[1], "%[^/]/%s", a, b);
+						gmt_sscanf_n(&txt[1], "%[^/]/%s", a, sizeof(a), b, sizeof(b));
 						Ctrl->F.width  = grdfilter_get_filter_width (API, Ctrl, a);
 						Ctrl->F.width2 = grdfilter_get_filter_width (API, Ctrl, b);
 						Ctrl->F.rect = true;
@@ -1400,9 +1400,9 @@ EXTERN_MSC int GMT_grdfilter (void *V_API, int mode, void *args) {
 			if (GMT_Open_VirtualFile (API, GMT_IS_GRID, GMT_IS_SURFACE, GMT_OUT|GMT_IS_REFERENCE, NULL, out_string) == GMT_NOTSET) {
 				Return (API->error);
 			}
-			sprintf (cmd, "%s -G%s -R%s -V%c", in_string, out_string, Ctrl->In.file, V_level[GMT->current.setting.verbose]);
-			if (gmt_M_is_geographic (GMT, GMT_IN)) strcat (cmd, " -fg");
-			strcat (cmd, " --GMT_HISTORY=readonly");
+			snprintf(cmd, sizeof(cmd), "%s -G%s -R%s -V%c", in_string, out_string, Ctrl->In.file, V_level[GMT->current.setting.verbose]);
+			if (gmt_M_is_geographic (GMT, GMT_IN)) gmt_strcat_n(cmd, sizeof(cmd), " -fg");
+			gmt_strcat_n(cmd, sizeof(cmd), " --GMT_HISTORY=readonly");
 			GMT_Report (API, GMT_MSG_INFORMATION,
 					"Highpass requires us to resample the lowpass result at original registration via grdsample %s\n", cmd);
 			GMT_Report (GMT->parent, GMT_MSG_INFORMATION, "Calling grdsample with args %s\n", cmd);

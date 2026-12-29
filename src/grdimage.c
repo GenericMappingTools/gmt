@@ -407,7 +407,7 @@ static int parse(struct GMT_CTRL *GMT, struct GRDIMAGE_CTRL *Ctrl, struct GMT_OP
 					unsigned int pos = 0;
 					char p[GMT_BUFSIZ] = {""};
 					Ctrl->I.derive = true;
-					while (gmt_getmodopt (GMT, 'I', c, "amn", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'I', c, "amn", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'a': gmt_M_str_free (Ctrl->I.azimuth); Ctrl->I.azimuth  = strdup (&p[1]); break;
 							case 'm': gmt_M_str_free (Ctrl->I.ambient);  Ctrl->I.ambient = strdup (&p[1]); break;
@@ -451,11 +451,11 @@ static int parse(struct GMT_CTRL *GMT, struct GRDIMAGE_CTRL *Ctrl, struct GMT_OP
 				if (gmt_validate_modifiers (GMT, opt->arg, 'Q', "itz", GMT_MSG_ERROR)) n_errors++;
 				if ((c = gmt_first_modifier (GMT, opt->arg, "itz"))) {	/* Got at least one modifier */
 					char txt[GMT_LEN256] = {""};
-					if (gmt_get_modifier (c, 't', txt))
+					if (gmt_get_modifier_n(GMT, c, 't', txt, sizeof(txt)))
 						Ctrl->Q.var_transp = true;
-					if (gmt_get_modifier (c, 'i', txt))
+					if (gmt_get_modifier_n(GMT, c, 'i', txt, sizeof(txt)))
 						Ctrl->Q.invert = true;
-					if (gmt_get_modifier (c, 'z', txt)) {
+					if (gmt_get_modifier_n(GMT, c, 'z', txt, sizeof(txt))) {
 						if (txt[0]) {
 							Ctrl->Q.value = atof (txt);
 							Ctrl->Q.z_given = true;
@@ -512,7 +512,7 @@ static int parse(struct GMT_CTRL *GMT, struct GRDIMAGE_CTRL *Ctrl, struct GMT_OP
 		GMT_Open_VirtualFile (API, GMT_IS_IMAGE, GMT_IS_SURFACE, GMT_OUT|GMT_IS_REFERENCE, NULL, output);
 		for (k = 0; k < 3; k++)
 			gmt_filename_set (file[k]);	/* Replace any spaces with ASCII 29 */
-		sprintf (cmd, "%s %s %s -C -N -G%s", file[0], file[1], file[2], output);
+		snprintf(cmd, sizeof(cmd), "%s %s %s -C -N -G%s", file[0], file[1], file[2], output);
 		if (GMT_Call_Module (API, "grdmix", GMT_MODULE_CMD, cmd)) {
 			GMT_Report (API, GMT_MSG_ERROR, "Unable to combine %s/%s/%s into an image - aborting.\n", file[0], file[1], file[2]);
 			n_errors++;
@@ -1418,36 +1418,33 @@ void grdimage_reset_grd_minmax (struct GMT_CTRL *GMT, struct GMT_GRID *G, double
 	 * 	3. G->header->wesn is not 360 in longitude
 	 */
 	unsigned int pad[4], k, n_pad = 0;
-	double old_wesn[4], new_wesn[4], old_z_min, old_z_max;
+	double old_z_min, old_z_max;
 	if (GMT->common.R.oblique) return;	/* Do nothing for oblique maps */
 	if (!GMT->common.R.active[RSET]) return;	/* Do nothing if -R was not set */
 	if (gmt_M_360_range (G->header->wesn[XLO], G->header->wesn[XHI])) return;	/* Do nothing for 360 grids */
 	if (gmt_M_360_range (GMT->common.R.wesn[XLO], GMT->common.R.wesn[XHI])) return;	/* Do nothing for global maps */
 	/* OK, may try to do a bit of work */
-	gmt_M_memcpy (old_wesn, G->header->wesn, 4, double);	/* Save a copy of what we have */
-	gmt_M_memcpy (new_wesn, G->header->wesn, 4, double);	/* Save a copy of what we have */
-	old_z_min = G->header->z_min;	old_z_max = G->header->z_max;
 	pad[XLO] = (G->header->wesn[XLO] < GMT->common.R.wesn[XLO]) ? irint (floor ((GMT->common.R.wesn[XLO] - G->header->wesn[XLO] + GMT_CONV12_LIMIT) / G->header->inc[GMT_X])) : 0;
 	pad[XHI] = (G->header->wesn[XHI] > GMT->common.R.wesn[XHI]) ? irint (floor ((G->header->wesn[XHI] - GMT->common.R.wesn[XHI] + GMT_CONV12_LIMIT) / G->header->inc[GMT_X])) : 0;
 	pad[YLO] = (G->header->wesn[YLO] < GMT->common.R.wesn[YLO]) ? irint (floor ((GMT->common.R.wesn[YLO] - G->header->wesn[YLO] + GMT_CONV12_LIMIT) / G->header->inc[GMT_Y])) : 0;
 	pad[YHI] = (G->header->wesn[YHI] > GMT->common.R.wesn[YHI]) ? irint (floor ((G->header->wesn[YHI] - GMT->common.R.wesn[YHI] + GMT_CONV12_LIMIT) / G->header->inc[GMT_Y])) : 0;
-	for (k = 0; k < 4; k++) if (pad[k]) {
-		new_wesn[k] = GMT->common.R.wesn[k];	/* Snap back to -R */
-		n_pad++;	/* Number of nonzero pads */
-	}
+	for (k = 0; k < 4; k++) if (pad[k]) n_pad++;	/* Number of nonzero pads */
 	if (n_pad == 0) return;	/* No change */
-	gmt_M_memcpy (G->header->wesn, new_wesn, 4, double);	/* Temporarily update the header */
-	for (k = 0; k < 4; k++) G->header->pad[k] += pad[k];	/* Temporarily change the pad */
-	gmt_set_grddim (GMT, G->header);	/* Change header items */
-	if (G->header->nm) {	/* Still a grid left to examine after moving to actual -R */
-		gmt_grd_zminmax (GMT, G->header, G->data);		/* Recompute the min/max */
-		*zmin = G->header->z_min;	*zmax = G->header->z_max;	/* These are then passed out */
+	/* Only shrink the window of nodes to examine. Do not go via wesn and gmt_set_grddim since -R need not be a whole number
+	 * of increments wide, and then both inc and the dimensions would be changed and no longer match the array in memory */
+	if ((uint64_t)pad[XLO] + pad[XHI] >= G->header->n_columns || (uint64_t)pad[YLO] + pad[YHI] >= G->header->n_rows) {
+		GMT_Report(GMT->parent, GMT_MSG_WARNING, "No grid nodes inside selected region\n");
+		return;
 	}
-	else	/* No nodes actually inside the chosen region */
-		GMT_Report (GMT->parent, GMT_MSG_WARNING, "No grid nodes inside selected region\n");
-	gmt_M_memcpy (G->header->wesn, old_wesn, 4, double);	/* Reset the header */
-	for (k = 0; k < 4; k++) G->header->pad[k] -= pad[k];	/* Reset the pad */
-	gmt_set_grddim (GMT, G->header);	/* Reset header items */
+	old_z_min = G->header->z_min;	old_z_max = G->header->z_max;
+	for (k = 0; k < 4; k++) G->header->pad[k] += pad[k];	/* Temporarily change the pad; mx and my remain the same */
+	G->header->n_columns -= pad[XLO] + pad[XHI];
+	G->header->n_rows    -= pad[YLO] + pad[YHI];
+	gmt_grd_zminmax(GMT, G->header, G->data);		/* Recompute the min/max */
+	*zmin = G->header->z_min;	*zmax = G->header->z_max;	/* These are then passed out */
+	for (k = 0; k < 4; k++) G->header->pad[k] -= pad[k];	/* Reset the pad and dimensions */
+	G->header->n_columns += pad[XLO] + pad[XHI];
+	G->header->n_rows    += pad[YLO] + pad[YHI];
 	G->header->z_min = old_z_min;	G->header->z_max = old_z_max;	/* Restore original min/max */
 }
 
@@ -1832,7 +1829,7 @@ EXTERN_MSC int GMT_grdimage(void *V_API, int mode, void *args) {
 				}
 				if (GMT_Open_VirtualFile (API, GMT_IS_GRID, GMT_IS_SURFACE, GMT_OUT|GMT_IS_REFERENCE, NULL, int_z_grd))
 					Return (API->error);
-				sprintf (cmd, "%s -R%.16g/%.16g/%.16g/%.16g -I%.16g/%.16g -r%c -G%s --GMT_HISTORY=readonly ",
+				snprintf(cmd, sizeof(cmd), "%s -R%.16g/%.16g/%.16g/%.16g -I%.16g/%.16g -r%c -G%s --GMT_HISTORY=readonly ",
 					Ctrl->I.file, region[XLO], region[XHI], region[YLO], region[YHI], Grid_orig->header->inc[GMT_X], Grid_orig->header->inc[GMT_Y], res[Grid_orig->header->registration], int_z_grd);
 				/* Call the grdsample module */
 				GMT_Report (API, GMT_MSG_INFORMATION, "Calling grdsample with args %s\n", cmd);
@@ -1855,15 +1852,15 @@ EXTERN_MSC int GMT_grdimage(void *V_API, int mode, void *args) {
 		 * then it was made with 0/360 so we must use that region in grdgradient.  For non-tiles, we read the actual grid
 		 * AFTER calling gmt_mapsetup which changes the region.  The tiled region remains unchanged because it is read in
 		 * all at once as it is being assembled.  This fixes https://github.com/GenericMappingTools/gmt/issues/3694 */
-		sprintf (cmd, "-G%s -A%s -N%s+a%s -R%.16g/%.16g/%.16g/%.16g --GMT_HISTORY=readonly ",
+		snprintf(cmd, sizeof(cmd), "-G%s -A%s -N%s+a%s -R%.16g/%.16g/%.16g/%.16g --GMT_HISTORY=readonly ",
 			int_grd, Ctrl->I.azimuth, Ctrl->I.method, Ctrl->I.ambient, region[XLO], region[XHI], region[YLO], region[YHI]);
 		if (got_data_tiles)	/* Use the virtual file we made earlier when first getting a tiled grid */
-			strcat (cmd, data_grd);
+			gmt_strcat_n(cmd, sizeof(cmd), data_grd);
 		else if (got_int4_grid)	/* Use the virtual file just assigned a few lines above this call */
-			strcat (cmd, int4_grd);
+			gmt_strcat_n(cmd, sizeof(cmd), int4_grd);
 		else {	/* Default is to use the data file; we quote it in case there are spaces in the filename */
 			gmt_filename_set (Ctrl->In.file);	/* Replace any spaces with ASCII 29 */
-			strcat (cmd, Ctrl->In.file);
+			gmt_strcat_n(cmd, sizeof(cmd), Ctrl->In.file);
 			gmt_filename_get (Ctrl->In.file);	/* Replace any ASCII 29 with spaces */
 		}
 		/* Call the grdgradient module */
@@ -1934,7 +1931,7 @@ EXTERN_MSC int GMT_grdimage(void *V_API, int mode, void *args) {
    			/* Create a virtual file to hold the resampled grid - out_string then holds the name of this output "file" */
     		GMT_Open_VirtualFile (API, GMT_IS_GRID, GMT_IS_SURFACE, GMT_OUT|GMT_IS_REFERENCE, NULL, out_string);
 			/* Create the command to do the resampling via the grdsample module */
-			sprintf (cmd, "%s -G%s -I%d+/%d+ --GMT_HISTORY=readonly", in_string, out_string, (int)Conf->n_columns, (int)Conf->n_rows);
+			snprintf(cmd, sizeof(cmd), "%s -G%s -I%d+/%d+ --GMT_HISTORY=readonly", in_string, out_string, (int)Conf->n_columns, (int)Conf->n_rows);
 			GMT_Report (API, GMT_MSG_INFORMATION, "Calling grdsample with args %s\n", cmd);
 			if (GMT_Call_Module (GMT->parent, "grdsample", GMT_MODULE_CMD, cmd) != GMT_NOERROR)	/* Do the resampling */
 				return (API->error);

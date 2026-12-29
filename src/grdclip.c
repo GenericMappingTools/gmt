@@ -170,9 +170,9 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCLIP_CTRL *Ctrl, struct GMT_OP
 						else
 							Ctrl->S.mode |= GRDCLIP_ABOVE;
 #ifdef DOUBLE_PRECISION_GRID
-						n = sscanf (&opt->arg[1], "%lf/%s", &Ctrl->S.high, txt);
+						n = gmt_sscanf_n(&opt->arg[1], "%lf/%s", &Ctrl->S.high, txt, sizeof(txt));
 #else
-						n = sscanf (&opt->arg[1], "%f/%s", &Ctrl->S.high, txt);
+						n = gmt_sscanf_n(&opt->arg[1], "%f/%s", &Ctrl->S.high, txt, sizeof(txt));
 #endif
 						if (n != n_to_expect) {
 							GMT_Report (API, GMT_MSG_ERROR, "Option -Sa: Expected -Sa<high>/<above>, <above> may be set to NaN\n");
@@ -190,9 +190,9 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCLIP_CTRL *Ctrl, struct GMT_OP
 						else
 							Ctrl->S.mode |= GRDCLIP_BELOW;
 #ifdef DOUBLE_PRECISION_GRID
-						n = sscanf (&opt->arg[1], "%lf/%s", &Ctrl->S.low, txt);
+						n = gmt_sscanf_n(&opt->arg[1], "%lf/%s", &Ctrl->S.low, txt, sizeof(txt));
 #else
-						n = sscanf (&opt->arg[1], "%f/%s", &Ctrl->S.low, txt);
+						n = gmt_sscanf_n(&opt->arg[1], "%f/%s", &Ctrl->S.low, txt, sizeof(txt));
 #endif
 						if (n != n_to_expect) {
 							GMT_Report (API, GMT_MSG_ERROR, "Option -Sb: Expected -Sb<low>/<below>, <below> may be set to NaN\n");
@@ -213,9 +213,9 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCLIP_CTRL *Ctrl, struct GMT_OP
 						}
 						if (n_to_expect == 3) {
 #ifdef DOUBLE_PRECISION_GRID
-							n = sscanf (&opt->arg[1], "%lf/%lf/%s", &Ctrl->S.class[n_class].low, &Ctrl->S.class[n_class].high, txt);
+							n = gmt_sscanf_n(&opt->arg[1], "%lf/%lf/%s", &Ctrl->S.class[n_class].low, &Ctrl->S.class[n_class].high, txt, sizeof(txt));
 #else
-							n = sscanf (&opt->arg[1], "%f/%f/%s", &Ctrl->S.class[n_class].low, &Ctrl->S.class[n_class].high, txt);
+							n = gmt_sscanf_n(&opt->arg[1], "%f/%f/%s", &Ctrl->S.class[n_class].low, &Ctrl->S.class[n_class].high, txt, sizeof(txt));
 #endif
 							if (n != n_to_expect) {
 								GMT_Report (API, GMT_MSG_ERROR, "Option -Si: Expected -Si<low>/<high>/<between>, <between> may be set to NaN\n");
@@ -226,9 +226,9 @@ static int parse (struct GMT_CTRL *GMT, struct GRDCLIP_CTRL *Ctrl, struct GMT_OP
 						}
 						else {
 #ifdef DOUBLE_PRECISION_GRID
-							n = sscanf (&opt->arg[1], "%lf/%s", &Ctrl->S.class[n_class].low, txt);
+							n = gmt_sscanf_n(&opt->arg[1], "%lf/%s", &Ctrl->S.class[n_class].low, txt, sizeof(txt));
 #else
-							n = sscanf (&opt->arg[1], "%f/%s", &Ctrl->S.class[n_class].low, txt);
+							n = gmt_sscanf_n(&opt->arg[1], "%f/%s", &Ctrl->S.class[n_class].low, txt, sizeof(txt));
 #endif
 							if (n != n_to_expect) {
 								GMT_Report (API, GMT_MSG_ERROR, "Option -Sr: Expected -Sr<old>/<new>, <new> may be set to NaN\n");
@@ -385,18 +385,18 @@ EXTERN_MSC int GMT_grdclip (void *V_API, int mode, void *args) {
 		char format[GMT_BUFSIZ] = {""}, format2[GMT_BUFSIZ] = {""}, buffer[GMT_BUFSIZ] = {""};
 		strcpy (format, "%" PRIu64 " values ");
 		if (Ctrl->S.mode & GRDCLIP_BELOW || Ctrl->S.mode & GRDCLIP_BELOW_OR_EQUAL) {
-			sprintf (buffer, "< %s set to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
-			strcat (format, buffer);
+			snprintf(buffer, sizeof(buffer), "< %s set to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+			gmt_strcat_n(format, sizeof(format), buffer);
 			GMT_Report (API, GMT_MSG_INFORMATION, format, n_below, Ctrl->S.low, Ctrl->S.below);
 		}
 		if (Ctrl->S.mode & GRDCLIP_BETWEEN) {
 			strcpy (format, "%" PRIu64 " values ");
 			strcpy (format2, "%" PRIu64 " values ");
-			sprintf (buffer, "between %s and %s set to %s\n", GMT->current.setting.format_float_out,
+			snprintf(buffer, sizeof(buffer), "between %s and %s set to %s\n", GMT->current.setting.format_float_out,
 				GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
-			strcat (format, buffer);
-			sprintf (buffer, "equal to %s set to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
-			strcat (format2, buffer);
+			gmt_strcat_n(format, sizeof(format), buffer);
+			snprintf(buffer, sizeof(buffer), "equal to %s set to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+			gmt_strcat_n(format2, sizeof(format2), buffer);
 			for (k = 0; k < Ctrl->S.n_class; k++) {
 				if (Ctrl->S.class[k].replace)
 					GMT_Report (API, GMT_MSG_INFORMATION, format2, Ctrl->S.class[k].n_between, Ctrl->S.class[k].low, Ctrl->S.class[k].between);
@@ -406,7 +406,7 @@ EXTERN_MSC int GMT_grdclip (void *V_API, int mode, void *args) {
 		}
 		if (Ctrl->S.mode & GRDCLIP_ABOVE || Ctrl->S.mode & GRDCLIP_ABOVE_OR_EQUAL) {
 			strcpy (format, "%" PRIu64 " values ");
-			sprintf (buffer, "> %s set to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+			snprintf(buffer, sizeof(buffer), "> %s set to %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 			GMT_Report (API, GMT_MSG_INFORMATION, format, n_above, Ctrl->S.high, Ctrl->S.above);
 		}
 	}

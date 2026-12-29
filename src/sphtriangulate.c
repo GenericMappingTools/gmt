@@ -695,12 +695,12 @@ EXTERN_MSC int GMT_sphtriangulate (void *V_API, int mode, void *args) {
 	}
 
 	Dout[0]->table[0]->header = gmt_M_memory (GMT, NULL, 1, char *);	/* One header record only */
-	sprintf (header, "sphtriangulate %s output via STRPACK", tmode[Ctrl->Q.mode]);
+	snprintf(header, sizeof(header), "sphtriangulate %s output via STRPACK", tmode[Ctrl->Q.mode]);
 	if (Ctrl->A.active) {
-		strcat (header, (Ctrl->T.active) ? ".  Arc lengths in " : ".  Areas in ");
-		strncat (header, sphtriangulate_unit_name (Ctrl->L.unit, Ctrl->T.active), GMT_BUFSIZ-1);
+		gmt_strcat_n(header, sizeof(header), (Ctrl->T.active) ? ".  Arc lengths in " : ".  Areas in ");
+		gmt_strcat_n(header, sizeof(header), sphtriangulate_unit_name (Ctrl->L.unit, Ctrl->T.active));
 	}
-	strcat (header, ".");
+	gmt_strcat_n(header, sizeof(header), ".");
 	Dout[0]->table[0]->n_headers = 1;
 	Dout[0]->table[0]->header[0] = strdup (header);
 

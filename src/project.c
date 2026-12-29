@@ -441,7 +441,7 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 				break;
 			case 'C':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->C.active);
-				if (sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b) != 2) {
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) != 2) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -C: Expected -C<lon0>/<lat0>\n");
 					n_errors++;
 				}
@@ -464,7 +464,7 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 				break;
 			case 'E':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->E.active);
-				if (sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b) != 2) {
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) != 2) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -E: Expected -E<lon1>/<lat1>\n");
 					n_errors++;
 				}
@@ -500,7 +500,7 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 				}
 				if ((c = gmt_first_modifier (GMT, opt->arg, "chn"))) {	/* Process any modifiers */
 					pos = 0;	/* Reset to start of new word */
-					while (gmt_getmodopt (GMT, 'G', c, "chn", &pos, p, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'G', c, "chn", &pos, p, sizeof(p), &n_errors) && n_errors == 0) {
 						switch (p[0]) {
 							case 'c': Ctrl->G.through_C = true; break;	/* Compute required colatitude for small circle to go through C */
 							case 'h': Ctrl->G.header = true; break;	/* Output segment header */
@@ -510,19 +510,19 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 					}
 					c[0] = '\0';	/* Hide modifiers */
 				}
-				if (sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b) == 2) {	/* Got dist/colat */
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) == 2) {	/* Got dist/colat */
 					Ctrl->G.mode = 1;
 					n_errors += gmt_verify_expectations (GMT, gmt_M_type (GMT, GMT_IN, GMT_Y), gmt_scanf_arg (GMT, txt_b, gmt_M_type (GMT, GMT_IN, GMT_Y), false, &Ctrl->G.colat), txt_b);
 				}
 				else
-					strcpy (txt_a, opt->arg);
+					gmt_strcpy_n(txt_a, sizeof(txt_a), opt->arg);
 				if (Ctrl->G.number) {
 					Ctrl->Z.number = true;	/* Since -Z +n needs backwards compatibility support */
 					Ctrl->G.inc = atof (txt_a);
 				}
 				else {
 					if (gmt_M_is_geographic (GMT, GMT_IN) && strchr (GMT_LEN_UNITS, txt_a[strlen(txt_a)-1]) == NULL)	/* No unit given, append k for default km */
-						strcat (txt_a, "k");
+						gmt_strcat_n(txt_a, sizeof(txt_a), "k");
 					Ctrl->G.d_mode = gmt_get_distance (GMT, txt_a, &(Ctrl->G.inc), &(Ctrl->G.unit));
 				}
 				if (ch) ch[0] = '+';	/* Restore the obsolete plus-sign */
@@ -550,7 +550,7 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 				break;
 			case 'T':
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->T.active);
-				if (sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b) != 2) {
+				if (gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b)) != 2) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -T: Expected -T<lonp>/<latp>\n");
 					n_errors++;
 				}
@@ -577,7 +577,7 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 				}
 				k = 0;		/* Reset it because some other option may have ... set it */
 				if (strchr (opt->arg, '/')) {	/* Ellipse setting */
-					k = sscanf (opt->arg, "%[^/]/%[^/]/%lf", txt_a, txt_b, &Ctrl->Z.azimuth);
+					k = gmt_sscanf_n(opt->arg, "%[^/]/%[^/]/%lf", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), &Ctrl->Z.azimuth);
 					if (k == 3) {	/* Ellipse, check that major >= minor */
 						if (Ctrl->N.active) {
 							Ctrl->Z.major = atof (txt_a);
@@ -585,7 +585,7 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 						}
 						else {	/* Watch out for units and convert to km */
 							if (gmt_M_is_geographic (GMT, GMT_IN) && strchr (GMT_LEN_UNITS, txt_a[strlen(txt_a)-1]) == NULL)	/* No unit given, append k for default km */
-								strcat (txt_a, "k");
+								gmt_strcat_n(txt_a, sizeof(txt_a), "k");
 							Ctrl->Z.mode = gmt_get_distance (GMT, txt_a, &(Ctrl->Z.major), &(Ctrl->Z.unit));
 							(void) gmt_get_distance (GMT, txt_b, &(Ctrl->Z.minor), &dummy);
 						}
@@ -606,9 +606,9 @@ static int parse (struct GMT_CTRL *GMT, struct PROJECT_CTRL *Ctrl, struct GMT_OP
 					if (Ctrl->N.active)
 						Ctrl->Z.minor = Ctrl->Z.major = atof (opt->arg);
 					else {
-						strcpy (txt_a, opt->arg);
+						gmt_strcpy_n(txt_a, sizeof(txt_a), opt->arg);
 						if (gmt_M_is_geographic (GMT, GMT_IN) && strchr (GMT_LEN_UNITS, txt_a[strlen(txt_a)-1]) == NULL)	/* No unit given, append k for default km */
-							strcat (txt_a, "k");
+							gmt_strcat_n(txt_a, sizeof(txt_a), "k");
 						Ctrl->Z.mode = gmt_get_distance (GMT, opt->arg, &(Ctrl->Z.minor), &(Ctrl->Z.unit));
 						Ctrl->Z.major = Ctrl->Z.minor;
 					}
@@ -1104,9 +1104,9 @@ EXTERN_MSC int GMT_project (void *V_API, int mode, void *args) {
 			char *type[2] = {"Great", "Small"};
 			gmt_set_segmentheader (GMT, GMT_OUT, true);	/* Turn on segment headers on output */
 			if (Ctrl->Z.active)
-				sprintf (GMT->current.io.segment_header, "%s", z_header);
+				snprintf(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), "%s", z_header);
 			else
-				sprintf (GMT->current.io.segment_header, "%s-circle Pole at %g %g", type[kind], P.plon, P.plat);
+				snprintf(GMT->current.io.segment_header, sizeof(GMT->current.io.segment_header), "%s-circle Pole at %g %g", type[kind], P.plon, P.plat);
 			GMT_Put_Record (API, GMT_WRITE_SEGMENT_HEADER, NULL);	/* Write segment header */
 		}
 		if (Ctrl->Z.active) {

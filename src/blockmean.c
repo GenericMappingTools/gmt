@@ -490,7 +490,7 @@ EXTERN_MSC int GMT_blockmean (void *V_API, int mode, void *args) {
 				GridOut[NF]->data[node] = GMT->session.f_NaN;	/* Initialize with NaNs */
 			if (API->external && n_read == 0) {	/* Write the empty grids back to the external caller */
 				if (strstr (Ctrl->G.file[kk], "%s"))
-					sprintf (file, Ctrl->G.file[kk], code[k]);
+					snprintf(file, sizeof(file), Ctrl->G.file[kk], code[k]);
 				else
 					strncpy (file, Ctrl->G.file[kk], PATH_MAX-1);
 				if (GMT_Write_Data (API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_AND_DATA, NULL, file, GridOut[k]) != GMT_NOERROR) {
@@ -509,11 +509,11 @@ EXTERN_MSC int GMT_blockmean (void *V_API, int mode, void *args) {
 			unsigned int k = 3;
 			char header[GMT_BUFSIZ] = {""}, txt[GMT_LEN16] = {""}, *names[4] = {"\tmean_z", "\tsum_z", "\twsum_z", "\tn_z"};
 			gmt_set_xycolnames (GMT, header);
-			strcat (header, names[Ctrl->S.mode]);	strcat (header, "[2]");
-			if (Ctrl->E.active) { strcat (header, "\tstd_z[3]\tlow_z[4]\thigh_z[5]"); k = 6; }
+			gmt_strcat_n(header, sizeof(header), names[Ctrl->S.mode]);	gmt_strcat_n(header, sizeof(header), "[2]");
+			if (Ctrl->E.active) { gmt_strcat_n(header, sizeof(header), "\tstd_z[3]\tlow_z[4]\thigh_z[5]"); k = 6; }
 			if (Ctrl->W.weighted[GMT_OUT]) {
 				snprintf (txt, GMT_LEN16, "\tweight[%d]", k);
-				strcat (header, txt);
+				gmt_strcat_n(header, sizeof(header), txt);
 			}
 			if (GMT_Set_Comment (API, GMT_IS_DATASET, GMT_COMMENT_IS_COLNAMES, header, NULL)) Return (API->error);
 		}
@@ -584,7 +584,7 @@ EXTERN_MSC int GMT_blockmean (void *V_API, int mode, void *args) {
 	if (Ctrl->G.active) {	/* Writes the grid(s) */
 		for (k = kk = 0; k < NF; k++) {
 			if (strstr (Ctrl->G.file[kk], "%s"))
-				sprintf (file, Ctrl->G.file[kk], code[k]);
+				snprintf(file, sizeof(file), Ctrl->G.file[kk], code[k]);
 			else
 				strncpy (file, Ctrl->G.file[kk], PATH_MAX-1);
 			if (GMT_Write_Data (API, GMT_IS_GRID, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_AND_DATA, NULL, file, GridOut[k]) != GMT_NOERROR) {

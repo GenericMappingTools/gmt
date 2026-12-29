@@ -200,7 +200,7 @@ GMT_LOCAL void pswiggle_draw_z_scale (struct GMT_CTRL *GMT, struct PSL_CTRL *PSL
 	}
 
 	if (units) /* Append data unit to the scale length */
-		sprintf (txt, "%g %s", length, units);
+		snprintf(txt, sizeof(txt), "%g %s", length, units);
 	else
 		sprintf (txt, "%g", length);
 	dy = 0.5 * length * zscale;
@@ -309,11 +309,11 @@ static int parse (struct GMT_CTRL *GMT, struct PSWIGGLE_CTRL *Ctrl, struct GMT_O
 					GMT_Report (API, GMT_MSG_COMPAT, "-D option is deprecated; use -g instead.\n");
 					GMT->common.g.active = true;
 					if (opt->arg[0] == 'x')		/* Determine gaps using projected distances */
-						sprintf (txt_a, "d%s", &opt->arg[1]);
+						snprintf(txt_a, sizeof(txt_a), "d%s", &opt->arg[1]);
 					else if (gmt_M_is_geographic (GMT, GMT_IN))
-						sprintf (txt_a, "D%sk", opt->arg);	/* Hardwired to be km */
+						snprintf(txt_a, sizeof(txt_a), "D%sk", opt->arg);	/* Hardwired to be km */
 					else
-						sprintf (txt_a, "d%s", opt->arg);	/* Cartesian */
+						snprintf(txt_a, sizeof(txt_a), "d%s", opt->arg);	/* Cartesian */
 					n_errors += gmt_parse_g_option (GMT, txt_a);
 				}
 				else {
@@ -338,7 +338,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSWIGGLE_CTRL *Ctrl, struct GMT_O
 				j = 0;	neg = pos = false;
 				if ((c = strstr (opt->arg, "+n+p")) || (c = strstr (opt->arg, "+p+n")) || (c = strstr (opt->arg, "+n")) || (c = strstr (opt->arg, "+p"))) {	/* Gave +n and/or +p */
 					pp = 0;	txt_a[0] = 0;
-					while (gmt_getmodopt (GMT, 'G', c, "np", &pp, txt_a, &n_errors) && n_errors == 0) {
+					while (gmt_getmodopt_n(GMT, 'G', c, "np", &pp, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 						switch (txt_a[0]) {
 							case 'n': neg = true;	break;	/* Negative fill */
 							case 'p': pos = true;	break;	/* Positive fill */
@@ -383,7 +383,7 @@ static int parse (struct GMT_CTRL *GMT, struct PSWIGGLE_CTRL *Ctrl, struct GMT_O
 					n_errors += gmt_M_repeated_module_option (API, Ctrl->S.active);
 					j = 0;
 					if (opt->arg[0] == 'x') Ctrl->S.cartesian = true, j = 1;
-					k = sscanf (&opt->arg[j], "%[^/]/%[^/]/%lf", txt_a, txt_b, &Ctrl->S.length);
+					k = gmt_sscanf_n(&opt->arg[j], "%[^/]/%[^/]/%lf", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b), &Ctrl->S.length);
 					for (j = n_slash = 0; opt->arg[j]; j++) if (opt->arg[j] == '/') n_slash++;
 					wantx = (Ctrl->S.cartesian) ? GMT_IS_FLOAT : GMT_IS_LON;
 					wanty = (Ctrl->S.cartesian) ? GMT_IS_FLOAT : GMT_IS_LAT;

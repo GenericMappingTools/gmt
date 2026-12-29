@@ -697,7 +697,7 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 					if ((pch = strstr(str_tmp,",")) != NULL) {
 						pch[0] = '\0';
 						strcpy(fname_momentM, str_tmp);                         /* File names of moment M & N files */
-						strcpy(fname_momentN, ++pch);
+						gmt_strcpy_n(fname_momentN, sizeof(fname_momentN), ++pch);
 						if ((pch = strstr(fname_momentN,",")) != NULL) {        /* We have the hot start time as well */
 							pch[0] = '\0';                                      /* The end of the moment N file name */
 							time_h += atof(++pch);                              /* Increment the starting time (was zero) */
@@ -733,7 +733,7 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 					if ((pch = strstr(str_tmp,",")) != NULL) {
 						pch[0] = '\0';
 						strcpy(tracers_infile, str_tmp);
-						strcpy(tracers_outfile, ++pch);		/* NEED TO TEST IF WE GOT A FNAME */
+						gmt_strcpy_n(tracers_outfile, sizeof(tracers_outfile), ++pch);		/* NEED TO TEST IF WE GOT A FNAME */
 					}
 					else {
 						GMT_Report(GMT->parent, GMT_MSG_ERROR, "NSWING: Error, -L option, must provide at least the tracers file name\n");
@@ -837,12 +837,12 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 					error++;
 					break;
 				}
-				strcpy(maregs, tok);
+				gmt_strcpy_n(maregs, sizeof(maregs), tok);
 				if (sscanf(maregs, "%lf/%lf%c", &mareg_x, &mareg_y, txt) == 2)
 					mareg_xy = true;	/* A single maregraph given inline as -Tx/y; no positions file */
 				while ((tok = strtok(NULL, "+")) != NULL) {
 					if (tok[0] == 'o')
-						strcpy(hcum, &tok[1]);
+						gmt_strcpy_n(hcum, sizeof(hcum), &tok[1]);
 					else if (tok[0] == 't') {
 						if (strchr(&tok[1], '.') != NULL)
 							GMT_Report(GMT->parent, GMT_MSG_WARNING, "NSWING: WARNING, 'int' in option -T...+t<int> must be an integer number. Expect surprises.\n");
@@ -857,7 +857,7 @@ GMT_LOCAL int parse(struct GMT_CTRL *GMT, struct NSWING_CTRL *Ctrl, struct nestC
 				if (len > 3 && !strcmp(&hcum[len-3], ".nc"))
 					out_maregs_nc = true;
 				else if (strrchr(hcum, '.') == NULL)
-					strcat(hcum, ".dat");
+					gmt_strcat_n(hcum, sizeof(hcum), ".dat");
 				cumpt = true;
 				maregs_in_input = false;
 				break;
@@ -1533,9 +1533,9 @@ EXTERN_MSC int GMT_nswing(void *V_API, int mode, void *args) {
 	}
 
 	/* -------------------------------------------------------------------------------------- */
-	strcat(history, "nswing ");		/* Build the History string */
+	gmt_strcat_n(history, sizeof(history), "nswing ");		/* Build the History string */
 	if ((cmd = GMT_Create_Cmd(API, options)) != NULL) {
-		strcat(history, cmd);
+		gmt_strcat_n(history, sizeof(history), cmd);
 		GMT_Destroy_Cmd(API, &cmd);
 	}
 	/* -------------- Allocate memory and initialize the 'nest' structure ------------------- */
@@ -2090,12 +2090,12 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 			while (len > 0 && stem[len] != '.') len--;
 			if (do_maxs) {              /* Deal with the case of 'only one of the maximums' */
 				if (len == 0) {                    /* No extension, add a "_max.grd" one */
-					strcpy(prenome, stem);
-					strcat(prenome, "_max.grd");
+					gmt_strcpy_n(prenome, sizeof(prenome), stem);
+					gmt_strcat_n(prenome, sizeof(prenome), "_max.grd");
 				}
 				else {
-					strncpy(prenome, stem, len);
-					strcat(prenome, "_max.grd");
+					gmt_substr_n(prenome, sizeof(prenome), stem, len);
+					gmt_strcat_n(prenome, sizeof(prenome), "_max.grd");
 					//strcat(prenome, &stem[len]);    /* Put back the given extension */
 				}
 
@@ -2123,10 +2123,10 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 					vmax[ij] = sqrt(vmax[ij]);          /* We had stored only v^2 */
 
 				if (len == 0)                           /* No extension, add a "_max_speed.grd" one */
-					strcat(strcpy(prenome, stem), "_max_speed.grd");
+					gmt_strcat_n(gmt_strcpy_n(prenome, sizeof(prenome), stem), sizeof(prenome), "_max_speed.grd");
 				else {
-					strcat(strncpy(prenome, stem, len), "_max_speed");
-					strcat(prenome, &stem[len]);        /* Put back the given extension */
+					gmt_substr_n(prenome, sizeof(prenome), stem, len);	gmt_strcat_n(prenome, sizeof(prenome), "_max_speed");
+					gmt_strcat_n(prenome, sizeof(prenome), &stem[len]);        /* Put back the given extension */
 				}
 				gmtnswing_write_grid(API, prenome, xMinOut, yMinOut, dx, dy, i_start, j_start, i_end, j_end,
 				              nest.hdr[writeLevel].n_columns, vmax);
@@ -2157,7 +2157,7 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 			}
 
 			if (write_grids) {
-				sprintf(prenome, "%s%05d.grd", stem, irint(time_h));
+				snprintf(prenome, sizeof(prenome), "%s%05d.grd", stem, irint(time_h));
 				gmtnswing_write_grid(API, prenome, xMinOut, yMinOut, dx, dy, i_start, j_start, i_end, j_end, nest.hdr[writeLevel].n_columns, work);
 			}
 
@@ -2165,22 +2165,22 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 				if (stem[0] == 0)
 					sprintf(prenome, "%.5d", irint(time_h) );
 				else
-					sprintf(prenome, "%s%.5d", stem, irint(time_h) );
+					snprintf(prenome, sizeof(prenome), "%s%.5d", stem, irint(time_h) );
 
 				for (ij = 0; ij < nest.hdr[writeLevel].nm; ij++) work[ij] = (float)nest.fluxm_d[writeLevel][ij];
 
-				gmtnswing_write_grid(API, strcat(prenome,"_Uh.grd"), xMinOut, yMinOut, dx, dy,
+				gmtnswing_write_grid(API, gmt_strcat_n(prenome, sizeof(prenome),"_Uh.grd"), xMinOut, yMinOut, dx, dy,
 				              i_start, j_start, i_end, j_end, nest.hdr[writeLevel].n_columns, work);
 
 				for (ij = 0; ij < nest.hdr[writeLevel].nm; ij++) work[ij] = (float)nest.fluxn_d[writeLevel][ij];
 
 				prenome[strlen(prenome) - 7] = '\0';	/* Remove the _Uh.grd' so that we can add '_Vh.grd' */
-				gmtnswing_write_grid(API, strcat(prenome,"_Vh.grd"), xMinOut, yMinOut, dx, dy,
+				gmtnswing_write_grid(API, gmt_strcat_n(prenome, sizeof(prenome),"_Vh.grd"), xMinOut, yMinOut, dx, dy,
 				              i_start, j_start, i_end, j_end, nest.hdr[writeLevel].n_columns, work);
 			}
 
 			if (out_velocity && !out_3D) {
-				sprintf(prenome, "%s%05d", stem, irint(time_h));
+				snprintf(prenome, sizeof(prenome), "%s%05d", stem, irint(time_h));
 
 				if (out_velocity_x) {
 					for (ij = 0; ij < nest.hdr[writeLevel].nm; ij++) {
@@ -2189,7 +2189,7 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 							work[ij] = 0;
 					}
 
-					gmtnswing_write_grid(API, strcat(prenome,"_U.grd"), xMinOut + nest.hdr[writeLevel].inc[GMT_X]/2, yMinOut,
+					gmtnswing_write_grid(API, gmt_strcat_n(prenome, sizeof(prenome),"_U.grd"), xMinOut + nest.hdr[writeLevel].inc[GMT_X]/2, yMinOut,
 					              dx, dy, i_start, j_start, i_end, j_end, nest.hdr[writeLevel].n_columns, work);
 					prenome[strlen(prenome)-6] = '\0';	/* Remove the _U.grd' so that we can add '_V.grd' */
 				}
@@ -2200,7 +2200,7 @@ LoopKabas:		/* When computing a grid of Kabas we use a GOTO to simulate a loop. 
 							work[ij] = 0;
 					}
 
-					gmtnswing_write_grid(API, strcat(prenome,"_V.grd"), xMinOut, yMinOut + nest.hdr[writeLevel].inc[GMT_Y]/2,
+					gmtnswing_write_grid(API, gmt_strcat_n(prenome, sizeof(prenome),"_V.grd"), xMinOut, yMinOut + nest.hdr[writeLevel].inc[GMT_Y]/2,
 					              dx, dy, i_start, j_start, i_end, j_end, nest.hdr[writeLevel].n_columns, work);
 				}
 			}
@@ -3084,7 +3084,7 @@ int decode_R(char *item, double *w, double *e, double *s, double *n) {
 	p[0] = w;	p[1] = e;	p[2] = s;	p[3] = n;
 			
 	i = 0;
-	strcpy(string, &item[2]);
+	gmt_strcpy_n(string, sizeof(string), &item[2]);
 	text = strtok (string, "/");
 	while (text) {
 		*p[i] = ddmmss_to_degree(text);

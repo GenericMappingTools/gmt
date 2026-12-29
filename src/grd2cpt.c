@@ -271,7 +271,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRD2CPT_CTRL *Ctrl, struct GMT_OP
 				if (opt->arg[0]) {	/* Got an argument */
 					if (gmt_validate_modifiers (GMT, opt->arg, 'E', "cf", GMT_MSG_ERROR)) n_errors++;
 					if ((c = gmt_first_modifier (GMT, opt->arg, "cf")) ) {
-						while (gmt_getmodopt (GMT, 'E', c, "cf", &pos, txt_a, &n_errors) && n_errors == 0) {
+						while (gmt_getmodopt_n(GMT, 'E', c, "cf", &pos, txt_a, sizeof(txt_a), &n_errors) && n_errors == 0) {
 							switch (txt_a[0]) {
 								case 'c': Ctrl->E.cdf = true;	break;	/* Determine Cumulative Density Function */
 								case 'f':
@@ -297,11 +297,11 @@ static int parse (struct GMT_CTRL *GMT, struct GRD2CPT_CTRL *Ctrl, struct GMT_OP
 			case 'F':	/* Set color model for output */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->F.active);
 				if (gmt_validate_modifiers (GMT, opt->arg, 'F', "ck", GMT_MSG_ERROR)) n_errors++;
-				if (gmt_get_modifier (opt->arg, 'c', txt_a)) {
+				if (gmt_get_modifier_n(GMT, opt->arg, 'c', txt_a, sizeof(txt_a))) {
 					Ctrl->F.cat = true;
 					if (txt_a[0]) Ctrl->F.label = strdup (txt_a);
 				}
-				if (gmt_get_modifier (opt->arg, 'k', txt_a)) {
+				if (gmt_get_modifier_n(GMT, opt->arg, 'k', txt_a, sizeof(txt_a))) {
 					Ctrl->F.cat = true;
 					if (txt_a[0]) Ctrl->F.key = strdup (txt_a);
 				}
@@ -333,7 +333,7 @@ static int parse (struct GMT_CTRL *GMT, struct GRD2CPT_CTRL *Ctrl, struct GMT_OP
 				break;
 			case 'L':	/* Limit data range */
 				n_errors += gmt_M_repeated_module_option (API, Ctrl->L.active);
-				if ((n = sscanf (opt->arg, "%[^/]/%s", txt_a, txt_b)) != 2) {
+				if ((n = gmt_sscanf_n(opt->arg, "%[^/]/%s", txt_a, sizeof(txt_a), txt_b, sizeof(txt_b))) != 2) {
 					GMT_Report (API, GMT_MSG_ERROR, "Option -L: Cannot decode two limits\n");
 					n_errors++;
 				}
@@ -739,7 +739,7 @@ EXTERN_MSC int GMT_grd2cpt (void *V_API, int mode, void *args) {
 	sd /= ngood;
 	sd = sqrt (sd - mean * mean);
 	if (gmt_M_is_verbose (GMT, GMT_MSG_WARNING)) {
-		sprintf (format, "Mean and S.D. of data are %s %s\n",
+		snprintf(format, sizeof(format), "Mean and S.D. of data are %s %s\n",
 		         GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 		GMT_Report (API, GMT_MSG_INFORMATION, format, mean, sd);
 	}
@@ -847,7 +847,7 @@ EXTERN_MSC int GMT_grd2cpt (void *V_API, int mode, void *args) {
 
 	/* Get here when we are ready to go.  cdf_cpt[].z contains the sample points.  */
 
-	if (gmt_M_is_verbose (GMT, GMT_MSG_INFORMATION)) sprintf (format, "z = %s and CDF(z) = %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
+	if (gmt_M_is_verbose (GMT, GMT_MSG_INFORMATION)) snprintf(format, sizeof(format), "z = %s and CDF(z) = %s\n", GMT->current.setting.format_float_out, GMT->current.setting.format_float_out);
 	for (j = 0; j < Ctrl->E.levels; j++) {
 		if (cdf_cpt[j].z <= G[0]->header->z_min)
 			cdf_cpt[j].f = 0.0;

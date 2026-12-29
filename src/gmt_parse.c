@@ -342,9 +342,9 @@ GMT_LOCAL int gmtparse_complete_options (struct GMT_CTRL *GMT, struct GMT_OPTION
 				opt2 = opt;                     /* Since we don't want to change the opt loop avove */
 				B_next = opt->next;             /* Pointer to option following the -B option */
 				gmt_M_str_free (opt2->arg);/* Free previous pointer to arg */
-				if (gmt_strtok (GMT->init.history[B_id], B_delim, &pos, p))	/* Get the first argument */
+				if (gmt_strtok_n(GMT, GMT->init.history[B_id], B_delim, &pos, p, sizeof(p)))	/* Get the first argument */
 					opt2->arg = strdup (p);         /* Update arg */
-				while (gmt_strtok (GMT->init.history[B_id], B_delim, &pos, p)) {	/* Parse any additional |<component> statements */
+				while (gmt_strtok_n(GMT, GMT->init.history[B_id], B_delim, &pos, p, sizeof(p))) {	/* Parse any additional |<component> statements */
 					opt2->next = GMT_Make_Option (GMT->parent, 'B', p);	/* Create new struct */
 					opt2->next->previous = opt2;
 					opt2 = opt2->next;
@@ -353,8 +353,8 @@ GMT_LOCAL int gmtparse_complete_options (struct GMT_CTRL *GMT, struct GMT_OPTION
 				B_replace = 2;                  /* Flag to let us know we are done with -B */
 			}
 			else {	/* One of possibly several -B<arg> options; concatenate and separate by RS */
-				if (B_string[0]) strcat (B_string, B_delim);	/* Add RS separator between args */
-				strncat (B_string, opt->arg, GMT_LEN256-1);
+				if (B_string[0]) gmt_strcat_n(B_string, sizeof(B_string), B_delim);	/* Add RS separator between args */
+				gmt_strcat_n(B_string, sizeof(B_string), opt->arg);
 			}
 		}
 		else {	/* Gave -R[<args>], -V[<args>] etc., so we either use or update the history and continue */
@@ -450,9 +450,9 @@ GMT_LOCAL struct GMT_OPTION *gmtparse_fix_gdal_files (struct GMT_OPTION *opt) {
 		char t[GMT_LEN256] = {""};
 		pch[0] = '\0';
 		strncpy (t, opt->arg, GMT_LEN256-1);
-		strcat (t, "=gd");
+		gmt_strcat_n(t, sizeof(t), "=gd");
 		pch[0] = '+';			/* Restore what we have erased 2 lines above */
-		strncat(t, pch, GMT_LEN256-1);
+		gmt_strcat_n(t, sizeof(t), pch);
 		gmt_M_str_free (opt->arg);	/* free it so that we can extend it */
 		opt->arg = strdup (t);
 	}
@@ -594,7 +594,7 @@ struct GMT_OPTION *GMT_Create_Options (void *V_API, int n_args_in, const void *i
 			else if (quoted && txt_in[k] == '\t') txt_in[k] = GMT_ASCII_GS;
 			else if (quoted && txt_in[k] == ' ')  txt_in[k] = GMT_ASCII_US;
 		}
-		while ((gmt_strtok (txt_in, " ", &pos, p))) {	/* Break up string into separate words, and strip off double quotes */
+		while ((gmt_strtok_n(G, txt_in, " ", &pos, p, sizeof(p)))) {	/* Break up string into separate words, and strip off double quotes */
 			unsigned int i, o;
 			for (k = 0; p[k]; k++)
 				if (p[k] == GMT_ASCII_GS) p[k] = '\t'; else if (p[k] == GMT_ASCII_US) p[k] = ' ';	/* Replace spaces and tabs masked above */
@@ -1011,7 +1011,7 @@ int GMT_Expand_Option (void *V_API, struct GMT_OPTION *opt, const char *arg) {
 	while (opt->arg[in]) {
 		if (opt->arg[in] == '\"') quote = !quote;
 		if (opt->arg[in] == '?' && !quote) {	/* Found an unquoted questionmark */
-			strcat (&buffer[out], arg);	/* Insert the given arg instead */
+			gmt_strcat_n(&buffer[out], sizeof(buffer)-out, arg);	/* Insert the given arg instead */
 			out += s_length;		/* Adjust next output location */
 		}
 		else	/* Regular text, copy one-by-one */

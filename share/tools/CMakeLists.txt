@@ -23,6 +23,7 @@ install (PROGRAMS
 	gmt_functions.sh
 	gmt_aliases.csh
 	gmt_links.sh
+	gmt_persian.py
 	gmt_prepmex.sh
 	gmt_uninstall.sh
 	ncdeflate

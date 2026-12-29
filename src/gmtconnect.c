@@ -211,7 +211,7 @@ static int parse (struct GMT_CTRL *GMT, struct GMTCONNECT_CTRL *Ctrl, struct GMT
 						c[0] = '+';	/* Restore modifier */
 					}
 					else {	/* Only one distance but possibly old-style /dist */
-						n = sscanf (opt->arg, "%[^/]/%s", A, B);
+						n = gmt_sscanf_n(opt->arg, "%[^/]/%s", A, sizeof(A), B, sizeof(B));
 						Ctrl->T.mode = gmt_get_distance (GMT, A, &(Ctrl->T.dist[0]), &(Ctrl->T.unit));
 						if (n == 2) {	/* Gave second distance via /<dist> */
 							n_errors += gmt_M_repeated_module_option (API, Ctrl->T.active[1]);
@@ -651,7 +651,7 @@ EXTERN_MSC int GMT_gmtconnect (void *V_API, int mode, void *args) {
 			Return (API->error);
 		}
 		/* Set up a format statement for the link output */
-		sprintf (fmt, "%%" PRIu64 "%s%%s%s%%s%s%%c%s%s%s%s%s%%s%s%%c%s%s%s%s", s, s, s, s, GMT->current.setting.format_float_out, s, GMT->current.setting.format_float_out, \
+		snprintf(fmt, sizeof(fmt), "%%" PRIu64 "%s%%s%s%%s%s%%c%s%s%s%s%s%%s%s%%c%s%s%s%s", s, s, s, s, GMT->current.setting.format_float_out, s, GMT->current.setting.format_float_out, \
 			s, s, s, GMT->current.setting.format_float_out, s, GMT->current.setting.format_float_out);
 
 		/* Create a single table header */
@@ -662,19 +662,19 @@ EXTERN_MSC int GMT_gmtconnect (void *V_API, int mode, void *args) {
 			G = segment[iseg].tbl;	L = segment[iseg].seg;	/* Short hand notation */
 			/* If -L is in the segment header, extract the ID from that, else use the input running number as ID */
 			if (D[GMT_IN]->table[G]->segment[L]->header && (pp = strstr (D[GMT_IN]->table[G]->segment[L]->header, "-L")) != NULL) {
-				strncpy (name, &pp[2], GMT_BUFSIZ);
+				gmt_strcpy_n(name, sizeof(name), &pp[2]);
 				for (j = 0; name[j]; j++) if (name[j] == ' ') name[j] = '\0';		/* Just truncate after 1st word */
 			} else sprintf (name, "%" PRIu64, segment[iseg].orig_id);
 			G = segment[segment[iseg].nearest[0].id].tbl;	L = segment[segment[iseg].nearest[0].id].seg;
 			/* If -L is in the segment header, extract the ID from that, else use the input running number as ID */
 			if (D[GMT_IN]->table[G]->segment[L]->header && (pp = strstr (D[GMT_IN]->table[G]->segment[L]->header, "-L")) != NULL) {
-				strncpy (name0, &pp[2], GMT_BUFSIZ);
+				gmt_strcpy_n(name0, sizeof(name0), &pp[2]);
 				for (j = 0; name0[j]; j++) if (name0[j] == ' ') name0[j] = '\0';	/* Just truncate after 1st word */
 			} else sprintf (name0, "%" PRIu64, segment[iseg].nearest[0].orig_id);
 			G = segment[segment[iseg].nearest[1].id].tbl;	L = segment[segment[iseg].nearest[1].id].seg;
 			/* If -L is in the segment header, extract the ID from that, else use the input running number as ID */
 			if (D[GMT_IN]->table[G]->segment[L]->header && (pp = strstr (D[GMT_IN]->table[G]->segment[L]->header, "-L")) != NULL) {
-				strncpy (name1, &pp[2], GMT_BUFSIZ);
+				gmt_strcpy_n(name1, sizeof(name1), &pp[2]);
 				for (j = 0; name1[j]; j++) if (name1[j] == ' ') name1[j] = '\0';	/* Just truncate after 1st word */
 			} else sprintf (name1, "%" PRIu64, segment[iseg].nearest[1].orig_id);
 			/* OK, compose the output record using the format and information provided */
