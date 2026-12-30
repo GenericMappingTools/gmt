@@ -77,6 +77,7 @@ cat << EOF > mgd77_functions.c
  */
 
 #include "mgd77_functions.h"
+#include "gmt_internals.h"
 
 void MGD77_Read_Header_Params (struct GMT_CTRL *C, struct MGD77_CONTROL *F, struct MGD77_HEADER_PARAMS **P)
 {
@@ -137,7 +138,7 @@ while read name rec item size check; do
 		cast="(char *)"
 	fi
 	if [ $L -eq 1 ]; then   # Special handling since these are single characters that may be \0
-		echo "	$REV = MGD77_Get_Param (C, F, "\"$name\"", ${cast}${pre}P[0]->$name, ${cast}${pre}P[1]->$name);" >> mgd77_functions.c
+		echo "	$REV = MGD77_Get_Param_n(C, F, "\"$name\"", ${cast}${pre}P[0]->$name, sizeof(P[0]->$name), ${cast}${pre}P[1]->$name, sizeof(P[1]->$name));" >> mgd77_functions.c
 		echo "	MGD77_Put_Param (C, F, "\"$name\"", (size_t)$length1, ${cast}${pre}P[0]->$name, (size_t)$length2, ${cast}${pre}P[1]->$name, $REV);" >> $$.2
 		echo "	(void) nc_del_att (F->nc_id, NC_GLOBAL, "\"${name}_REVISED\"");" >> $$.5
 		# The next line gives "      Parameter_Name :Value".  This format is deliberate in that we may want to
@@ -146,7 +147,7 @@ while read name rec item size check; do
 		echo "	if (F->Want_Header_Item[$key]) printf (\"%s %44s : ${fmt}%c\", F->NGDC_id, \"$name\", word, EOL);" >> $$.3
 		echo "	for (i = 0; i < 2; i++) H[$key].ptr[i] = ${cast}${pre}P[i]->$name;" >> $$.7
 	else
-		echo "	$REV = MGD77_Get_Param (C, F, "\"$name\"", ${cast}${pre}P[0]->$name, ${cast}${pre}P[1]->$name);" >> mgd77_functions.c
+		echo "	$REV = MGD77_Get_Param_n(C, F, "\"$name\"", ${cast}${pre}P[0]->$name, sizeof(P[0]->$name), ${cast}${pre}P[1]->$name, sizeof(P[1]->$name));" >> mgd77_functions.c
 		echo "	MGD77_Put_Param (C, F, "\"$name\"", $length1, ${cast}${pre}P[0]->$name, $length2, ${cast}${pre}P[1]->$name, $REV);" >> $$.2
 		echo "	(void) nc_del_att (F->nc_id, NC_GLOBAL, "\"${name}_REVISED\"");" >> $$.5
 		# The next line gives "      Parameter_Name :Value".  This format is deliberate in that we may want to
@@ -205,6 +206,23 @@ cat << EOF >> mgd77_functions.c
 	(void) nc_del_att (F->nc_id, NC_GLOBAL, "E77");
 }
 
+GMT_LONG MGD77_Get_Param_n(struct GMT_CTRL *C, struct MGD77_CONTROL *F, char *name, char *value_orig, size_t size_orig, char *value_rev, size_t size_rev) {
+	/* Get a single parameter: original if requested, otherwise check for revised value first.
+	 * The values cannot exceed size_orig and size_rev bytes [use sizeof(value)]; longer values are truncated */
+	GMT_LONG got_rev = 0;
+
+	if (!F->original) { /* Must look for revised attribute unless explicitly turned off [ e.g, mgd77convert -FC] */
+		char Att[64] = {""};
+		snprintf(Att, sizeof(Att), "%s_REVISED", name); /* Revised attributes have _REVISED at the end of their names */
+		if (gmtlib_nc_get_att_n(F->nc_id, NC_GLOBAL, Att, NC_CHAR, value_rev, size_rev) == NC_NOERR) got_rev = 1;	/* Found a revised attribute */
+	}
+
+	/* Next, we get the original value */
+
+	MGD77_nc_status(C, gmtlib_nc_get_att_n(F->nc_id, NC_GLOBAL, name, NC_CHAR, value_orig, size_orig));
+	return (got_rev);
+}
+
 GMT_LONG MGD77_Get_Param (struct GMT_CTRL *C, struct MGD77_CONTROL *F, char *name, char *value_orig, char *value_rev)
 {	/* Get a single parameter: original if requested, otherwise check for revised value first */
 	GMT_LONG got_rev = FALSE;
@@ -243,6 +261,7 @@ cat << EOF >> mgd77_functions.h
 
 void MGD77_Write_Header_Params (struct GMT_CTRL *C, struct MGD77_CONTROL *F, struct MGD77_HEADER_PARAMS **P);
 
+GMT_LONG MGD77_Get_Param_n(struct GMT_CTRL *C, struct MGD77_CONTROL *F, char *name, char *value_orig, size_t size_orig, char *value_revised, size_t size_rev);
 GMT_LONG MGD77_Get_Param (struct GMT_CTRL *C, struct MGD77_CONTROL *F, char *name, char *value_orig, char *value_revised);
 void MGD77_Put_Param (struct GMT_CTRL *C, struct MGD77_CONTROL *F, char *name, size_t length_orig, char *value_orig, size_t length_rev, char *value_revised, GMT_LONG revised);
 void MGD77_Read_Header_Params (struct GMT_CTRL *C, struct MGD77_CONTROL *F, struct MGD77_HEADER_PARAMS **P);

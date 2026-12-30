@@ -139,6 +139,7 @@ struct MGD77_HEADER_PARAMS {            /* See MGD-77 Documentation from NGDC fo
 
 void MGD77_Write_Header_Params (struct GMT_CTRL *C, struct MGD77_CONTROL *F, struct MGD77_HEADER_PARAMS **P);
 
+unsigned int MGD77_Get_Param_n(struct GMT_CTRL *C, struct MGD77_CONTROL *F, char *name, char *value_orig, size_t size_orig, char *value_revised, size_t size_rev);
 unsigned int MGD77_Get_Param (struct GMT_CTRL *C, struct MGD77_CONTROL *F, char *name, char *value_orig, char *value_revised);
 void MGD77_Put_Param (struct GMT_CTRL *C, struct MGD77_CONTROL *F, char *name, size_t length_orig, char *value_orig, size_t length_rev, char *value_revised, unsigned int revised);
 void MGD77_Read_Header_Params (struct GMT_CTRL *C, struct MGD77_CONTROL *F, struct MGD77_HEADER_PARAMS **P);
