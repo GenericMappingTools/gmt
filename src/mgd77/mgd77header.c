@@ -177,7 +177,7 @@ EXTERN_MSC int GMT_mgd77header (void *V_API, int mode, void *args) {
 	int b_col, twt_col, g_col, m_col, f_col, mt1_col, mt2_col;
 	int tendeg[36][18], tenx, teny, nten = 0, tquad;
 
-	uint64_t rec;
+	uint64_t rec, n_bad;
 
 	bool error = false;
 	bool quad[4] = {false, false, false, false};
@@ -297,7 +297,13 @@ EXTERN_MSC int GMT_mgd77header (void *V_API, int mode, void *args) {
 		}
 
 		/* Start processing data */
-		for (rec = 0; rec < D->H.n_records; rec++) {		/* While able to read a data record */
+		for (rec = n_bad = 0; rec < D->H.n_records; rec++) {		/* While able to read a data record */
+
+			/* Skip records with impossible positions. Written so that NaNs are skipped as well */
+			if (!(fabs(dvalue[x_col][rec]) <= 360.0 && fabs(dvalue[y_col][rec]) <= 90.0)) {
+				n_bad++;
+				continue;
+			}
 
 			/* Get min and max time */
 			if (t_col >= 0 && !gmt_M_is_dnan(dvalue[t_col][rec])) {
@@ -337,6 +343,8 @@ EXTERN_MSC int GMT_mgd77header (void *V_API, int mode, void *args) {
 			teny = (int)(floor ((this_lat/10)+9));
 			if (this_lon > 180) tenx = (int)(ceil (((this_lon-360)/10)+18));
 			else tenx = (int)(floor (this_lon/10)+18);
+			if (teny == 18) teny = 17;	/* When this_lat == 90.0 */
+			if (tenx == 36) tenx = 35;	/* When this_lon == 180.0 */
 			if (!tendeg[tenx][teny]) {
 				tendeg[tenx][teny] = 1;
 #if 0
@@ -358,6 +366,8 @@ EXTERN_MSC int GMT_mgd77header (void *V_API, int mode, void *args) {
 					if (!gmt_M_is_dnan (dvalue[i][rec])) counter[i]++;
 			}
 		}
+
+		if (n_bad) GMT_Report(API, GMT_MSG_WARNING, "Cruise %s: Skipped %" PRIu64 " records with invalid longitude or latitude\n", list[argno], n_bad);
 
 		GMT->current.io.geo.range = saved_range;	/* We reset this each time */
 		n_quad = quad[0] + quad[1] + quad[2] + quad[3];	/* How many quadrants had data */
