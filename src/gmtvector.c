@@ -315,6 +315,9 @@ static int parse (struct GMT_CTRL *GMT, struct GMTVECTOR_CTRL *Ctrl, struct GMT_
 	if (Ctrl->T.a_and_d) n_in += 2;	/* Must read azimuth and distance as well */
 	if (GMT->common.b.active[GMT_IN] && GMT->common.b.ncol[GMT_IN] == 0) GMT->common.b.ncol[GMT_IN] = n_in;
 	n_errors += gmt_M_check_condition (GMT, GMT->common.b.active[GMT_IN] && GMT->common.b.ncol[GMT_IN] < n_in, "Binary input data (-bi) must have at least %d columns\n", n_in);
+	n_errors += gmt_M_check_condition(GMT, !Ctrl->S.active && (Ctrl->T.mode == DO_AVERAGE || Ctrl->T.mode == DO_BISECTOR || Ctrl->T.mode == DO_DOT ||
+	                                  Ctrl->T.mode == DO_CROSS || Ctrl->T.mode == DO_SUM || Ctrl->T.mode == DO_ROTVAR2D),
+	                                  "Option -T: Directives a|b|d|D|R|s|x require a secondary vector via -S\n");
 	n_errors += gmt_M_check_condition (GMT, Ctrl->S.active && Ctrl->S.arg && !gmt_access (GMT, Ctrl->S.arg, R_OK), "Option -S: Secondary vector cannot be a file!\n");
 	n_errors += gmt_M_check_condition (GMT, Ctrl->In.n_args && Ctrl->A.active && Ctrl->A.mode == 0, "Cannot give input files and -A<vec> at the same time\n");
 
