@@ -2398,6 +2398,8 @@ EXTERN_MSC int GMT_gmtspatial (void *V_API, int mode, void *args) {
 						else	/* Get meters */
 							dist[1] = gmtspatial_dist_to_meter (GMT, Ctrl->W.length[1]);	/* Make sure we have degrees from whatever -W set */
 					}
+					for (col = 0; col < S->n_columns; col++)	/* Wipe all entries in the new last row since the memory added is not initialized */
+						S->data[col][S->n_rows-1] = 0;
 					if (S->text) S->text[S->n_rows-1] = strdup ("");
 					/* Make sure we evaluate the outgoing azimuth at the last point */
 					par[0] = gmt_az_backaz (GMT, S->data[GMT_X][S->n_rows-3], S->data[GMT_Y][S->n_rows-3], S->data[GMT_X][S->n_rows-2], S->data[GMT_Y][S->n_rows-2], true) + 180.0;
