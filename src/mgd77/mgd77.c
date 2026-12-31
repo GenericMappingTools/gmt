@@ -3095,15 +3095,14 @@ GMT_LOCAL int mgd77_read_header_record_nohdr (struct GMT_CTRL *GMT, char *file, 
 GMT_LOCAL int mgd77_read_file_cdf_nohdr (struct GMT_CTRL *GMT, char *file, struct MGD77_CONTROL *F, struct MGD77_DATASET *S) {
 	int err;
 
-	MGD77_Select_All_Columns (GMT, F, &S->H);
-
 	err = mgd77_read_header_record_nohdr (GMT, file, F, &S->H);  /* Will read the entire 24-section header structure */
 	if (err) return (err);
 
+	MGD77_Select_All_Columns(GMT, F, &S->H);	/* Must come after reading the header since it tells which columns are present */
+
 	err = mgd77_read_data_cdf (GMT, file, F, S);
 	if (err) return (err);
-
-	MGD77_nc_status (GMT, gmt_nc_close (GMT, F->nc_id));
+	/* The file is closed when the calling program calls MGD77_Close_File */
 
 	return (MGD77_NO_ERROR);
 }
