@@ -160,7 +160,7 @@ struct GMTSPATIAL_CTRL {
 	struct GMTSPATIAL_W {	/* -W<length>[unit][+f|l] */
 		bool active;
 		bool extend[2];
-		unsigned int smode[2];
+		int smode[2];
 		double length[2];
 		char unit[2];
 	} W;
@@ -1170,6 +1170,9 @@ static int parse (struct GMT_CTRL *GMT, struct GMTSPATIAL_CTRL *Ctrl, struct GMT
 	n_errors += gmt_M_check_condition (GMT, Ctrl->L.active && Ctrl->L.s_cutoff < 0.0, "Option -L requires a positive cutoff in meters\n");
 	n_errors += gmt_M_check_condition (GMT, Ctrl->D.active && Ctrl->D.file && gmt_access (GMT, Ctrl->D.file, R_OK), "Option -D: Cannot read file %s!\n", Ctrl->D.file);
 	n_errors += gmt_M_check_condition (GMT, Ctrl->T.active && Ctrl->T.file && gmt_access (GMT, Ctrl->T.file, R_OK), "Option -T: Cannot read file %s!\n", Ctrl->T.file);
+	n_errors += gmt_M_check_condition(GMT, Ctrl->A.active && Ctrl->A.smode < 0, "Option -A: Missing or invalid distance\n");
+	n_errors += gmt_M_check_condition(GMT, Ctrl->D.active && Ctrl->D.mode < 0, "Option -D: Missing or invalid distance given to +d\n");
+	n_errors += gmt_M_check_condition(GMT, Ctrl->W.active && (Ctrl->W.smode[0] < 0 || Ctrl->W.smode[1] < 0), "Option -W: Missing or invalid distance\n");
 	n_errors += gmt_M_check_condition (GMT, got_i && got_n > 1, "Option -N: Cannot combine +i with modifiers +a, +r, or +z\n");
 
 	return (n_errors ? GMT_PARSE_ERROR : GMT_NOERROR);
