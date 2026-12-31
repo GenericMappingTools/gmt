@@ -291,6 +291,7 @@ EXTERN_MSC int GMT_mgd77header (void *V_API, int mode, void *args) {
 		}
 
 		/* Set up tendeg identifier array */
+		nten = 0;	/* Start over for each cruise */
 		for (tenx = 0; tenx < 36; tenx++) {
 			for (teny = 0; teny < 18; teny++)
 				tendeg[tenx][teny] = 0;
