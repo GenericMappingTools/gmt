@@ -92,6 +92,9 @@ endif (DO_EXAMPLES OR DO_TESTS AND NOT GRAPHICSMAGICK)
 # Find latex and dvips for LaTeX integration
 find_package (LATEX COMPONENTS DVIPS)
 
+# Find typst for Typst integration
+find_program (TYPST_EXECUTABLE typst)
+
 # Add subdirectories
 add_subdirectory (src)
 add_subdirectory (share)      # share must be processed *after* src (GSHHG_PATH)

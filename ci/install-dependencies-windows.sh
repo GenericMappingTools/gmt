@@ -35,6 +35,7 @@ if [ "$BUILD_DOCS" = "true" ]; then
 fi
 
 if [ "$RUN_TESTS" = "true" ]; then
+    conda_packages+=" typst"
     # Install graphicsmagick via choco (retry: SourceForge download occasionally times out)
     for i in 1 2 3; do
         choco install graphicsmagick --version 1.3.42 --no-progress && break

@@ -295,6 +295,461 @@ struct GMT_CIRCLE {	/* Helper variables needed to draw great or small circle hea
 
 /* Local functions */
 
+/* Converting Typst (https://typst.app) math to EPS files.  Typst is a single executable that needs no other
+ * installation but it cannot write PostScript.  However, the SVG it writes is very simple: All glyphs are given
+ * as outlines, so there are no fonts to deal with, and all we need is to translate those paths to PostScript.
+ */
+
+GMT_LOCAL bool gmtplot_text_is_typst(const char *string) {
+	/* Detect if string contains Typst math, i.e., "....<typst>math</typst> ..." */
+	const char *p;
+	if (string == NULL || string[0] == '\0') return false;
+	return ((p = strstr(string, "<typst>")) && strstr(p, "</typst>"));
+}
+
+GMT_LOCAL const char * gmtplot_svg_attribute(const char *tag, const char *end, const char *name, size_t *length) {
+	/* Return pointer to (and length of) the value of the attribute called name in this SVG tag, or NULL if not present */
+	size_t n = strlen(name);
+	const char *p, *q;
+	for (p = tag + 1; p + n + 2 < end; p++) {
+		if (!isspace((unsigned char)p[-1]) || strncmp(p, name, n) || p[n] != '=' || p[n+1] != '\"') continue;
+		p += n + 2;	/* Start of the value */
+		if ((q = strchr(p, '\"')) == NULL || q > end) return NULL;
+		*length = (size_t)(q - p);
+		return p;
+	}
+	return NULL;
+}
+
+GMT_LOCAL bool gmtplot_svg_numbers(const char **p, double *value, unsigned int n) {
+	/* Read the next n numbers and advance the pointer.  Return false if there are not that many */
+	unsigned int k;
+	char *stop = NULL;
+	for (k = 0; k < n; k++) {
+		while (isspace((unsigned char)**p) || **p == ',') (*p)++;
+		value[k] = strtod(*p, &stop);
+		if (stop == *p) return false;
+		*p = stop;
+	}
+	return true;
+}
+
+GMT_LOCAL bool gmtplot_svg_path(FILE *fp, const char *d, size_t length) {
+	/* Translate the SVG path data to PostScript.  Return false if we find something we do not understand */
+	char cmd = 0;
+	unsigned int k;
+	double x = 0.0, y = 0.0, x0 = 0.0, y0 = 0.0, ox, oy, v[6];
+	const char *end = d + length;
+
+	while (true) {
+		while (d < end && (isspace((unsigned char)*d) || *d == ',')) d++;
+		if (d >= end) return true;
+		if (isalpha((unsigned char)*d))
+			cmd = *d++;
+		else if (cmd == 0 || cmd == 'z' || cmd == 'Z')	/* Numbers but no command to use them */
+			return false;
+		ox = islower((unsigned char)cmd) ? x : 0.0;	/* Lower case means relative coordinates */
+		oy = islower((unsigned char)cmd) ? y : 0.0;
+		switch (cmd) {
+			case 'M': case 'm':
+				if (!gmtplot_svg_numbers(&d, v, 2)) return false;
+				x0 = x = ox + v[0];	y0 = y = oy + v[1];
+				fprintf(fp, "%.3f %.3f m\n", x, y);
+				cmd = (cmd == 'm') ? 'l' : 'L';	/* Any further pairs are implicit lines */
+				break;
+			case 'L': case 'l':
+				if (!gmtplot_svg_numbers(&d, v, 2)) return false;
+				x = ox + v[0];	y = oy + v[1];
+				fprintf(fp, "%.3f %.3f l\n", x, y);
+				break;
+			case 'H': case 'h':
+				if (!gmtplot_svg_numbers(&d, v, 1)) return false;
+				x = ox + v[0];
+				fprintf(fp, "%.3f %.3f l\n", x, y);
+				break;
+			case 'V': case 'v':
+				if (!gmtplot_svg_numbers(&d, v, 1)) return false;
+				y = oy + v[0];
+				fprintf(fp, "%.3f %.3f l\n", x, y);
+				break;
+			case 'C': case 'c':
+				if (!gmtplot_svg_numbers(&d, v, 6)) return false;
+				for (k = 0; k < 6; k += 2) v[k] += ox, v[k+1] += oy;
+				fprintf(fp, "%.3f %.3f %.3f %.3f %.3f %.3f c\n", v[0], v[1], v[2], v[3], v[4], v[5]);
+				x = v[4];	y = v[5];
+				break;
+			case 'Q': case 'q':	/* PostScript only has cubic Bezier curves */
+				if (!gmtplot_svg_numbers(&d, v, 4)) return false;
+				for (k = 0; k < 4; k += 2) v[k] += ox, v[k+1] += oy;
+				fprintf(fp, "%.3f %.3f %.3f %.3f %.3f %.3f c\n", (x + 2.0 * v[0]) / 3.0, (y + 2.0 * v[1]) / 3.0,
+					(v[2] + 2.0 * v[0]) / 3.0, (v[3] + 2.0 * v[1]) / 3.0, v[2], v[3]);
+				x = v[2];	y = v[3];
+				break;
+			case 'Z': case 'z':
+				fprintf(fp, "h\n");
+				x = x0;	y = y0;
+				break;
+			default:
+				return false;
+		}
+	}
+}
+
+GMT_LOCAL bool gmtplot_svg_transform(FILE *fp, const char *tag, const char *end) {
+	/* Translate the transform attribute, if there is one.  Return false if we find something we do not understand */
+	size_t length;
+	double v[6];
+	const char *p = gmtplot_svg_attribute(tag, end, "transform", &length), *stop;
+
+	if (p == NULL) return true;	/* Nothing to do */
+	stop = p + length;
+	while (true) {
+		while (p < stop && (isspace((unsigned char)*p) || *p == ',')) p++;
+		if (p >= stop) return true;
+		if (!strncmp(p, "matrix(", 7U)) {
+			p += 7;
+			if (!gmtplot_svg_numbers(&p, v, 6)) return false;
+			fprintf(fp, "[%.6g %.6g %.6g %.6g %.6g %.6g] concat\n", v[0], v[1], v[2], v[3], v[4], v[5]);
+		}
+		else if (!strncmp(p, "translate(", 10U)) {
+			p += 10;
+			if (!gmtplot_svg_numbers(&p, v, 1)) return false;
+			if (!gmtplot_svg_numbers(&p, &v[1], 1)) v[1] = 0.0;	/* The y-value is optional */
+			fprintf(fp, "%.6g %.6g translate\n", v[0], v[1]);
+		}
+		else if (!strncmp(p, "scale(", 6U)) {
+			p += 6;
+			if (!gmtplot_svg_numbers(&p, v, 1)) return false;
+			if (!gmtplot_svg_numbers(&p, &v[1], 1)) v[1] = v[0];	/* The y-value is optional */
+			fprintf(fp, "%.6g %.6g scale\n", v[0], v[1]);
+		}
+		else
+			return false;
+		while (p < stop && isspace((unsigned char)*p)) p++;
+		if (p >= stop || *p++ != ')') return false;
+	}
+}
+
+GMT_LOCAL bool gmtplot_svg_paint(FILE *fp, const char *tag, const char *end, const char *name) {
+	/* Set the color given by the fill or stroke attribute.  Return false if there is nothing to paint.
+	 * We do not set black since then the font color, already set by PSL_plotlatexeps, will be used */
+	size_t length;
+	unsigned int r, g, b;
+	const char *p = gmtplot_svg_attribute(tag, end, name, &length);
+
+	if (p == NULL) return (!strcmp(name, "fill"));	/* The SVG defaults are black fill and no stroke */
+	if (!strncmp(p, "none", 4U)) return false;
+	if (p[0] == '#' && length >= 7 && sscanf(&p[1], "%2x%2x%2x", &r, &g, &b) == 3 && (r + g + b) > 0)
+		fprintf(fp, "%.4g %.4g %.4g setrgbcolor\n", r / 255.0, g / 255.0, b / 255.0);
+	return true;
+}
+
+GMT_LOCAL void gmtplot_svg_pen(FILE *fp, const char *tag, const char *end) {
+	/* Set the pen attributes for a stroke */
+	size_t length;
+	double value;
+	const char *p;
+
+	if ((p = gmtplot_svg_attribute(tag, end, "stroke-width", &length)) && gmtplot_svg_numbers(&p, &value, 1))
+		fprintf(fp, "%.6g setlinewidth\n", value);
+	if ((p = gmtplot_svg_attribute(tag, end, "stroke-miterlimit", &length)) && gmtplot_svg_numbers(&p, &value, 1) && value >= 1.0)
+		fprintf(fp, "%.6g setmiterlimit\n", value);
+	if ((p = gmtplot_svg_attribute(tag, end, "stroke-linecap", &length)))
+		fprintf(fp, "%d setlinecap\n", !strncmp(p, "round", 5U) ? 1 : (!strncmp(p, "square", 6U) ? 2 : 0));
+	if ((p = gmtplot_svg_attribute(tag, end, "stroke-linejoin", &length)))
+		fprintf(fp, "%d setlinejoin\n", !strncmp(p, "round", 5U) ? 1 : (!strncmp(p, "bevel", 5U) ? 2 : 0));
+	if ((p = gmtplot_svg_attribute(tag, end, "stroke-dasharray", &length)) && strncmp(p, "none", 4U)) {
+		const char *stop = p + length;
+		fprintf(fp, "[");
+		while (p < stop && gmtplot_svg_numbers(&p, &value, 1)) fprintf(fp, " %.6g", value);
+		value = 0.0;
+		if ((p = gmtplot_svg_attribute(tag, end, "stroke-dashoffset", &length))) (void)gmtplot_svg_numbers(&p, &value, 1);
+		fprintf(fp, " ] %.6g setdash\n", value);
+	}
+}
+
+GMT_LOCAL bool gmtplot_svg_is_tag(const char *tag, const char *name) {
+	/* True if the SVG tag that starts at tag (just after the < or </) has this name */
+	size_t n = strlen(name);
+	return (!strncmp(tag, name, n) && !isalnum((unsigned char)tag[n]) && tag[n] != '-');
+}
+
+GMT_LOCAL int gmtplot_svg_to_eps(struct GMT_CTRL *GMT, const char *svgfile, const char *epsfile) {
+	/* Convert the SVG file made by Typst to an EPS file.  This is not a general SVG converter; it only knows
+	 * about what Typst writes for text, math and lines: Groups, paths, and glyphs that are defined as paths
+	 * at the end of the file.  Hence we need two passes, since PostScript wants those definitions first. */
+	bool in_defs, closing, ok = true, skipped = false;
+	int W, H, pass;
+	size_t length, n_read = 0, n_alloc = GMT_BUFSIZ, id_length = 0;
+	double box[4];
+	char *svg = NULL;
+	const char *p, *end, *tag, *value, *id;
+	FILE *fp = NULL;
+	struct GMTAPI_CTRL *API = GMT->parent;
+
+	/* Read the entire SVG file into memory */
+	if ((fp = fopen(svgfile, "rb")) == NULL) {
+		GMT_Report(API, GMT_MSG_ERROR, "gmtplot_svg_to_eps: Unable to open file %s\n", svgfile);
+		return GMT_RUNTIME_ERROR;
+	}
+	svg = gmt_M_memory(GMT, NULL, n_alloc, char);
+	while ((length = fread(&svg[n_read], 1U, n_alloc - n_read - 1, fp)) > 0) {
+		n_read += length;
+		if (n_read + 1 == n_alloc) {	/* Full, get more memory */
+			n_alloc *= 2;
+			svg = gmt_M_memory(GMT, svg, n_alloc, char);
+		}
+	}
+	fclose(fp);
+	svg[n_read] = '\0';
+
+	/* Get the dimensions */
+	if ((p = strstr(svg, "<svg")) == NULL || (end = strchr(p, '>')) == NULL ||
+		(value = gmtplot_svg_attribute(p, end, "viewBox", &length)) == NULL || !gmtplot_svg_numbers(&value, box, 4) ||
+		box[2] <= 0.0 || box[3] <= 0.0) {
+		GMT_Report(API, GMT_MSG_ERROR, "gmtplot_svg_to_eps: No valid dimensions found in the Typst output\n");
+		gmt_M_free(GMT, svg);
+		return GMT_RUNTIME_ERROR;
+	}
+	if ((fp = fopen(epsfile, "wb")) == NULL) {
+		GMT_Report(API, GMT_MSG_ERROR, "gmtplot_svg_to_eps: Unable to create file %s\n", epsfile);
+		gmt_M_free(GMT, svg);
+		return GMT_RUNTIME_ERROR;
+	}
+
+	/* The EPS dimensions are kept as integers by PSL, so center the expression in a box of integer size to avoid distortions */
+	W = irint(ceil(box[2] - GMT_CONV4_LIMIT));
+	H = irint(ceil(box[3] - GMT_CONV4_LIMIT));
+	fprintf(fp, "%%!PS-Adobe-3.0 EPSF-3.0\n%%%%BoundingBox: 0 0 %d %d\n%%%%EndComments\n", W, H);
+	fprintf(fp, "50 dict begin\n/q {gsave} bind def\n/Q {grestore} bind def\n/m {moveto} bind def\n/l {lineto} bind def\n"
+		"/c {curveto} bind def\n/h {closepath} bind def\n");
+
+	for (pass = 0; ok && pass < 2; pass++) {	/* Glyph definitions first, then the drawing */
+		if (pass == 1)	/* SVG has y positive down */
+			fprintf(fp, "q\n[1 0 0 -1 %.6g %.6g] concat\n", 0.5 * (W - box[2]) - box[0], 0.5 * (H + box[3]) + box[1]);
+		in_defs = false;	id = NULL;
+		for (p = strchr(svg, '<'); ok && p && (end = strchr(p, '>')); p = strchr(end, '<')) {
+			closing = (p[1] == '/');
+			tag = p + (closing ? 2 : 1);
+			if (gmtplot_svg_is_tag(tag, "defs")) {
+				in_defs = (!closing && end[-1] != '/');
+				continue;
+			}
+			if (pass == 0) {	/* Only deal with glyphs */
+				if (!in_defs) continue;
+				if (gmtplot_svg_is_tag(tag, "symbol"))
+					id = closing ? NULL : gmtplot_svg_attribute(tag, end, "id", &id_length);
+				else if (id && !closing && gmtplot_svg_is_tag(tag, "path") && (value = gmtplot_svg_attribute(tag, end, "d", &length))) {
+					fprintf(fp, "/%.*s {\n", (int)id_length, id);
+					ok = gmtplot_svg_path(fp, value, length);
+					fprintf(fp, "} bind def\n");
+				}
+				else if (id && !closing)	/* Bitmap or colored glyphs, e.g., emojis */
+					skipped = true;
+				continue;
+			}
+			if (in_defs) continue;
+			if (gmtplot_svg_is_tag(tag, "g")) {
+				if (closing)
+					fprintf(fp, "Q\n");
+				else if (end[-1] != '/') {
+					if (gmtplot_svg_attribute(tag, end, "clip-path", &length)) skipped = true;
+					fprintf(fp, "q\n");
+					ok = gmtplot_svg_transform(fp, tag, end);
+				}
+			}
+			else if (closing)
+				continue;
+			else if (gmtplot_svg_is_tag(tag, "use")) {
+				double x = 0.0, y = 0.0;
+				if ((id = gmtplot_svg_attribute(tag, end, "xlink:href", &id_length)) == NULL)
+					id = gmtplot_svg_attribute(tag, end, "href", &id_length);
+				if (id == NULL || id[0] != '#' || id_length < 2) {
+					ok = false;
+					continue;
+				}
+				if ((value = gmtplot_svg_attribute(tag, end, "x", &length))) (void)gmtplot_svg_numbers(&value, &x, 1);
+				if ((value = gmtplot_svg_attribute(tag, end, "y", &length))) (void)gmtplot_svg_numbers(&value, &y, 1);
+				fprintf(fp, "q\n%.6g %.6g translate\n", x, y);
+				if (gmtplot_svg_paint(fp, tag, end, "fill"))	/* Skip glyphs without a path */
+					fprintf(fp, "newpath /%.*s where {pop %.*s fill} if\n", (int)id_length - 1, &id[1], (int)id_length - 1, &id[1]);
+				fprintf(fp, "Q\n");
+			}
+			else if (gmtplot_svg_is_tag(tag, "path") && (value = gmtplot_svg_attribute(tag, end, "d", &length))) {
+				size_t n;
+				const char *rule = gmtplot_svg_attribute(tag, end, "fill-rule", &n);
+				fprintf(fp, "q\n");
+				ok = gmtplot_svg_transform(fp, tag, end);
+				fprintf(fp, "q\n");
+				if (ok && gmtplot_svg_paint(fp, tag, end, "fill")) {
+					fprintf(fp, "newpath\n");
+					ok = gmtplot_svg_path(fp, value, length);
+					fprintf(fp, "%s\n", (rule && !strncmp(rule, "evenodd", 7U)) ? "eofill" : "fill");
+				}
+				fprintf(fp, "Q\n");
+				if (ok && gmtplot_svg_paint(fp, tag, end, "stroke")) {
+					gmtplot_svg_pen(fp, tag, end);
+					fprintf(fp, "newpath\n");
+					ok = gmtplot_svg_path(fp, value, length);
+					fprintf(fp, "stroke\n");
+				}
+				fprintf(fp, "Q\n");
+			}
+			else if (gmtplot_svg_is_tag(tag, "image"))
+				skipped = true;
+		}
+	}
+	fprintf(fp, "Q\nend\n%%%%EOF\n");
+	fclose(fp);
+	gmt_M_free(GMT, svg);
+
+	if (!ok) {
+		GMT_Report(API, GMT_MSG_ERROR, "gmtplot_svg_to_eps: Unable to understand the SVG written by this version of Typst\n");
+		return GMT_RUNTIME_ERROR;
+	}
+	if (skipped)
+		GMT_Report(API, GMT_MSG_WARNING, "Images, colored glyphs and clipping in Typst expressions are not supported and were ignored\n");
+	return GMT_NOERROR;
+}
+
+GMT_LOCAL void gmtplot_typst_string(FILE *fp, const char *text, size_t length) {
+	/* Write plain text as a Typst string so that nothing in it is taken as Typst code.  Typst only accepts UTF-8,
+	 * so any byte that is not part of a valid UTF-8 sequence is assumed to be ISOLatin1 and is converted */
+	size_t k, n, j;
+	const unsigned char *c = (const unsigned char *)text;
+
+	if (length == 0) return;
+	fprintf(fp, "#\"");
+	for (k = 0; k < length; k++) {
+		if (c[k] < 0x80) {
+			if (c[k] == '\"' || c[k] == '\\') fputc('\\', fp);
+			fputc(c[k], fp);
+			continue;
+		}
+		n = (c[k] >= 0xC2 && c[k] < 0xE0) ? 1 : ((c[k] >= 0xE0 && c[k] < 0xF0) ? 2 : ((c[k] >= 0xF0 && c[k] < 0xF5) ? 3 : 0));
+		for (j = 1; j <= n && k + j < length && (c[k+j] & 0xC0) == 0x80; j++);
+		if (n && j > n) {	/* Valid sequence, copy as is */
+			fwrite(&c[k], 1U, n + 1, fp);
+			k += n;
+		}
+		else {
+			fputc(0xC0 | (c[k] >> 6), fp);
+			fputc(0x80 | (c[k] & 0x3F), fp);
+		}
+	}
+	fprintf(fp, "\";");
+}
+
+GMT_LOCAL void gmtplot_typst_font(struct GMT_CTRL *GMT, FILE *fp, struct GMT_FONT *F) {
+	/* Select a system font that resembles the current GMT font.  Typst uses the first one that it can find, or
+	 * its own default font if there are none.  This does not affect the math, which has its own font. */
+	unsigned int k;
+	const char *name = GMT->session.font[F->id].name;
+	static const char *font[][2] = {	/* Longer names must come before the shorter ones they start with */
+		{"Helvetica-Narrow", "\"Arial Narrow\", \"Liberation Sans Narrow\", \"Nimbus Sans Narrow\", "},
+		{"Helvetica",        "\"Helvetica\", \"Arial\", \"Liberation Sans\", \"Nimbus Sans\", "},
+		{"Times",            "\"Times\", \"Times New Roman\", \"Liberation Serif\", \"Nimbus Roman\", "},
+		{"Courier",          "\"Courier\", \"Courier New\", \"Liberation Mono\", \"Nimbus Mono PS\", "},
+		{"AvantGarde",       "\"ITC Avant Garde Gothic\", \"URW Gothic\", \"Century Gothic\", "},
+		{"Bookman",          "\"ITC Bookman\", \"URW Bookman\", \"Bookman Old Style\", "},
+		{"NewCenturySchlbk", "\"New Century Schoolbook\", \"C059\", \"Century Schoolbook\", "},
+		{"Palatino",         "\"Palatino\", \"P052\", \"Palatino Linotype\", "},
+		{"ZapfChancery",     "\"ITC Zapf Chancery\", \"Z003\", "}
+	};
+
+	for (k = 0; k < sizeof(font) / sizeof(font[0]); k++) {
+		if (strncmp(name, font[k][0], strlen(font[k][0]))) continue;
+		fprintf(fp, "#set text(font: (%s))\n", font[k][1]);
+		break;
+	}
+	if (strstr(name, "Bold") || strstr(name, "-Demi")) fprintf(fp, "#set text(weight: \"bold\")\n");
+	if (strstr(name, "Italic") || strstr(name, "Oblique")) fprintf(fp, "#set text(style: \"italic\")\n");
+}
+
+GMT_LOCAL unsigned char * gmtplot_typst_eps(struct GMT_CTRL *GMT, struct GMT_FONT *F, const char *string, struct imageinfo *h) {
+	/* Convert a string containing Typst math to an EPS image */
+	int error;
+	char tmpdir[PATH_MAX] = {""}, line[GMT_LEN256] = {""};
+	char typfile[PATH_MAX+GMT_LEN16] = {""}, svgfile[PATH_MAX+GMT_LEN16] = {""}, epsfile[PATH_MAX+GMT_LEN16] = {""}, logfile[PATH_MAX+GMT_LEN16] = {""};
+	char cmd[4*PATH_MAX] = {""};
+	const char *p, *start, *stop;
+	unsigned char *picture = NULL;
+	FILE *fp = NULL;
+	struct GMTAPI_CTRL *API = GMT->parent;
+
+	/* Create unique directory for the temporary files */
+	if (gmt_create_tempdir(API, "gmt_typst", tmpdir))
+		return NULL;
+	snprintf(typfile, sizeof(typfile), "%s/gmt_eq.typ", tmpdir);
+	snprintf(svgfile, sizeof(svgfile), "%s/gmt_eq.svg", tmpdir);
+	snprintf(epsfile, sizeof(epsfile), "%s/gmt_eq.eps", tmpdir);
+	snprintf(logfile, sizeof(logfile), "%s/gmt_eq.log", tmpdir);
+
+	/* Create the Typst file.  The font size must be 10p since the calling functions scale the EPS accordingly.
+	 * The small x-margin is for slanted glyphs that extend beyond their nominal widths */
+	if ((fp = fopen(typfile, "wb")) == NULL) {
+		GMT_Report(API, GMT_MSG_ERROR, "gmtplot_typst_eps: Could not create Typst file %s.\n", typfile);
+		gmt_remove_dir(API, tmpdir, false);
+		return NULL;
+	}
+	/* Older versions do not honor the edge settings for math and would cut off tall expressions */
+	fprintf(fp, "#assert(sys.version >= version(0, 12, 0), message: \"GMT requires Typst 0.12 or later\")\n");
+	fprintf(fp, "#set page(width: auto, height: auto, margin: (x: 0.5pt, y: 0.25pt), fill: none)\n");
+	fprintf(fp, "#set text(size: 10pt, top-edge: \"bounds\", bottom-edge: \"bounds\")\n");
+	gmtplot_typst_font(GMT, fp, F);
+	for (p = string; (start = strstr(p, "<typst>")) && (stop = strstr(start, "</typst>")); p = stop + 8) {
+		gmtplot_typst_string(fp, p, (size_t)(start - p));	/* Plain text before the expression */
+		start += 7;
+		fputc('$', fp);
+		fwrite(start, 1U, (size_t)(stop - start), fp);
+		fputc('$', fp);
+	}
+	gmtplot_typst_string(fp, p, strlen(p));	/* Any plain text at the end */
+	fputc('\n', fp);
+	fclose(fp);
+
+	/* Run Typst.  Its messages go to a file since it also warns about the fonts that it could not find */
+#ifdef WIN32
+	snprintf(cmd, sizeof(cmd), "typst compile \"%s\" \"%s\" 2> \"%s\"", typfile, svgfile, logfile);
+#else
+	snprintf(cmd, sizeof(cmd), "typst compile '%s' '%s' 2> '%s'", typfile, svgfile, logfile);
+#endif
+	GMT_Report(API, GMT_MSG_DEBUG, "gmtplot_typst_eps: Running %s\n", cmd);
+	if ((error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd)))) {
+		if (!gmt_check_executable(GMT, "typst", "--version", NULL, NULL))
+			GMT_Report(API, GMT_MSG_ERROR, "typst is not installed or not in your executable path - cannot process Typst expressions (see https://typst.app/open-source).\n");
+		else {
+			GMT_Report(API, GMT_MSG_ERROR, "Typst was unable to process \"%s\" (error %d):\n", string, error);
+			if ((fp = fopen(logfile, "r"))) {
+				bool show = false;	/* Skip the warnings, which come first */
+				while (fgets(line, GMT_LEN256, fp)) {
+					if (!strncmp(line, "error", 5U)) show = true;
+					if (show) GMT_Message(API, GMT_TIME_NONE, "%s", line);
+				}
+				fclose(fp);
+			}
+		}
+	}
+	else if (gmtplot_svg_to_eps(GMT, svgfile, epsfile) == GMT_NOERROR) {
+		gmt_M_memset(h, 1U, struct imageinfo);	/* Initialize information struct */
+		if (PSL_loadeps(GMT->PSL, epsfile, h, &picture)) {
+			GMT_Report(API, GMT_MSG_ERROR, "gmtplot_typst_eps: Unable to load EPS file %s\n", epsfile);
+			picture = NULL;
+		}
+	}
+	if (gmt_remove_dir(API, tmpdir, false))
+		GMT_Report(API, GMT_MSG_WARNING, "gmtplot_typst_eps: Unable to remove temporary directory %s!\n", tmpdir);
+
+	return picture;	/* Return the EPS data, with size information via header, or NULL if we failed */
+}
+
+GMT_LOCAL void * gmtplot_latex_failed(struct GMTAPI_CTRL *API, const char *here) {
+	/* Change back to the original directory after a failure. Always returns NULL */
+	if (chdir(here))
+		GMT_Report(API, GMT_MSG_ERROR, "gmtplot_latex_eps: Unable to change directory back to %s\n", here);
+	return NULL;
+}
+
 /* Converting LaTeX strings to EPS files.  This is based on the discussion we had at
  * https://github.com/GenericMappingTools/gmt/issues/4563#issuecomment-743374160.
  * As long as the user has latex, dvips and required fonts installed this should work
@@ -302,13 +757,14 @@ struct GMT_CIRCLE {	/* Helper variables needed to draw great or small circle hea
  */
 
 bool gmt_text_is_latex (struct GMT_CTRL *GMT, const char *string) {
-	/* Detect if string contains LaTeX commands, i.e., "....@[LaTeX...@[ ..." or  "....<math>LaTeX...</math> ..." */
+	/* Detect if string contains LaTeX commands, i.e., "....@[LaTeX...@[ ..." or  "....<math>LaTeX...</math> ...",
+	 * or Typst math, i.e., "....<typst>math</typst> ..." */
 	char *p;
 	gmt_M_unused (GMT);
 	if (string == NULL || string[0] == '\0') return false;
 	if ((p = strstr (string, "@[")) && strstr (&p[1], "@[")) return true;
 	if ((p = strstr (string, "<math>")) && strstr (&p[1], "</math>")) return true;
-	return false;
+	return gmtplot_text_is_typst(string);	/* Typst expressions are treated the same way by all calling functions */
 }
 
 GMT_LOCAL bool gmtplot_has_title_breaks (struct GMT_CTRL *GMT, const char *string) {
@@ -329,9 +785,12 @@ GMT_LOCAL unsigned char * gmtplot_latex_eps (struct GMT_CTRL *GMT, struct GMT_FO
 	struct GMTAPI_CTRL *API = GMT->parent;
 
 	if (gmtplot_has_title_breaks (GMT, string)) {
-		GMT_Report (API, GMT_MSG_ERROR, "LaTeX expressions are only allowed in single-line strings\n");
+		GMT_Report (API, GMT_MSG_ERROR, "LaTeX and Typst expressions are only allowed in single-line strings\n");
 		return NULL;
 	}
+
+	if (gmtplot_text_is_typst(string))	/* Typst expressions follow their own path */
+		return gmtplot_typst_eps(GMT, F, string, h);
 
 	if (gmt_check_executable (GMT, "latex", "--version", NULL, NULL)) {
 		GMT_Report (API, GMT_MSG_DEBUG, "latex found.\n");
@@ -368,7 +827,7 @@ GMT_LOCAL unsigned char * gmtplot_latex_eps (struct GMT_CTRL *GMT, struct GMT_FO
 	sprintf (file, "gmt_eq.tex");
 	if ((fp = fopen (file, "w")) == NULL) {
 		GMT_Report (API, GMT_MSG_ERROR, "gmtplot_latex_eps: Could not create LaTeX file %s.\n", file);
-		return NULL;
+		return gmtplot_latex_failed(API, here);
 	}
 
 	/* Replace any @[ or <math> ... </math> with $ */
@@ -423,10 +882,10 @@ GMT_LOCAL unsigned char * gmtplot_latex_eps (struct GMT_CTRL *GMT, struct GMT_FO
 #endif
 	if ((fp = fopen (file, "w")) == NULL) {
 		GMT_Report (API, GMT_MSG_ERROR, "gmtplot_latex_eps: Could not create script file %s.\n", file);
-		return NULL;
+		return gmtplot_latex_failed(API, here);
 	}
 #ifdef WIN32
-	fprintf (fp, "latex -interaction=nonstopmode gmt_eq.tex > NUL\ndvips -q -E gmt_eq.dvi -o equation.eps\n");
+	fprintf(fp, "@echo off\nlatex -interaction=nonstopmode gmt_eq.tex > NUL\ndvips -q -E gmt_eq.dvi -o equation.eps\n");
 #else
 	fprintf (fp, "latex -interaction=nonstopmode gmt_eq.tex > /dev/null\ndvips -q -E gmt_eq.dvi -o equation.eps\n");
 #endif
@@ -437,7 +896,7 @@ GMT_LOCAL unsigned char * gmtplot_latex_eps (struct GMT_CTRL *GMT, struct GMT_FO
 		GMT_Report (API, GMT_MSG_ERROR, "gmtplot_latex_eps: Running \"%s\" returned error %d.\n", cmd, error);
 		GMT_Report (API, GMT_MSG_ERROR, "gmtplot_latex_eps: Please run it manually to learn what LaTeX packages you are missing.\n", cmd, error);
 		GMT_Report (API, GMT_MSG_ERROR, "gmtplot_latex_eps: The script and logs can be found here: %s\n", tmpdir);
-		return NULL;
+		return gmtplot_latex_failed(API, here);
 	}
 	else {  /* Success, now remove the temp files but not worry about the return code here */
 #ifdef WIN32
@@ -450,7 +909,7 @@ GMT_LOCAL unsigned char * gmtplot_latex_eps (struct GMT_CTRL *GMT, struct GMT_FO
 	gmt_M_memset (h, 1U, struct imageinfo); /* Initialize information struct */
 	if (PSL_loadeps (GMT->PSL, "equation.eps", h, &picture)) {
 		GMT_Report (API, GMT_MSG_ERROR, "gmtplot_latex_eps: Unable to load EPS file equation.eps\n");
-		return NULL;
+		return gmtplot_latex_failed(API, here);
 	}
 	/* Change back to original directory */
 	if (chdir (here)) {
@@ -2698,7 +3157,7 @@ GMT_LOCAL void gmtplot_map_label (struct GMT_CTRL *GMT, double x, double y, char
 		struct imageinfo header;
 
 		if ((eps = gmtplot_latex_eps (GMT, &GMT->current.setting.font_label, label, &header)) == NULL) {
-			GMT_Report (GMT->parent, GMT_MSG_ERROR, "gmtplot_map_label: Conversion of LaTeX label to EPS failed\n");
+			GMT_Report (GMT->parent, GMT_MSG_ERROR, "gmtplot_map_label: Conversion of LaTeX or Typst label to EPS failed\n");
 			return;	/* Done */
 		}
 		/* Scale up EPS dimensions by the ratio of label font size to LaTeX default size of 10p */
@@ -5644,7 +6103,7 @@ void gmt_map_text (struct GMT_CTRL *GMT, double x, double y, struct GMT_FONT *fo
 		struct imageinfo header;
 
 		if ((eps = gmtplot_latex_eps (GMT, font, label, &header)) == NULL) {
-			GMT_Report (GMT->parent, GMT_MSG_ERROR, "gmt_map_text: Conversion of LaTeX to EPS failed\n");
+			GMT_Report (GMT->parent, GMT_MSG_ERROR, "gmt_map_text: Conversion of LaTeX or Typst to EPS failed\n");
 			return;	/* Done */
 		}
 		/* Scale up EPS dimensions by the ratio of label font size to LaTeX default size of 10p */
@@ -6583,7 +7042,7 @@ GMT_LOCAL double gmtplot_place_latex_eps (struct GMT_CTRL *GMT, double x, double
 	struct imageinfo header;
 
 	if ((eps = gmtplot_latex_eps (GMT, F, string, &header)) == NULL) {
-		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Conversion of LaTeX string to EPS failed\n");
+		GMT_Report (GMT->parent, GMT_MSG_ERROR, "Conversion of LaTeX or Typst string to EPS failed\n");
 		return 0;	/* Done */
 	}
 	/* Scale up EPS dimensions by the ratio of title font size to LaTeX default size of 10p */
@@ -6614,11 +7073,11 @@ void gmt_map_title (struct GMT_CTRL *GMT, double x, double y) {
 	if (!GMT->current.map.frame.header[0]) return;	/* No title given, so cannot have subtitle either */
 
 	if ((head_latex = gmt_text_is_latex (GMT, GMT->current.map.frame.header)) && gmtplot_has_title_breaks (GMT, GMT->current.map.frame.header)) {
-		GMT_Report (GMT->parent, GMT_MSG_ERROR, "LaTeX expressions are only allowed in single-line titles\n");
+		GMT_Report (GMT->parent, GMT_MSG_ERROR, "LaTeX and Typst expressions are only allowed in single-line titles\n");
 		return;	/* Done */
 	}
 	if (GMT->current.map.frame.sub_header[0] && gmt_text_is_latex (GMT, GMT->current.map.frame.sub_header) && gmtplot_has_title_breaks (GMT, GMT->current.map.frame.sub_header)) {
-		GMT_Report (GMT->parent, GMT_MSG_ERROR, "LaTeX expressions are only allowed in single-line subtitles\n");
+		GMT_Report (GMT->parent, GMT_MSG_ERROR, "LaTeX and Typst expressions are only allowed in single-line subtitles\n");
 		return;	/* Done */
 	}
 
@@ -9490,7 +9949,7 @@ struct PSL_CTRL *gmt_plotinit (struct GMT_CTRL *GMT, struct GMT_OPTION *options)
 				/* The EPS made from the LaTeX expression (with its embedded fonts) is too large to be part of the PSL_plot_completion
 				 * procedure (PostScript limitcheck), so we store it here in a reusable file object that the procedure executes later */
 				if ((eps = gmtplot_latex_eps (GMT, &GMT->current.setting.font_tag, P->tag, &header)) == NULL) {
-					GMT_Report (GMT->parent, GMT_MSG_ERROR, "Conversion of LaTeX panel tag to EPS failed\n");
+					GMT_Report (GMT->parent, GMT_MSG_ERROR, "Conversion of LaTeX or Typst panel tag to EPS failed\n");
 					goto no_latex_tags;
 				}
 				/* Scale up EPS dimensions by the ratio of tag font size to LaTeX default size of 10p */

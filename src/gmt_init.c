@@ -7776,7 +7776,8 @@ void gmtlib_explain_options (struct GMT_CTRL *GMT, char *options) {
 			GMT_Usage (API, 3, "+t Place a <title> over the map frame [no title]. "
 				"Note: Both <title> and <subtitle> can be set across multiple lines by using \"@^\" or \"<break>\" to mark breaks. "
 				"A single-line <title> and <subtitle> may contain LaTeX code enclosed by @[ .... @[ (or alternatively <math> ... </math>). "
-				"Using LaTeX expressions requires you to have a functioning latex and dvips installation, including required fonts.");
+				"Using LaTeX expressions requires you to have a functioning latex and dvips installation, including required fonts. "
+				"Alternatively, enclose Typst math by <typst> ... </typst>, which requires the typst executable.");
 			GMT_Usage (API, 3, "+w Draw the outline of the xz and yz planes [no outlines].");
 			GMT_Usage (API, 3, "+x|y|z[<fill>] paint the yz, xz, xy planes [no fill]. The +g<fill> sets all three planes. ");
 			GMT_Usage (API, -2, "Axes settings control the annotation, tick, and grid intervals and labels. "
@@ -7837,6 +7838,7 @@ void gmtlib_explain_options (struct GMT_CTRL *GMT, char *options) {
 				"by separating the two labels with ||, e.g., +l\"Left label||Right label\". "
 				"A <label> may contain LaTeX code enclosed by @[ .... @[  (or alternatively <math> ... </math>). "
 				"Using LaTeX expressions requires you to have a functioning latex and dvips installation, including required fonts. "
+				"Alternatively, enclose Typst math by <typst> ... </typst>, which requires the typst executable. "
 				"Geographic map annotations will automatically have degree, minute, seconds units.");
 			GMT_Usage (API, 3, "+p Prepend <prefix> to each annotation (e.g., $ 10, $ 20 ...).");
 			GMT_Usage (API, 3, "+u Append <unit> to each annotation (e.g., 5 km, 10 km ...).");

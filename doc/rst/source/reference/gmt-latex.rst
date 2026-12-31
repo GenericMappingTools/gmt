@@ -9,7 +9,8 @@ the expressions with <math> and </math> (e.g., "Plotting <math>\\Delta \\sigma_{
 If these markers are found, the entire line will be converted to an
 Encapsulated PostScript file (EPS) via system commands to latex and dvips,
 which must be available on your system.  The EPS file is then placed in the
-location instead of the regular text.
+location instead of the regular text.  If you do not have LaTeX installed, see :doc:`/reference/gmt-typst` for
+a much smaller alternative.
 
 
 .. figure:: /_images/GMT_latex.*

@@ -107,7 +107,8 @@ GMT may be linked with these libraries (* means optional):
 [ZLIB*](https://www.zlib.net). GMT may call these executables:
 GDAL (ogr2ogr, gdal_translate), [Ghostscript](https://www.ghostscript.com),
 [FFmpeg](https://www.ffmpeg.org),
-[xdg-open](https://www.freedesktop.org/wiki/Software/xdg-utils/), and
+[xdg-open](https://www.freedesktop.org/wiki/Software/xdg-utils/),
+[LaTeX](https://www.latex-project.org), [Typst](https://typst.app/open-source), and
 [GraphicsMagick](http://www.graphicsmagick.org).
 
 GMT uses (or can access) raster data derived from these sources:

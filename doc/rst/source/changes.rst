@@ -13,6 +13,9 @@ New Features in GMT 6.8.0
   evaluation to a band of spherical harmonic degrees, in the same spirit as **-S** does for the CM4 core and
   lithospheric fields.  It is only accepted for the IGRF model (**-F**...\ /**0**) and is not available in
   GMT 6.7.1 or earlier.
+* Allow `Typst <https://typst.app>`_ math in titles, subtitles, axis labels, panel tags and :doc:`/text` strings by enclosing
+  it with <typst> ... </typst>, as an alternative to LaTeX that only needs the ``typst`` executable. See
+  :doc:`/reference/gmt-typst`.
 
 New Features in GMT 6.7.1
 =========================

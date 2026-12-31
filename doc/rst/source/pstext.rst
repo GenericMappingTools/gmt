@@ -83,6 +83,10 @@ To place a line containing a Latex equation, try::
 
     echo 3 3 'Use @[\Delta g = 2\pi\rho Gh@[' | gmt pstext -R0/6/0/6 -JX15c -Baf -F+f32p+a30 -P > map.ps
 
+or, if you have Typst instead of LaTeX, try::
+
+    echo 3 3 'Use <typst>Delta g = 2 pi rho G h</typst>' | gmt pstext -R0/6/0/6 -JX15c -Baf -F+f32p+a30 -P > map.ps
+
 To place text with a surrounding box and an underlying, shifted shade, both using a rounded rectangle, try::
 
     gmt pstext -R0/10/0/5 -Jx1c -F+f32p+cCM+tWELCOME -Baf -Gyellow -Wfaint -S -C+tO -P > map.ps
