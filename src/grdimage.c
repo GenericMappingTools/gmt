@@ -618,11 +618,71 @@ GMT_LOCAL unsigned int grdimage_clean_global_headers(struct GMT_CTRL *GMT, struc
 	return 1;
 }
 
-GMT_LOCAL void grdimage_set_proj_limits (struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *r, struct GMT_GRID_HEADER *g, bool projected, unsigned int mixed) {
+GMT_LOCAL bool grdimage_is_regional_on_world(struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *g) {
+	/* True if a geographic grid that is not global is plotted on a 360-degree wide map with x linear in longitude */
+	if (!gmt_M_x_is_lon(GMT, GMT_IN)) return false;
+	if (gmt_M_is_nonlinear_graticule(GMT) && !gmt_M_is_proj4(GMT)) return false;	/* The only unprojected PROJ case is longlat, which is linear */
+	if (!gmt_M_360_range(GMT->common.R.wesn[XLO], GMT->common.R.wesn[XHI])) return false;
+	return (!gmt_grd_is_global(GMT, g) && (g->wesn[XHI] - g->wesn[XLO]) < 360.0);
+}
+
+GMT_LOCAL bool grdimage_get_split_image_region(struct GMT_CTRL *GMT, char *file, double *wesn) {
+	/* When a georeferenced image is read its longitudes are cut to -R, so if -R is 360 degrees wide and a regional
+	 * image extends beyond it (by a pixel or more) we would lose the part that belongs at the other side of the map.  If so, return true
+	 * and set wesn to the region to read: all longitudes of the image but still only the latitudes inside -R. */
+	bool split = false;
+	struct GMT_IMAGE *I = NULL;
+	struct GMT_GRID_HEADER *h = NULL;
+
+	if (!GMT->common.R.active[RSET] || GMT->common.R.oblique || !gmt_M_x_is_lon(GMT, GMT_IN)) return false;
+	if (!gmt_M_360_range(GMT->common.R.wesn[XLO], GMT->common.R.wesn[XHI])) return false;
+	if (gmt_M_file_is_memory(file) || gmt_file_is_tiled_list(GMT->parent, file, NULL, NULL, NULL) || file[0] == '@') return false;
+	if ((I = GMT_Read_Data(GMT->parent, GMT_IS_IMAGE, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_ONLY, NULL, file, NULL)) == NULL) return false;
+	h = I->header;
+	if ((h->ProjRefPROJ4 || h->ProjRefWKT || h->ProjRefEPSG) && (h->wesn[XHI] - h->wesn[XLO]) < (360.0 - GMT_CONV4_LIMIT) &&
+		((GMT->common.R.wesn[XLO] - h->wesn[XLO]) >= h->inc[GMT_X] || (h->wesn[XHI] - GMT->common.R.wesn[XHI]) >= h->inc[GMT_X])) {
+		gmt_M_memcpy(wesn, h->wesn, 4, double);
+		wesn[YLO] = MAX(wesn[YLO], GMT->common.R.wesn[YLO]);
+		wesn[YHI] = MIN(wesn[YHI], GMT->common.R.wesn[YHI]);
+		split = (wesn[YLO] < wesn[YHI]);
+	}
+	GMT_Destroy_Data(GMT->parent, &I);
+	return split;
+}
+
+GMT_LOCAL double grdimage_set_wrapped_x(struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *r, struct GMT_GRID_HEADER *g) {
+	/* Set the x-limits in r of an unprojected regional grid on a 360-degree wide map.  A grid that crosses the
+	 * edge of the map gets limits that extend beyond it, and must be plotted a second time to show the part that
+	 * belongs at the other side.  Returns the x-shift for that second plot, or 0 if the grid is not split. */
+	bool positive = !(GMT->current.proj.projection_GMT == GMT_LINEAR && !GMT->current.proj.xyz_pos[GMT_X]);
+	double map_width = GMT->current.proj.rect[XHI] - GMT->current.proj.rect[XLO], small = GMT_CONV4_LIMIT * g->inc[GMT_X];
+	double range = g->wesn[XHI] - g->wesn[XLO], scale = map_width / 360.0;
+	double map_west, west;
+
+	/* PROJ longlat has no central meridian; there the map starts at the west given by -R */
+	map_west = gmt_M_is_proj4(GMT) ? GMT->common.R.wesn[XLO] : GMT->current.proj.central_meridian - 180.0;
+	west = fmod(g->wesn[XLO] - map_west, 360.0);	/* Degrees from start of map to start of grid */
+	if (west < 0.0) west += 360.0;
+	if ((360.0 - west) < small) west = 0.0;	/* Grid starts at the edge */
+	if (positive) {
+		r->wesn[XLO] = GMT->current.proj.rect[XLO] + west * scale;
+		r->wesn[XHI] = r->wesn[XLO] + range * scale;
+	}
+	else {	/* Longitudes increase to the left */
+		r->wesn[XHI] = GMT->current.proj.rect[XHI] - west * scale;
+		r->wesn[XLO] = r->wesn[XHI] - range * scale;
+	}
+	if ((west + range) <= (360.0 + small)) return (0.0);
+	return (positive ? -map_width : map_width);
+}
+
+GMT_LOCAL double grdimage_set_proj_limits(struct GMT_CTRL *GMT, struct GMT_GRID_HEADER *r, struct GMT_GRID_HEADER *g, bool projected, unsigned int mixed) {
 	/* Sets the projected extent of the grid given the map projection.
 	 * The extreme x/y coordinates are returned in r, with inc and
 	 * n_columns/n_rows set accordingly.  Note that some of these may change
-	 * if gmt_project_init is called at a later stage */
+	 * if gmt_project_init is called at a later stage.
+	 * Returns the x-shift for a second plot of the image if it is split by the
+	 * edge of a global map, else 0 (see grdimage_set_wrapped_x). */
 
 	unsigned int i, k;
 	bool all_lats = false, all_lons = false;
@@ -637,14 +697,14 @@ GMT_LOCAL void grdimage_set_proj_limits (struct GMT_CTRL *GMT, struct GMT_GRID_H
 
 	gmt_M_memcpy (r->wesn, GMT->current.proj.rect, 4, double);
 
-	if (GMT->current.proj.projection_GMT == GMT_GENPER && GMT->current.proj.g_width != 0.0) return;
-	if (gmt_M_is_azimuthal (GMT) && !GMT->current.proj.polar) return;
+	if (GMT->current.proj.projection_GMT == GMT_GENPER && GMT->current.proj.g_width != 0.0) return (0.0);
+	if (gmt_M_is_azimuthal(GMT) && !GMT->current.proj.polar) return (0.0);
 
 	/* This fails when -R is not the entire grid region and projected is false. */
 	if (projected && gmt_M_is_geographic (GMT, GMT_IN)) {
 		all_lats = gmt_grd_is_polar (GMT, g);
 		all_lons = gmt_grd_is_global (GMT, g);
-		if (all_lons && all_lats) return;	/* Whole globe */
+		if (all_lons && all_lats) return (0.0);	/* Whole globe */
 	}
 	/* Must search for extent along perimeter */
 
@@ -682,6 +742,8 @@ GMT_LOCAL void grdimage_set_proj_limits (struct GMT_CTRL *GMT, struct GMT_GRID_H
 				r->wesn[XLO] = GMT->current.proj.rect[XLO],	r->wesn[XHI] = GMT->current.proj.rect[XHI];
 		}
 	}
+	else if (grdimage_is_regional_on_world(GMT, g))	/* The search above fails if the grid reaches the edge of the map */
+		return (grdimage_set_wrapped_x(GMT, r, g));
 	else if (gmt_M_x_is_lon (GMT, GMT_IN)) {	/* Extra check for non-projected longitudes that wrap */
 		double x1;
 		gmt_geo_to_xy (GMT, g->wesn[XHI]-g->inc[GMT_X], g->wesn[YHI], &x1, &y);
@@ -689,6 +751,7 @@ GMT_LOCAL void grdimage_set_proj_limits (struct GMT_CTRL *GMT, struct GMT_GRID_H
 		if (x < x1) /* Wrapped around because end of pixel is outside east; use plot width instead */
 			r->wesn[XHI] = r->wesn[XLO] + GMT->current.proj.rect[XHI];
 	}
+	return (0.0);
 }
 
 GMT_LOCAL void grdimage_blackwhite_PS_image (struct GMT_CTRL *GMT, struct GRDIMAGE_CTRL *Ctrl, unsigned char *image, unsigned int n_columns, unsigned int n_rows, double x_LL, double y_LL, double dx, double dy) {
@@ -1353,7 +1416,7 @@ GMT_LOCAL void grdimage_img_variable_transparency(struct GMT_CTRL *GMT, struct G
 	for (srow = 0; srow <= Conf->n_rows; srow++)
 		iy[srow] = irint (10.0 * PSL_DOTS_PER_INCH * (Conf->orig[GMT_Y] + Conf->dim[GMT_Y] * (Conf->n_rows - 1 - srow)));
 	for (scol = 0; scol <= Conf->n_columns; scol++)
-		ix[scol] = irint (10.0 * PSL_DOTS_PER_INCH * (Conf->orig[GMT_Y] + Conf->dim[GMT_X] * scol));
+		ix[scol] = irint (10.0 * PSL_DOTS_PER_INCH * (Conf->orig[GMT_X] + Conf->dim[GMT_X] * scol));
 	for (srow = 0; srow < Conf->n_rows; srow++) {	/* March along scanlines in the output bitimage */
 		kk_s = gmt_M_ijpgi (H_s, Conf->actual_row[srow], 0);	/* Start pixel of this image row */
 		idim[GMT_Y] = iy[Conf->actual_row[srow]] - iy[Conf->actual_row[srow]+1];	/* Constant height of square in 1/12000 inches integer units for this row */
@@ -1499,6 +1562,9 @@ EXTERN_MSC int GMT_grdimage(void *V_API, int mode, void *args) {
 	/* Projected dimensions/increments; declared here since "goto tr_image" below would skip their initializers */
 	int nx_proj = 0, ny_proj = 0;
 	double inc[2] = {0.0, 0.0};
+	double x_wrap = 0.0;	/* Shift in x for the second plot of an image that is split by the edge of a global map */
+	unsigned int plot, n_plots = 1;	/* Number of times to plot the image; 2 if it is split */
+	int64_t col_period = 0;	/* Number of columns in 360 degrees if the -A image may be split, else 0 */
 
 	char *img_ProjectionRefPROJ4 = NULL, *way[2] = {"via GDAL", "directly"}, cmd[GMT_LEN256] = {""}, data_grd[GMT_VF_LEN] = {""}, *e = NULL;
 	unsigned char *bitimage_8 = NULL, *bitimage_24 = NULL, *rgb_used = NULL;
@@ -1635,7 +1701,7 @@ EXTERN_MSC int GMT_grdimage(void *V_API, int mode, void *args) {
 
 	if (Ctrl->D.active) {	/* Main input is a single image and not a grid */
 		bool R_save = GMT->common.R.active[RSET];
-		double *I_wesn = (API->got_remote_wesn) ? API->tile_wesn : NULL;
+		double *I_wesn = (API->got_remote_wesn) ? API->tile_wesn : NULL, split_wesn[4] = {0.0, 0.0, 0.0, 0.0};
 		if (I && !need_to_project) {
 			gmt_M_memcpy (wesn, GMT->common.R.active[RSET] ? GMT->common.R.wesn : I->header->wesn, 4, double);
 			need_to_project = (gmt_whole_earth (GMT, I->header->wesn, wesn));	/* Must project global images even if not needed for grids */
@@ -1663,6 +1729,8 @@ EXTERN_MSC int GMT_grdimage(void *V_API, int mode, void *args) {
 			GMT->common.R.active[RSET] = false;	/* Temporarily turn off -R if given */
 			I_wesn = NULL;
 		}
+		else if (grdimage_get_split_image_region(GMT, Ctrl->In.file, split_wesn))
+			I_wesn = split_wesn;
 		/* Read in the entire image that is to be mapped */
 		GMT_Report (API, GMT_MSG_INFORMATION, "Allocate memory and read image file %s\n", Ctrl->In.file);
 		if ((I = GMT_Read_Data (API, GMT_IS_IMAGE, GMT_IS_FILE, GMT_IS_SURFACE, GMT_CONTAINER_AND_DATA | GMT_IMAGE_NO_INDEX | pad_mode, I_wesn, Ctrl->In.file, NULL)) == NULL) {
@@ -2046,7 +2114,7 @@ tr_image:		GMT_Report(API, GMT_MSG_INFORMATION, "Project the input image\n");
 				ny_proj = Conf->n_rows;
 			}
 			grid_registration = GMT_GRID_PIXEL_REG;	/* Force pixel */
-			grdimage_set_proj_limits(GMT, Img_proj->header, I->header, need_to_project, mixed);
+			x_wrap = grdimage_set_proj_limits(GMT, Img_proj->header, I->header, need_to_project, mixed);
 			if (gmt_M_err_fail(GMT, gmt_project_init(GMT, Img_proj->header, inc, nx_proj, ny_proj, Ctrl->E.dpi, grid_registration),
 			                Ctrl->In.file)) Return(GMT_PROJECTION_ERROR);
 			if (Ctrl->A.active) /* Need to set background color to white for raster images */
@@ -2076,7 +2144,7 @@ tr_image:		GMT_Report(API, GMT_MSG_INFORMATION, "Project the input image\n");
 			/* Determine the dimensions of the projected grid */
 			if (Ctrl->A.active && GMT->current.proj.rect[0] == GMT->current.proj.rect[1])	/* Somewhere behind we missed doing this */
 				gmt_M_memcpy(GMT->current.proj.rect, Grid_orig->header->wesn, 4, double);
-			grdimage_set_proj_limits(GMT, Grid_proj->header, Grid_orig->header, need_to_project, mixed);
+			x_wrap = grdimage_set_proj_limits(GMT, Grid_proj->header, Grid_orig->header, need_to_project, mixed);
 
 			if (grid_registration == GMT_GRID_NODE_REG)		/* Force pixel if a dpi was specified, else keep as is */
 				grid_registration = (Ctrl->E.dpi > 0) ? GMT_GRID_PIXEL_REG : Grid_orig->header->registration;
@@ -2124,7 +2192,7 @@ tr_image:		GMT_Report(API, GMT_MSG_INFORMATION, "Project the input image\n");
 				gmt_copy_gridheader (GMT, header_G, Grid_orig->header);
 			}
 			Grid_proj = Grid_orig;
-			grdimage_set_proj_limits (GMT, Grid_proj->header, tmp_header, need_to_project, mixed);
+			x_wrap = grdimage_set_proj_limits(GMT, Grid_proj->header, tmp_header, need_to_project, mixed);
 		}
 		if (use_intensity_grid) {
 			if (mem_I) {	/* Need a copy of the original headers so we can restore when done */
@@ -2142,7 +2210,7 @@ tr_image:		GMT_Report(API, GMT_MSG_INFORMATION, "Project the input image\n");
 				gmt_copy_gridheader (GMT, header_D, I->header);
 			}
 			Img_proj = I;
-			grdimage_set_proj_limits (GMT, Img_proj->header, tmp_header, need_to_project, mixed);
+			x_wrap = grdimage_set_proj_limits(GMT, Img_proj->header, tmp_header, need_to_project, mixed);
 		}
 		gmt_free_header (API->GMT, &tmp_header);
 	}
@@ -2268,6 +2336,13 @@ tr_image:		GMT_Report(API, GMT_MSG_INFORMATION, "Project the input image\n");
 			if (!need_to_project) {	/* Data-space wesn vs user -R, both in data units */
 				img_col_off = (int64_t)lrint((wesn[XLO] - GMT->common.R.wesn[XLO]) / header_work->inc[GMT_X]);
 				img_row_off = (int64_t)lrint((GMT->common.R.wesn[YHI] - wesn[YHI]) / header_work->inc[GMT_Y]);
+				if (gmt_M_x_is_lon(GMT, GMT_IN) && gmt_M_360_range(GMT->common.R.wesn[XLO], GMT->common.R.wesn[XHI]) && (wesn[XHI] - wesn[XLO]) < 360.0) {
+					/* Columns outside the image reappear 360 degrees away; start with the copy that begins inside it */
+					col_period = (int64_t)lrint(360.0 / header_work->inc[GMT_X]);
+					while (img_col_off < 0) img_col_off += col_period;
+					while (img_col_off >= col_period) img_col_off -= col_period;
+					if (img_col_off + (int64_t)Conf->n_columns > col_period) n_plots = 2;
+				}
 			}
 			else {	/* Projected plot-inches: header_work->wesn and proj.rect are in the same units */
 				img_col_off = (int64_t)lrint((header_work->wesn[XLO] - GMT->current.proj.rect[XLO]) / header_work->inc[GMT_X]);
@@ -2405,9 +2480,7 @@ tr_image:		GMT_Report(API, GMT_MSG_INFORMATION, "Project the input image\n");
 		uint64_t grow, opos, gpos, ipix;
 		unsigned char nan_bg[3], *src = (Ctrl->M.active || gray_only) ? bitimage_8 : bitimage_24;
 		double *bg = (P) ? P->bfn[GMT_NAN].rgb : GMT->current.setting.color_patch[GMT_NAN];
-		int64_t src_col0 = 0, src_row0 = 0;
-		int64_t dst_col0 = img_col_off, dst_row0 = img_row_off;
-		int64_t copy_cols = (int64_t)Conf->n_columns, copy_rows = (int64_t)Conf->n_rows;
+		int64_t src_col0, src_row0, dst_col0, dst_row0, copy_cols, copy_rows;
 		for (k = 0; k < 3; k++) nan_bg[k] = gmt_M_u255(bg[k]);
 		/* Fill the entire Out->data with the NaN background color */
 		if (bands == 1) {
@@ -2421,17 +2494,22 @@ tr_image:		GMT_Report(API, GMT_MSG_INFORMATION, "Project the input image\n");
 				Out->data[3*ipix+2] = nan_bg[2];
 			}
 		}
-		/* Copy the overlapping portion of the grid block into Out (clip both ends) */
-		if (dst_col0 < 0) src_col0 = -dst_col0, copy_cols += dst_col0, dst_col0 = 0;
-		if (dst_row0 < 0) src_row0 = -dst_row0, copy_rows += dst_row0, dst_row0 = 0;
-		if (dst_col0 + copy_cols > (int64_t)out_cols) copy_cols = (int64_t)out_cols - dst_col0;
-		if (dst_row0 + copy_rows > (int64_t)out_rows) copy_rows = (int64_t)out_rows - dst_row0;
-		if (copy_cols > 0 && copy_rows > 0)
-			for (grow = 0; grow < (uint64_t)copy_rows; grow++) {
-				opos = (((uint64_t)dst_row0 + grow) * out_cols + (uint64_t)dst_col0) * bands;
-				gpos = (((uint64_t)src_row0 + grow) * (uint64_t)Conf->n_columns + (uint64_t)src_col0) * bands;
-				memcpy(&Out->data[opos], &src[gpos], (size_t)((uint64_t)copy_cols * bands));
-			}
+		/* Copy the overlapping portion of the grid block into Out (clip both ends), twice if split by the edge of a global map */
+		for (plot = 0; plot < n_plots; plot++) {
+			src_col0 = src_row0 = 0;
+			dst_col0 = img_col_off - plot * col_period;	dst_row0 = img_row_off;
+			copy_cols = (int64_t)Conf->n_columns;	copy_rows = (int64_t)Conf->n_rows;
+			if (dst_col0 < 0) src_col0 = -dst_col0, copy_cols += dst_col0, dst_col0 = 0;
+			if (dst_row0 < 0) src_row0 = -dst_row0, copy_rows += dst_row0, dst_row0 = 0;
+			if (dst_col0 + copy_cols > (int64_t)out_cols) copy_cols = (int64_t)out_cols - dst_col0;
+			if (dst_row0 + copy_rows > (int64_t)out_rows) copy_rows = (int64_t)out_rows - dst_row0;
+			if (copy_cols > 0 && copy_rows > 0)
+				for (grow = 0; grow < (uint64_t)copy_rows; grow++) {
+					opos = (((uint64_t)dst_row0 + grow) * out_cols + (uint64_t)dst_col0) * bands;
+					gpos = (((uint64_t)src_row0 + grow) * (uint64_t)Conf->n_columns + (uint64_t)src_col0) * bands;
+					memcpy(&Out->data[opos], &src[gpos], (size_t)((uint64_t)copy_cols * bands));
+				}
+		}
 		/* Free the scratch grid-sized buffer; the bands pointer below now refers to Out->data */
 		if (bands == 1) {
 			gmt_M_free(GMT, bitimage_8);
@@ -2463,13 +2541,18 @@ ready:
 	Conf->orig[GMT_X] = x0;	Conf->orig[GMT_Y] = y0;	/* Lower left corner in plot coordinates */
 	Conf->dim[GMT_X]  = dx;	Conf->dim[GMT_Y]  = dy;	/* Pixel dimension in plot coordinates */
 	Conf->invert = Ctrl->Q.invert;
+	if (!Ctrl->A.active && x_wrap != 0.0) {	/* Image is split by the edge of the map: plot it at both sides and let the clip path remove the rest */
+		n_plots = 2;
+		if (Ctrl->N.active) gmt_map_clip_on(GMT, GMT->session.no_rgb, 3);	/* Needed here even if -N */
+	}
 
 	/* Full rectangular dimension of the projected image in inches */
 	x_side = dx * Conf->n_columns;
 	y_side = dy * Conf->n_rows;
 
 	if (plot_squares) { 	/* Variable transparency image must be done via individual squares */
-		grdimage_img_variable_transparency(GMT, Ctrl, Conf);
+		for (plot = 0; plot < n_plots; plot++, Conf->orig[GMT_X] += x_wrap)
+			grdimage_img_variable_transparency(GMT, Ctrl, Conf);
 		if (!need_to_project) Img_proj->data = NULL;	/* In this case it was == to I->data and we don't want to free it here. */
 		goto basemap_and_free;	/* Jump to basemap since not building an image */
 	}
@@ -2477,8 +2560,9 @@ ready:
 	if (plot_bands) {	/* Pass the r,g,b bands of the input image straight to PostScript, dealing with any axis reversal via the increments */
 		struct GMT_GRID_HEADER *h = Conf->Image->header;
 		GMT_Report(API, GMT_MSG_INFORMATION, "Plotting 24-bit band-interleaved color image\n");
-		PSL_plotcolorimage_band(PSL, x0, y0, x_side, y_side, PSL_BL, &Conf->Image->data[gmt_M_ijp(h, Conf->actual_row[0], Conf->actual_col[0])],
-			(normal_x) ? 1 : -1, (normal_y) ? (int64_t)h->mx : -(int64_t)h->mx, (int64_t)h->size, Conf->n_columns, Conf->n_rows, (Ctrl->E.device_dpi ? -24 : 24));
+		for (plot = 0; plot < n_plots; plot++)
+			PSL_plotcolorimage_band(PSL, x0 + plot * x_wrap, y0, x_side, y_side, PSL_BL, &Conf->Image->data[gmt_M_ijp(h, Conf->actual_row[0], Conf->actual_col[0])],
+				(normal_x) ? 1 : -1, (normal_y) ? (int64_t)h->mx : -(int64_t)h->mx, (int64_t)h->size, Conf->n_columns, Conf->n_rows, (Ctrl->E.device_dpi ? -24 : 24));
 		goto basemap_and_free;
 	}
 
@@ -2486,8 +2570,10 @@ ready:
 		for (kk = 0, P->is_bw = true; P->is_bw && kk < header_work->nm; kk++)
 			if (!(bitimage_8[kk] == 0 || bitimage_8[kk] == 255)) P->is_bw = false;
 
-	if (P && P->is_bw && !Ctrl->A.active)	/* Can get away with a 1-bit image, but we must pack the original byte to 8 image bits, unless we are returning the image (8 or 24 bit only allowed) */
-		grdimage_blackwhite_PS_image (GMT, Ctrl, bitimage_8, Conf->n_columns, Conf->n_rows, x0, y0, dx, dy);
+	if (P && P->is_bw && !Ctrl->A.active) {	/* Can get away with a 1-bit image, but we must pack the original byte to 8 image bits, unless we are returning the image (8 or 24 bit only allowed) */
+		for (plot = 0; plot < n_plots; plot++)
+			grdimage_blackwhite_PS_image(GMT, Ctrl, bitimage_8, Conf->n_columns, Conf->n_rows, x0 + plot * x_wrap, y0, dx, dy);
+	}
 	else if (gray_only || Ctrl->M.active) {	/* Here we have a 1-layer 8 bit grayshade image */
 		if (Ctrl->A.active) {	/* Creating a raster image, not PostScript */
 			GMT_Report (API, GMT_MSG_INFORMATION, "Writing 8-bit grayshade image %s\n", way[Ctrl->A.way]);
@@ -2496,7 +2582,8 @@ ready:
 		}
 		else {	/* Lay down a PostScript 8-bit image */
 			GMT_Report (API, GMT_MSG_INFORMATION, "Plotting 8-bit grayshade image\n");
-			PSL_plotcolorimage (PSL, x0, y0, x_side, y_side, PSL_BL, bitimage_8, Conf->n_columns, Conf->n_rows, (Ctrl->E.device_dpi ? -8 : 8));
+			for (plot = 0; plot < n_plots; plot++)
+				PSL_plotcolorimage(PSL, x0 + plot * x_wrap, y0, x_side, y_side, PSL_BL, bitimage_8, Conf->n_columns, Conf->n_rows, (Ctrl->E.device_dpi ? -8 : 8));
 		}
 	}
 	else {	/* Dealing with a 24-bit color image */
@@ -2505,21 +2592,23 @@ ready:
 				if (extend_image_A) {	/* Out->alpha already 0 outside grid block; fill in grid block (issue #3106) */
 					uint64_t out_cols = Out->header->n_columns;
 					uint64_t out_rows = Out->header->n_rows;
-					int64_t src_col0 = 0, src_row0 = 0;
-					int64_t dst_col0 = img_col_off, dst_row0 = img_row_off;
-					int64_t copy_cols = (int64_t)Conf->n_columns, copy_rows = (int64_t)Conf->n_rows;
-					if (dst_col0 < 0) src_col0 = -dst_col0, copy_cols += dst_col0, dst_col0 = 0;
-					if (dst_row0 < 0) src_row0 = -dst_row0, copy_rows += dst_row0, dst_row0 = 0;
-					if (dst_col0 + copy_cols > (int64_t)out_cols) copy_cols = (int64_t)out_cols - dst_col0;
-					if (dst_row0 + copy_rows > (int64_t)out_rows) copy_rows = (int64_t)out_rows - dst_row0;
-					if (copy_cols > 0 && copy_rows > 0)
-						for (row = 0; row < (unsigned int)copy_rows; row++) {
-							kk = gmt_M_ijpgi(header_work, (unsigned int)((int64_t)row + src_row0), 0);
-							for (col = 0; col < (unsigned int)copy_cols; col++) {
-								node = ((uint64_t)dst_row0 + (uint64_t)row) * out_cols + (uint64_t)dst_col0 + (uint64_t)col;
-								Out->alpha[node] = gmt_M_is_fnan(Grid_proj->data[kk + col + (uint64_t)src_col0]) ? 0 : 255;
+					for (plot = 0; plot < n_plots; plot++) {
+						int64_t src_col0 = 0, src_row0 = 0;
+						int64_t dst_col0 = img_col_off - plot * col_period, dst_row0 = img_row_off;
+						int64_t copy_cols = (int64_t)Conf->n_columns, copy_rows = (int64_t)Conf->n_rows;
+						if (dst_col0 < 0) src_col0 = -dst_col0, copy_cols += dst_col0, dst_col0 = 0;
+						if (dst_row0 < 0) src_row0 = -dst_row0, copy_rows += dst_row0, dst_row0 = 0;
+						if (dst_col0 + copy_cols > (int64_t)out_cols) copy_cols = (int64_t)out_cols - dst_col0;
+						if (dst_row0 + copy_rows > (int64_t)out_rows) copy_rows = (int64_t)out_rows - dst_row0;
+						if (copy_cols > 0 && copy_rows > 0)
+							for (row = 0; row < (unsigned int)copy_rows; row++) {
+								kk = gmt_M_ijpgi(header_work, (unsigned int)((int64_t)row + src_row0), 0);
+								for (col = 0; col < (unsigned int)copy_cols; col++) {
+									node = ((uint64_t)dst_row0 + (uint64_t)row) * out_cols + (uint64_t)dst_col0 + (uint64_t)col;
+									Out->alpha[node] = gmt_M_is_fnan(Grid_proj->data[kk + col + (uint64_t)src_col0]) ? 0 : 255;
+								}
 							}
-						}
+					}
 				}
 				else {
 					memset (Out->alpha, 255, header_work->nm);
@@ -2537,8 +2626,9 @@ ready:
 		}
 		else {	/* Lay down a PostScript 24-bit color image */
 			GMT_Report (API, GMT_MSG_INFORMATION, "Plotting 24-bit color image\n");
-			PSL_plotcolorimage (PSL, x0, y0, x_side, y_side, PSL_BL, bitimage_24, (Ctrl->Q.active ? -1 : 1) *
-		    	Conf->n_columns, Conf->n_rows, (Ctrl->E.device_dpi ? -24 : 24));
+			for (plot = 0; plot < n_plots; plot++)
+				PSL_plotcolorimage(PSL, x0 + plot * x_wrap, y0, x_side, y_side, PSL_BL, bitimage_24, (Ctrl->Q.active ? -1 : 1) *
+					Conf->n_columns, Conf->n_rows, (Ctrl->E.device_dpi ? -24 : 24));
 		}
 	}
 
@@ -2552,7 +2642,7 @@ basemap_and_free:
 	}
 
 	if (!Ctrl->A.active) {	/* Finalize PostScript plot, possibly including basemap */
-		if (!Ctrl->N.active) gmt_map_clip_off (GMT);
+		if (!Ctrl->N.active || n_plots == 2) gmt_map_clip_off(GMT);
 
 		gmt_map_basemap (GMT);
 		gmt_plane_perspective (GMT, -1, 0.0);
