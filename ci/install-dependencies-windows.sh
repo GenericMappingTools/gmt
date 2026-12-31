@@ -16,7 +16,12 @@ BUILD_DOCS="${BUILD_DOCS:-false}"
 RUN_TESTS="${RUN_TESTS:-false}"
 PACKAGE="${PACKAGE:-false}"
 
-WIN_PLATFORM=x64-windows
+# RUNNER_ARCH is X64 or ARM64 on GitHub Actions
+if [ "$RUNNER_ARCH" = "ARM64" ]; then
+    WIN_PLATFORM=arm64-windows
+else
+    WIN_PLATFORM=x64-windows
+fi
 
 # install libraries
 vcpkg install --recurse netcdf-c gdal[core,tools,geos,netcdf,png,openjpeg,jpeg,gif] pcre2 fftw3[core,threads] clapack openblas --triplet ${WIN_PLATFORM}
@@ -51,10 +56,18 @@ if [ "$PACKAGE" = "true" ]; then
     choco install nsis --no-progress
 fi
 
-# install more packages using conda
-$CONDA\\Scripts\\conda.exe install ${conda_packages} -c conda-forge
-echo "$CONDA\\Library\\bin" >> $GITHUB_PATH
-echo "$CONDA\\Scripts" >> $GITHUB_PATH
+if [ "$WIN_PLATFORM" = "arm64-windows" ]; then
+    # The Windows ARM64 runner image has no Miniconda, but it already has Ninja.
+    # Ghostscript has no ARM64 build, so install the x64 one (runs under emulation).
+    choco install ghostscript --no-progress
+    gs_bindir=$(ls -d "/c/Program Files/gs/"gs*/bin | tail -n 1)
+    cygpath -w "${gs_bindir}" >> $GITHUB_PATH
+else
+    # install more packages using conda
+    $CONDA\\Scripts\\conda.exe install ${conda_packages} -c conda-forge
+    echo "$CONDA\\Library\\bin" >> $GITHUB_PATH
+    echo "$CONDA\\Scripts" >> $GITHUB_PATH
+fi
 
 # Add the vcpkg path again so it's prepended before conda's path and cmake can find
 # the vcpkg library correctly
