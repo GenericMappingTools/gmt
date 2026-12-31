@@ -280,6 +280,8 @@ export GMT_SOURCE_DIR="@GMT_SOURCE_DIR@"
 export HAVE_GMT_DEBUG_SYMBOLS="@HAVE_GMT_DEBUG_SYMBOLS@"
 export HAVE_OPENMP="@HAVE_OPENMP@"
 export HAVE_GLIB_GTHREAD="@HAVE_GLIB_GTHREAD@"
+# Disable the path conversion of Git Bash (MSYS) on Windows, as the CI does, see #1035
+export MSYS_NO_PATHCONV=1
 # Font lookup path for Ghostscript (invoked from gm compare and psconvert)
 export GS_FONTPATH="@CMAKE_CURRENT_SOURCE_DIR@/ex31/fonts"
 # Disable gmt end show from displaying plots
