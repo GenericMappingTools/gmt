@@ -3194,6 +3194,7 @@ GMT_LOCAL void gmtinit_reset_colformats (struct GMT_CTRL *GMT) {
 GMT_LOCAL void gmtinit_parse_format_float_out (struct GMT_CTRL *GMT, char *value) {
 
 	unsigned int pos = 0, col = 0, k;
+	bool got_default = false;
 	char fmt[GMT_LEN64] = {""};
 	strncpy (GMT->current.setting.format_float_out_orig, value, GMT_LEN256-1);
 	if (strchr (value, ',')) {
@@ -3215,8 +3216,13 @@ GMT_LOCAL void gmtinit_parse_format_float_out (struct GMT_CTRL *GMT, char *value
 					GMT->current.io.o_format[k] = strdup (p);
 				if (stop > col) col = stop;	/* Retain last column set */
 			}
+			else {	/* No columns given, so this is the format for all unspecified columns */
+				gmt_strcpy_n(GMT->current.setting.format_float_out, sizeof(GMT->current.setting.format_float_out), fmt);
+				got_default = true;
+			}
 		}
-		strncpy (GMT->current.setting.format_float_out, GMT->current.io.o_format[col], GMT_LEN64-1);
+		if (!got_default && GMT->current.io.o_format[col])	/* Use the format of the last column instead */
+			gmt_strcpy_n(GMT->current.setting.format_float_out, sizeof(GMT->current.setting.format_float_out), GMT->current.io.o_format[col]);
 	}
 	else if (strchr (value, ' ')) {
 		/* Look for N space-separated format statements of type <format1> <format2> <format3> ...
