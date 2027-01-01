@@ -694,6 +694,24 @@ Here are functions used to read and plot various images.
     PS Level 3 Color Mask method. See the Adobe Systems PostScript
     Reference Manual for more details.
 
+**int PSL_plotcolorimage_band** (**struct PSL_CTRL** *\*P*, **double**
+*x*, **double** *y*, **double** *xsize*, **double** *ysize*, **int**
+*justify*, **unsigned char** *\*buffer*, **int64_t** *col_inc*, **int64_t**
+*row_inc*, **int64_t** *band_inc*, **int** *nx*, **int** *ny*, **int** *depth*)
+
+    Plots a 24-bit image that is stored band-interleaved, i.e., all the red
+    values, then all the green values and then all the blue values. The
+    PostScript written is the same as **PSL_plotcolorimage** gives for the
+    pixel-interleaved image, but no copy of the image is needed unless it has
+    256 colors or less or the compression is not deflate. *buffer* points to
+    the red value of the upper left pixel, and *col_inc*, *row_inc* and
+    *band_inc* are the distances in bytes to the next pixel in the row, to the
+    row below, and to the next band. For a plain image these are 1, *nx* and
+    *nx* \* *ny*. Pass negative *col_inc* or *row_inc* for images stored
+    right-to-left or bottom-to-top. *depth* must be 24, or -24 to request
+    interpolation. Color masking is not supported. All other arguments are as
+    in **PSL_plotcolorimage**.
+
 **long PSL_plotepsimage** (**struct PSL_CTRL** *\*P*, **double** *x*,
 **double** *y*, **double** *xsize*, **double** *ysize*, **int**
 *justify*, **unsigned char** *\*buffer*, **long** *size*, **long** *nx*,

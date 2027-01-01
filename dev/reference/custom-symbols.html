@@ -1,16 +1,18 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>18. Custom Plot Symbols &mdash; GMT 6.8.0 documentation</title>
+  <title>19. Custom Plot Symbols &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,30 +20,25 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="19. Annotation of Contours and “Quoted Lines”" href="contour-annotations.html" />
-    <link rel="prev" title="17. Of Colors and Color Legends" href="cpts.html" />
+    <link rel="next" title="20. Annotation of Contours and “Quoted Lines”" href="contour-annotations.html" />
+    <link rel="prev" title="18. Of Colors and Color Legends" href="cpts.html" />
 
 
   <!-- Point to the *latest* version switcher. This will allow the latest versions to appear on older documentation. -->
@@ -61,9 +58,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -98,29 +92,30 @@
 <li class="toctree-l2"><a class="reference internal" href="octal-codes.html">11. Chart of Octal Codes for Characters</a></li>
 <li class="toctree-l2"><a class="reference internal" href="postscript-fonts.html">12. PostScript Fonts Used by GMT</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gmt-latex.html">13. Using LaTeX Expressions in GMT</a></li>
-<li class="toctree-l2"><a class="reference internal" href="colorspace.html">14. Color Systems and Artificial Illumination</a></li>
-<li class="toctree-l2"><a class="reference internal" href="data-filtering.html">15. Filtering of Data in GMT</a></li>
-<li class="toctree-l2"><a class="reference internal" href="non-unix-platforms.html">16. GMT on non-UNIX Platforms</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cpts.html">17. Of Colors and Color Legends</a></li>
-<li class="toctree-l2 current"><a class="current reference internal" href="#">18. Custom Plot Symbols</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#background">18.1. Background</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#the-macro-language">18.2. The macro language</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#comment-lines">18.2.1. Comment lines</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#symbol-variables">18.2.2. Symbol variables</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#angles-and-azimuths">18.2.3. Angles and azimuths</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#macro-commands">18.2.4. Macro commands</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#symbol-fill-and-outline">18.2.5. Symbol fill and outline</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#symbol-substitution">18.2.6. Symbol substitution</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#text-substitution">18.2.7. Text substitution</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#text-alignment-and-font-attributes">18.2.8. Text alignment and font attributes</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#conditional-statements">18.2.9. Conditional statements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gmt-typst.html">14. Using Typst Expressions in GMT</a></li>
+<li class="toctree-l2"><a class="reference internal" href="colorspace.html">15. Color Systems and Artificial Illumination</a></li>
+<li class="toctree-l2"><a class="reference internal" href="data-filtering.html">16. Filtering of Data in GMT</a></li>
+<li class="toctree-l2"><a class="reference internal" href="non-unix-platforms.html">17. GMT on non-UNIX Platforms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cpts.html">18. Of Colors and Color Legends</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">19. Custom Plot Symbols</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#background">19.1. Background</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#the-macro-language">19.2. The macro language</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#comment-lines">19.2.1. Comment lines</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#symbol-variables">19.2.2. Symbol variables</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#angles-and-azimuths">19.2.3. Angles and azimuths</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#macro-commands">19.2.4. Macro commands</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#symbol-fill-and-outline">19.2.5. Symbol fill and outline</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#symbol-substitution">19.2.6. Symbol substitution</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#text-substitution">19.2.7. Text substitution</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#text-alignment-and-font-attributes">19.2.8. Text alignment and font attributes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#conditional-statements">19.2.9. Conditional statements</a></li>
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="contour-annotations.html">19. Annotation of Contours and “Quoted Lines”</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ogrgmt-format.html">20. The GMT Vector Data Format for OGR Compatibility</a></li>
-<li class="toctree-l2"><a class="reference internal" href="one-liner.html">21. GMT Modern Mode One-line Commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contour-annotations.html">20. Annotation of Contours and “Quoted Lines”</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ogrgmt-format.html">21. The GMT Vector Data Format for OGR Compatibility</a></li>
+<li class="toctree-l2"><a class="reference internal" href="one-liner.html">22. GMT Modern Mode One-line Commands</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../datasets.html">Datasets</a></li>
@@ -183,7 +178,7 @@
   <ul class="wy-breadcrumbs">
       <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
           <li class="breadcrumb-item"><a href="../reference.html">Technical Reference</a></li>
-      <li class="breadcrumb-item active"><span class="section-number">18. </span>Custom Plot Symbols</li>
+      <li class="breadcrumb-item active"><span class="section-number">19. </span>Custom Plot Symbols</li>
       <li class="wy-breadcrumbs-aside">
               <a href="https://github.com/GenericMappingTools/gmt/edit/master/doc/rst/source/reference/custom-symbols.rst" class="fa fa-github"> Edit on GitHub</a>
       </li>
@@ -194,9 +189,9 @@
            <div itemprop="articleBody">
              
   <section id="custom-plot-symbols">
-<span id="app-custom-symbols"></span><h1><span class="section-number">18. </span>Custom Plot Symbols<a class="headerlink" href="#custom-plot-symbols" title="Link to this heading"></a></h1>
+<span id="app-custom-symbols"></span><h1><span class="section-number">19. </span>Custom Plot Symbols<a class="headerlink" href="#custom-plot-symbols" title="Link to this heading"></a></h1>
 <section id="background">
-<h2><span class="section-number">18.1. </span>Background<a class="headerlink" href="#background" title="Link to this heading"></a></h2>
+<h2><span class="section-number">19.1. </span>Background<a class="headerlink" href="#background" title="Link to this heading"></a></h2>
 <p>The GMT tools <a class="reference internal" href="../plot.html"><span class="doc">plot</span></a> and <a class="reference internal" href="../plot3d.html"><span class="doc">plot3d</span></a> are capable of using custom
 symbols as alternatives to the built-in, standard geometrical shapes
 such as circles, triangles, and many others. On the command line, custom
@@ -214,7 +209,8 @@ part of a more general custom symbol, for instance to allow rotation, then you w
 find more information provided below.</p>
 <p>Several custom symbol definitions comes included with GMT (see Figure <a class="reference internal" href="#custom-symbols"><span class="std std-ref">Custom symbols</span></a>)</p>
 <figure class="align-center" id="id1">
-<span id="custom-symbols"></span><a class="reference internal image-reference" href="../_images/GMT_App_N_1.png"><img alt="../_images/GMT_App_N_1.png" src="../_images/GMT_App_N_1.png" style="width: 500px;" /></a>
+<span id="custom-symbols"></span><a class="reference internal image-reference" href="../_images/GMT_App_N_1.png"><img alt="../_images/GMT_App_N_1.png" src="../_images/GMT_App_N_1.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">Custom plot symbols supported by GMT. These are all single-parameter symbols.
 Be aware that some symbols may have a hardwired fill or no-fill component,
@@ -228,7 +224,7 @@ you can use the symbol <strong>QR</strong> to place the GMT QR Code that links t
 alternatively use <strong>QR_transparent</strong> to <em>not</em> plot the background opaque white square.</p>
 </section>
 <section id="the-macro-language">
-<h2><span class="section-number">18.2. </span>The macro language<a class="headerlink" href="#the-macro-language" title="Link to this heading"></a></h2>
+<h2><span class="section-number">19.2. </span>The macro language<a class="headerlink" href="#the-macro-language" title="Link to this heading"></a></h2>
 <p>To make your own custom plot symbol, you will need to design your own
 *.def files. This section defines the language used to build custom
 symbols. You can place these definition files in your current directory
@@ -245,13 +241,13 @@ template for you to draw your design:</p>
 </pre></div>
 </div>
 <section id="comment-lines">
-<h3><span class="section-number">18.2.1. </span>Comment lines<a class="headerlink" href="#comment-lines" title="Link to this heading"></a></h3>
+<h3><span class="section-number">19.2.1. </span>Comment lines<a class="headerlink" href="#comment-lines" title="Link to this heading"></a></h3>
 <p>Your definition file may have any number of comment lines, defined to
 begin with the character #. These are skipped by GMT but provides a
 mechanism for you to clarify what your symbol does.</p>
 </section>
 <section id="symbol-variables">
-<h3><span class="section-number">18.2.2. </span>Symbol variables<a class="headerlink" href="#symbol-variables" title="Link to this heading"></a></h3>
+<h3><span class="section-number">19.2.2. </span>Symbol variables<a class="headerlink" href="#symbol-variables" title="Link to this heading"></a></h3>
 <p>Simple symbols, such as circles and triangles, only take a single
 parameter: the symbol size, which is either given on the command line
 (via <strong>-Sk</strong>) or as part of the input data. However, more complicated
@@ -287,9 +283,10 @@ the input file you use $t and for a particular word (number k = 0, 1, …) in th
 trailing text you use $t<em>k</em>.</p>
 </section>
 <section id="angles-and-azimuths">
-<h3><span class="section-number">18.2.3. </span>Angles and azimuths<a class="headerlink" href="#angles-and-azimuths" title="Link to this heading"></a></h3>
+<h3><span class="section-number">19.2.3. </span>Angles and azimuths<a class="headerlink" href="#angles-and-azimuths" title="Link to this heading"></a></h3>
 <figure class="align-center" id="id2">
-<span id="angle-azimuths"></span><a class="reference internal image-reference" href="../_images/GMT_angle-azim.png"><img alt="../_images/GMT_angle-azim.png" src="../_images/GMT_angle-azim.png" style="width: 500px;" /></a>
+<span id="angle-azimuths"></span><a class="reference internal image-reference" href="../_images/GMT_angle-azim.png"><img alt="../_images/GMT_angle-azim.png" src="../_images/GMT_angle-azim.png" style="width: 500px;" />
+</a>
 <figcaption>
 <p><span class="caption-text">a) A geographic azimuth custom symbol (&#64;azimuth.def). b) A Cartesian angle
 symbol (&#64;angle.def).</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
@@ -305,7 +302,7 @@ symbols are remote files and can be downloaded and used as starting points for m
 symbols.</p>
 </section>
 <section id="macro-commands">
-<h3><span class="section-number">18.2.4. </span>Macro commands<a class="headerlink" href="#macro-commands" title="Link to this heading"></a></h3>
+<h3><span class="section-number">19.2.4. </span>Macro commands<a class="headerlink" href="#macro-commands" title="Link to this heading"></a></h3>
 <p>The custom symbol language contains commands to rotate the relative
 coordinate system, draw free-form polygons and lines, change the current
 fill and/or pen, place text, and include basic geometric symbols as part of the
@@ -493,7 +490,7 @@ Note for <strong>v</strong>: The vector stem and head outline are always drawn. 
 the <em>width</em> of the pen only (head length = 8 times pen width, apex = 30 degrees, shape = 0.5).</p>
 </section>
 <section id="symbol-fill-and-outline">
-<h3><span class="section-number">18.2.5. </span>Symbol fill and outline<a class="headerlink" href="#symbol-fill-and-outline" title="Link to this heading"></a></h3>
+<h3><span class="section-number">19.2.5. </span>Symbol fill and outline<a class="headerlink" href="#symbol-fill-and-outline" title="Link to this heading"></a></h3>
 <p>Normally, symbols, polygons and lines will be rendered using any
 fill and outline options you have given on the command line, similarly to how
 the regular built-in symbols behave. For <strong>M</strong>, <strong>T</strong>, and all the lower-case
@@ -519,7 +516,7 @@ current fill instead of the current pen; do this by appending <strong>+g</strong
 the color from the current fill”.</p>
 </section>
 <section id="symbol-substitution">
-<h3><span class="section-number">18.2.6. </span>Symbol substitution<a class="headerlink" href="#symbol-substitution" title="Link to this heading"></a></h3>
+<h3><span class="section-number">19.2.6. </span>Symbol substitution<a class="headerlink" href="#symbol-substitution" title="Link to this heading"></a></h3>
 <p>Custom symbols that need to plot any of the standard geometric symbols
 (i.e., those controlled by a single size) can make the symbol code a variable.  By specifying <strong>?</strong> instead
 of the symbol codes <strong>a</strong>, <strong>c</strong>, <strong>d</strong>, <strong>g</strong>, <strong>h</strong>, <strong>i</strong>, <strong>n</strong>, <strong>+</strong>, <strong>s</strong>, <strong>t</strong>,
@@ -527,7 +524,7 @@ of the symbol codes <strong>a</strong>, <strong>c</strong>, <strong>d</strong>, 
 each data record.  Such custom symbols must be invoked with <strong>-SK</strong> rather than <strong>-Sk</strong>.</p>
 </section>
 <section id="text-substitution">
-<h3><span class="section-number">18.2.7. </span>Text substitution<a class="headerlink" href="#text-substitution" title="Link to this heading"></a></h3>
+<h3><span class="section-number">19.2.7. </span>Text substitution<a class="headerlink" href="#text-substitution" title="Link to this heading"></a></h3>
 <p>Normally, the <strong>l</strong> macro code will place a hard-wired text string.  However,
 you can also obtain the entire string from your input file via a single symbol
 variable <strong>$t</strong> that must be declared with type <strong>s</strong> (string).  The string will be taken
@@ -546,7 +543,7 @@ unless you append the modifiers <strong>+X</strong> (format as longitude via <a 
 <a class="reference internal" href="../gmt.conf.html#term-FORMAT_DATE_MAP"><span class="xref std std-term">FORMAT_DATE_MAP</span></a> and <a class="reference internal" href="../gmt.conf.html#term-FORMAT_CLOCK_MAP"><span class="xref std std-term">FORMAT_CLOCK_MAP</span></a>.</p>
 </section>
 <section id="text-alignment-and-font-attributes">
-<h3><span class="section-number">18.2.8. </span>Text alignment and font attributes<a class="headerlink" href="#text-alignment-and-font-attributes" title="Link to this heading"></a></h3>
+<h3><span class="section-number">19.2.8. </span>Text alignment and font attributes<a class="headerlink" href="#text-alignment-and-font-attributes" title="Link to this heading"></a></h3>
 <p>Like the <strong>Sl</strong> symbol in <a class="reference internal" href="../plot.html"><span class="doc">plot</span></a>, you can change the current
 font by appending to <strong>l</strong> the modifier <strong>+f</strong><em>font</em> [<a class="reference internal" href="../gmt.conf.html#term-FONT_ANNOT_PRIMARY"><span class="xref std std-term">FONT_ANNOT_PRIMARY</span></a>] and change the text justification
 by appending the modifier <strong>+j</strong><em>justify</em> [CM]. <strong>Note</strong>: Here, the <em>font</em> specification
@@ -558,7 +555,7 @@ Without the trailing <strong>p</strong> we interpret the size as a relative size
 font size will then scale with the symbol size, just like other symbol items.</p>
 </section>
 <section id="conditional-statements">
-<h3><span class="section-number">18.2.9. </span>Conditional statements<a class="headerlink" href="#conditional-statements" title="Link to this heading"></a></h3>
+<h3><span class="section-number">19.2.9. </span>Conditional statements<a class="headerlink" href="#conditional-statements" title="Link to this heading"></a></h3>
 <p>There are two types of conditional statements in the macro language: A
 simple condition preceding a single command, or a more elaborate
 if-then-elseif-else construct. In any test you may use one (and only
@@ -619,7 +616,7 @@ Note that symbol size internally is converted to inches so any test you write th
 the size to a constant should use a constant with the appropriate unit appended (e.g., 2c).
 For text comparison note that case will be considered, so “A” does not equal “a”.</p>
 <section id="simple-conditional-test">
-<h4><span class="section-number">18.2.9.1. </span>Simple conditional test<a class="headerlink" href="#simple-conditional-test" title="Link to this heading"></a></h4>
+<h4><span class="section-number">19.2.9.1. </span>Simple conditional test<a class="headerlink" href="#simple-conditional-test" title="Link to this heading"></a></h4>
 <p>The simple if-test uses a one-line format, defined as</p>
 <blockquote>
 <div><p><strong>if</strong> <em>left</em> <em>operator</em> <em>right</em> <strong>then</strong> <em>command</em></p>
@@ -653,7 +650,7 @@ Using a comparison between variables is similarly straightforward:</p>
 the other side would be a string constant (in quotes if containing spaces).</p>
 </section>
 <section id="complete-conditional-test">
-<h4><span class="section-number">18.2.9.2. </span>Complete conditional test<a class="headerlink" href="#complete-conditional-test" title="Link to this heading"></a></h4>
+<h4><span class="section-number">19.2.9.2. </span>Complete conditional test<a class="headerlink" href="#complete-conditional-test" title="Link to this heading"></a></h4>
 <p>The complete conditional test uses a multi-line format, such as</p>
 <div class="line-block">
 <div class="line"><strong>if</strong> <em>left</em> <em>operator</em> <em>right</em> <strong>then</strong> {</div>
@@ -703,15 +700,15 @@ levels deep), e.g.,</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="cpts.html" class="btn btn-neutral float-left" title="17. Of Colors and Color Legends" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="contour-annotations.html" class="btn btn-neutral float-right" title="19. Annotation of Contours and “Quoted Lines”" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="cpts.html" class="btn btn-neutral float-left" title="18. Of Colors and Color Legends" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="contour-annotations.html" class="btn btn-neutral float-right" title="20. Annotation of Contours and “Quoted Lines”" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Jan 01, 2027.
       </span></p>
   </div>
 

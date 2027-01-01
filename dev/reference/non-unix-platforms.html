@@ -1,16 +1,18 @@
 
+
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>16. GMT on non-UNIX Platforms &mdash; GMT 6.8.0 documentation</title>
+  <title>17. GMT on non-UNIX Platforms &mdash; GMT 6.8.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=19f00094" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
       <link rel="stylesheet" type="text/css" href="../_static/style.css?v=32d919f4" />
 
   
@@ -18,29 +20,24 @@
     <script src="../_static/jquery.js"></script>
     <script src="../_static/underscore.js"></script>
     
-  <!--[if lt IE 9]>
-    <script src="../_static/js/html5shiv.min.js"></script>
-  <![endif]-->
-  
-        <script src="../_static/jquery.js?v=5d32c60e"></script>
-        <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="../_static/documentation_options.js?v=2adddf63"></script>
-        <script src="../_static/doctools.js?v=9a2dae69"></script>
-        <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-        <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-        <script src="../_static/copybutton.js?v=f281be69"></script>
-        <script>let toggleHintShow = 'Click to show example script';</script>
-        <script>let toggleHintHide = 'Click to hide';</script>
-        <script>let toggleOpenOnPrint = 'true';</script>
-        <script src="../_static/togglebutton.js?v=b8b12719"></script>
-        <script src="../_static/design-tabs.js?v=f930bc37"></script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-        <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2adddf63"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show example script';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="17. Of Colors and Color Legends" href="cpts.html" />
-    <link rel="prev" title="15. Filtering of Data in GMT" href="data-filtering.html" />
+    <link rel="next" title="18. Of Colors and Color Legends" href="cpts.html" />
+    <link rel="prev" title="16. Filtering of Data in GMT" href="data-filtering.html" />
 
 
   <!-- Point to the *latest* version switcher. This will allow the latest versions to appear on older documentation. -->
@@ -60,9 +57,6 @@
           <a href="../index.html" class="icon icon-home">
             GMT
           </a>
-              <div class="version">
-                6.8
-              </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
     <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
@@ -97,20 +91,21 @@
 <li class="toctree-l2"><a class="reference internal" href="octal-codes.html">11. Chart of Octal Codes for Characters</a></li>
 <li class="toctree-l2"><a class="reference internal" href="postscript-fonts.html">12. PostScript Fonts Used by GMT</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gmt-latex.html">13. Using LaTeX Expressions in GMT</a></li>
-<li class="toctree-l2"><a class="reference internal" href="colorspace.html">14. Color Systems and Artificial Illumination</a></li>
-<li class="toctree-l2"><a class="reference internal" href="data-filtering.html">15. Filtering of Data in GMT</a></li>
-<li class="toctree-l2 current"><a class="current reference internal" href="#">16. GMT on non-UNIX Platforms</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#introduction">16.1. Introduction</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#windows-subsystem-for-linux">16.2. Windows Subsystem for Linux</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#mingw-msys2-and-gmt">16.3. MINGW|MSYS2 and GMT</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#cygwin-and-gmt">16.4. Cygwin and GMT</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gmt-typst.html">14. Using Typst Expressions in GMT</a></li>
+<li class="toctree-l2"><a class="reference internal" href="colorspace.html">15. Color Systems and Artificial Illumination</a></li>
+<li class="toctree-l2"><a class="reference internal" href="data-filtering.html">16. Filtering of Data in GMT</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">17. GMT on non-UNIX Platforms</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#introduction">17.1. Introduction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#windows-subsystem-for-linux">17.2. Windows Subsystem for Linux</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#mingw-msys2-and-gmt">17.3. MINGW|MSYS2 and GMT</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cygwin-and-gmt">17.4. Cygwin and GMT</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="cpts.html">17. Of Colors and Color Legends</a></li>
-<li class="toctree-l2"><a class="reference internal" href="custom-symbols.html">18. Custom Plot Symbols</a></li>
-<li class="toctree-l2"><a class="reference internal" href="contour-annotations.html">19. Annotation of Contours and “Quoted Lines”</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ogrgmt-format.html">20. The GMT Vector Data Format for OGR Compatibility</a></li>
-<li class="toctree-l2"><a class="reference internal" href="one-liner.html">21. GMT Modern Mode One-line Commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cpts.html">18. Of Colors and Color Legends</a></li>
+<li class="toctree-l2"><a class="reference internal" href="custom-symbols.html">19. Custom Plot Symbols</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contour-annotations.html">20. Annotation of Contours and “Quoted Lines”</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ogrgmt-format.html">21. The GMT Vector Data Format for OGR Compatibility</a></li>
+<li class="toctree-l2"><a class="reference internal" href="one-liner.html">22. GMT Modern Mode One-line Commands</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../datasets.html">Datasets</a></li>
@@ -173,7 +168,7 @@
   <ul class="wy-breadcrumbs">
       <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
           <li class="breadcrumb-item"><a href="../reference.html">Technical Reference</a></li>
-      <li class="breadcrumb-item active"><span class="section-number">16. </span>GMT on non-UNIX Platforms</li>
+      <li class="breadcrumb-item active"><span class="section-number">17. </span>GMT on non-UNIX Platforms</li>
       <li class="wy-breadcrumbs-aside">
               <a href="https://github.com/GenericMappingTools/gmt/edit/master/doc/rst/source/reference/non-unix-platforms.rst" class="fa fa-github"> Edit on GitHub</a>
       </li>
@@ -184,9 +179,9 @@
            <div itemprop="articleBody">
              
   <section id="gmt-on-non-unix-platforms">
-<h1><span class="section-number">16. </span>GMT on non-UNIX Platforms<a class="headerlink" href="#gmt-on-non-unix-platforms" title="Link to this heading"></a></h1>
+<h1><span class="section-number">17. </span>GMT on non-UNIX Platforms<a class="headerlink" href="#gmt-on-non-unix-platforms" title="Link to this heading"></a></h1>
 <section id="introduction">
-<h2><span class="section-number">16.1. </span>Introduction<a class="headerlink" href="#introduction" title="Link to this heading"></a></h2>
+<h2><span class="section-number">17.1. </span>Introduction<a class="headerlink" href="#introduction" title="Link to this heading"></a></h2>
 <p>While GMT was ported to non-UNIX systems such as Windows, it is
 also true that one of the strengths of GMT lies its symbiotic
 relationship with UNIX. We therefore recommend that GMT be installed
@@ -209,7 +204,7 @@ with DOS batch files.</p></li>
 </dl>
 </section>
 <section id="windows-subsystem-for-linux">
-<h2><span class="section-number">16.2. </span>Windows Subsystem for Linux<a class="headerlink" href="#windows-subsystem-for-linux" title="Link to this heading"></a></h2>
+<h2><span class="section-number">17.2. </span>Windows Subsystem for Linux<a class="headerlink" href="#windows-subsystem-for-linux" title="Link to this heading"></a></h2>
 <p>If you’re running Windows 10 you may take advantage of the Windows Subsystem for Linux.
 This provides an easy way of setting up a functional Linux environment and required tools to build and use GMT.</p>
 <p>From the Windows Subsystem for Linux Documentation:</p>
@@ -224,7 +219,7 @@ This provides an easy way of setting up a functional Linux environment and requi
 instructions or <a class="reference external" href="https://github.com/GenericMappingTools/gmt/blob/master/BUILDING.md">build from source</a>.</p>
 </section>
 <section id="mingw-msys2-and-gmt">
-<h2><span class="section-number">16.3. </span>MINGW|MSYS2 and GMT<a class="headerlink" href="#mingw-msys2-and-gmt" title="Link to this heading"></a></h2>
+<h2><span class="section-number">17.3. </span>MINGW|MSYS2 and GMT<a class="headerlink" href="#mingw-msys2-and-gmt" title="Link to this heading"></a></h2>
 <p>Though one can install GMT natively using CMake, the simplest way of installing
 under MINGW|MSYS2 is to just install the Windows binaries and use them from
 the msys2 bash shell. As simple as that. Furthermore, GMT programs launch
@@ -233,7 +228,7 @@ GMT on Windows. As one option, <a class="reference external" href="https://gitfo
 can be easily installed and includes a bash emulator with MINGW|MSYS2.</p>
 </section>
 <section id="cygwin-and-gmt">
-<h2><span class="section-number">16.4. </span>Cygwin and GMT<a class="headerlink" href="#cygwin-and-gmt" title="Link to this heading"></a></h2>
+<h2><span class="section-number">17.4. </span>Cygwin and GMT<a class="headerlink" href="#cygwin-and-gmt" title="Link to this heading"></a></h2>
 <p>Because GMT works best in conjugation with UNIX tools we suggest you
 install GMT using the Cygwin product from Cygnus (now assimilated by
 Redhat, Inc.). This free version works on any Windows version and it
@@ -276,15 +271,15 @@ regtool<span class="w"> </span>-v<span class="w"> </span>list<span class="w"> </
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="data-filtering.html" class="btn btn-neutral float-left" title="15. Filtering of Data in GMT" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="cpts.html" class="btn btn-neutral float-right" title="17. Of Colors and Color Legends" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="data-filtering.html" class="btn btn-neutral float-left" title="16. Filtering of Data in GMT" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cpts.html" class="btn btn-neutral float-right" title="18. Of Colors and Color Legends" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
 
   <div role="contentinfo">
     <p>&#169; Copyright 2026, The GMT Team.
-      <span class="lastupdated">Last updated on Sep 14, 2026.
+      <span class="lastupdated">Last updated on Jan 01, 2027.
       </span></p>
   </div>
 

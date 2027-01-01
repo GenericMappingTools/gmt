@@ -50,6 +50,7 @@ Technical Reference
    reference/octal-codes
    reference/postscript-fonts
    reference/gmt-latex
+   reference/gmt-typst
    reference/colorspace
    reference/data-filtering
    reference/non-unix-platforms

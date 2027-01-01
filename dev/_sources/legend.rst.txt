@@ -264,6 +264,39 @@ the syntax for each of these records are presented below:
     need to set at least one of the parameters directly, you must
     specify all and set the ones you want to leave at their default
     value to **-**.
+**Q** *dx1 size strike dip rake fill*\ [,\ *efill*] *pen* [ *dx2 text* ]
+**Q** *dx1 size format values fill*\ [,\ *efill*] *pen* [ *dx2 text* ]
+**Q** *dx1 size type fill*\ [,\ *efill*] *pen* [ *dx2 text* ]
+    Plots a focal mechanism (beachball) using :doc:`/supplements/seis/meca`. By default the
+    mechanism is given in the Aki and Richards convention by its *strike*, *dip* and *rake* (in degrees).
+    To use another convention, give the one-letter *format* of the meca |-S| option followed by its
+    *values*, as they appear in a meca input record after the depth and without the magnitude,
+    moment or exponent: **a** (*strike dip rake*), **c** (*strike1 dip1 rake1 strike2 dip2 rake2*),
+    **p** (*strike1 dip1 strike2 fault*, where *fault* is +1 for normal and -1 for inverse),
+    **m**, **d** or **z** (the six moment tensor components *mrr mtt mff mrt mrf mtf*), and
+    **x**, **y** or **t** (*value azimuth plunge* of the T, N and P axes).  As in meca, **m** and
+    **x** plot the full moment tensor, **d** and **y** its best double couple, and **z** and **t**
+    its zero-trace part; e.g., **m** 1 1 1 0 0 0 is an explosion.  Instead of the mechanism you may
+    also give a *type* keyword for one of the main double-couple mechanisms
+    (strike 0): **thrust** (or **reverse**; dip 45, rake 90), **normal** (dip 45, rake -90),
+    **sinistral** (or **strike-slip**; left-lateral, dip 90, rake 0) and **dextral** (right-lateral,
+    dip 90, rake 180).  Keywords are case-insensitive.
+    The beachball has a fixed *size* (diameter), regardless of magnitude, and is drawn with
+    the given *fill* (the color of the compressional quadrants) and outline *pen*; use **-**
+    for the default of either. To also fill the extensional quadrants [white], give
+    *fill*\ ,\ *efill* (e.g., red,blue; use *r/g/b* for numerical colors). As for **S**, each
+    fill may be given as z=\ *value* (requires a prior **A** code), and |-S| scales the *size*. The symbol is centered at *dx1* from the left margin
+    of the column, with the optional explanatory *text* starting *dx2*
+    from the margin, printed with :term:`FONT_ANNOT_PRIMARY`. If *dx1* is given
+    as **-** then it is automatically computed from half the largest beachball size, and if
+    *dx2* is **-** then it is computed as for **S** (with the beachballs counted among the
+    symbols), so the labels of **Q** and **S** line up (*dx2* is required when *text* is given).
+    When plotting just a symbol, without text, *dx2* and *text* can be omitted.
+    The *dx1* value can also be given as a justification code **L**\ , **C**\ , or **R**
+    which justifies the symbol with respect to the current column.  The row is as tall as
+    the symbol (plus a small clearance), and may share a row with **S** symbols and **L** labels,
+    which are then centered vertically, when several columns (**N**) are used.  Like **B**, **I** and **M**, this code
+    requires that **+w** is given in |-D|.  This code needs the *seis* supplement.
 **S** [*dx1 symbol size fill pen* [ *dx2 text* ]]
     Plots the selected symbol with specified diameter, fill, and outline
     (see :doc:`plot`). The symbol is centered at *dx1* from the left margin
@@ -381,7 +414,7 @@ specifications, use::
     D 0.2i 1p
     N 2
     V 0 1p
-    S 0.1i c 0.15i p300/12 0.25p 0.3i This circle is hachured
+    S 0.1i c 0.15i p12+r300 0.25p 0.3i This circle is hachured
     S 0.1i e 0.15i yellow 0.25p 0.3i This ellipse is yellow
     S 0.1i w 0.15i green 0.25p 0.3i This wedge is green
     S 0.1i f 0.25i blue 0.25p 0.3i This is a fault
@@ -391,6 +424,7 @@ specifications, use::
     D 0.2i 1p
     V 0 1p
     N 1
+    Q 0.2i 0.3i 30 50 90 red 0.5p 0.5i A thrust-faulting mechanism
     M 5 5 600+u+f
     G 0.05i
     I @SOEST_block4.png 3i CT
