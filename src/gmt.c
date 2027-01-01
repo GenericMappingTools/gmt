@@ -270,6 +270,16 @@ int main (int argc, char *argv[]) {
 				status = GMT_NOERROR;
 			}
 
+			/* Download and install the Typst executable */
+			else if (!strncmp(argv[arg_n], "--install-typst", 15U)) {
+				if (argv[arg_n][15] && strcmp(&argv[arg_n][15], "=y") && strcmp(&argv[arg_n][15], "=yes")) {
+					fprintf(stderr, "gmt: ERROR: Unrecognized option %s; use --install-typst or --install-typst=y[es]\n", argv[arg_n]);
+					status = GMT_RUNTIME_ERROR;
+				}
+				else
+					status = gmt_install_typst(api_ctrl, argv[arg_n][15] == '=');
+			}
+
 			/* print new shell template */
 			else if (!strncmp (argv[arg_n], "--new-script", 12U) || !strncmp (argv[arg_n], "--show-new-script", 17U)) {
 				unsigned int type = 0;	/* Default is bash */
@@ -380,6 +390,8 @@ int main (int argc, char *argv[]) {
 			fprintf (stderr, "       %s <module name> [<module-options>]\n\n", PROGRAM_NAME);
 			fprintf (stderr, "options:\n");
 			fprintf (stderr, "  --help              List descriptions of available GMT modules.\n");
+			fprintf(stderr, "  --install-typst     Download and install Typst, used for equations, after asking you.\n");
+			fprintf(stderr, "                      Append =y[es] to install without asking.\n");
 			fprintf (stderr, "  --new-script[=L]    Write GMT modern mode script template to standard output.\n");
 			fprintf (stderr, "                      Optionally specify bash|csh|batch [Default is current shell].\n");
 			fprintf (stderr, "  --new-glue=name     Write C code for external supplements to glue them to GMT.\n");

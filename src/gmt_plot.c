@@ -671,11 +671,16 @@ GMT_LOCAL unsigned char * gmtplot_typst_eps(struct GMT_CTRL *GMT, struct GMT_FON
 	int error;
 	char tmpdir[PATH_MAX] = {""}, line[GMT_LEN256] = {""};
 	char typfile[PATH_MAX+GMT_LEN16] = {""}, svgfile[PATH_MAX+GMT_LEN16] = {""}, epsfile[PATH_MAX+GMT_LEN16] = {""}, logfile[PATH_MAX+GMT_LEN16] = {""};
-	char cmd[4*PATH_MAX] = {""};
+	char cmd[4*PATH_MAX] = {""}, typst[PATH_MAX] = {""};
 	const char *p, *start, *stop;
 	unsigned char *picture = NULL;
 	FILE *fp = NULL;
 	struct GMTAPI_CTRL *API = GMT->parent;
+
+	if (!gmt_find_typst(GMT, typst)) {
+		GMT_Report(API, GMT_MSG_ERROR, "Cannot process Typst expressions since typst was not found. To download and install it, run: gmt --install-typst\n");
+		return NULL;
+	}
 
 	/* Create unique directory for the temporary files */
 	if (gmt_create_tempdir(API, "gmt_typst", tmpdir))
@@ -709,25 +714,21 @@ GMT_LOCAL unsigned char * gmtplot_typst_eps(struct GMT_CTRL *GMT, struct GMT_FON
 	fclose(fp);
 
 	/* Run Typst.  Its messages go to a file since it also warns about the fonts that it could not find */
-#ifdef WIN32
-	snprintf(cmd, sizeof(cmd), "typst compile \"%s\" \"%s\" 2> \"%s\"", typfile, svgfile, logfile);
+#ifdef WIN32	/* The extra outer quotes are needed since cmd.exe strips the first and last one */
+	snprintf(cmd, sizeof(cmd), "\"\"%s\" compile \"%s\" \"%s\" 2> \"%s\"\"", typst, typfile, svgfile, logfile);
 #else
-	snprintf(cmd, sizeof(cmd), "typst compile '%s' '%s' 2> '%s'", typfile, svgfile, logfile);
+	snprintf(cmd, sizeof(cmd), "'%s' compile '%s' '%s' 2> '%s'", typst, typfile, svgfile, logfile);
 #endif
 	GMT_Report(API, GMT_MSG_DEBUG, "gmtplot_typst_eps: Running %s\n", cmd);
 	if ((error = (gmt_strfull(cmd, sizeof(cmd)) ? GMT_RUNTIME_ERROR : system(cmd)))) {
-		if (!gmt_check_executable(GMT, "typst", "--version", NULL, NULL))
-			GMT_Report(API, GMT_MSG_ERROR, "typst is not installed or not in your executable path - cannot process Typst expressions (see https://typst.app/open-source).\n");
-		else {
-			GMT_Report(API, GMT_MSG_ERROR, "Typst was unable to process \"%s\" (error %d):\n", string, error);
-			if ((fp = fopen(logfile, "r"))) {
-				bool show = false;	/* Skip the warnings, which come first */
-				while (fgets(line, GMT_LEN256, fp)) {
-					if (!strncmp(line, "error", 5U)) show = true;
-					if (show) GMT_Message(API, GMT_TIME_NONE, "%s", line);
-				}
-				fclose(fp);
+		GMT_Report(API, GMT_MSG_ERROR, "Typst was unable to process \"%s\" (error %d):\n", string, error);
+		if ((fp = fopen(logfile, "r"))) {
+			bool show = false;	/* Skip the warnings, which come first */
+			while (fgets(line, GMT_LEN256, fp)) {
+				if (!strncmp(line, "error", 5U)) show = true;
+				if (show) GMT_Message(API, GMT_TIME_NONE, "%s", line);
 			}
+			fclose(fp);
 		}
 	}
 	else if (gmtplot_svg_to_eps(GMT, svgfile, epsfile) == GMT_NOERROR) {
