@@ -93,6 +93,10 @@ jobs:
         env:
           EXCLUDE_OPTIONAL: ${{ matrix.EXCLUDE_OPTIONAL }}
 
+      # The tests that need typst are silently skipped if it is not found
+      - name: Check that typst is available
+        run: typst --version
+
       - name: Add Ghostscript registry so that GraphicsMagick can find it [Windows]
         shell: pwsh
         run: |

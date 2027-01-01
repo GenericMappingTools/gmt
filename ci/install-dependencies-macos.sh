@@ -35,6 +35,7 @@ fi
 # packages for running GMT tests
 if [ "$RUN_TESTS" = "true" ]; then
     packages+=" graphicsmagick"
+    mamba_packages+=" typst"
 fi
 
 if [ "$PACKAGE" = "true" ]; then

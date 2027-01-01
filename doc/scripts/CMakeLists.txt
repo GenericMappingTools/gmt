@@ -95,6 +95,11 @@ if (NOT LATEX_FOUND)
 	list (REMOVE_ITEM _scripts_tests doc/scripts/GMT_latex.sh doc/scripts/GMT_slope2intensity.sh doc/scripts/GMT_seamount_density.sh)
 endif (NOT LATEX_FOUND)
 
+# Remove GMT_typst.sh if typst not found
+if (NOT TYPST_EXECUTABLE)
+	list (REMOVE_ITEM _scripts_tests doc/scripts/GMT_typst.sh)
+endif (NOT TYPST_EXECUTABLE)
+
 if (DO_TESTS AND BASH)
 	foreach (_job ${_scripts_tests})
 		add_test (NAME ${_job}

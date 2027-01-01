@@ -46,6 +46,11 @@ For movie-making capabilities these executables are needed:
 - [GraphicsMagick](http://www.graphicsmagick.org/) (Convert images to animated GIFs)
 - [FFmpeg](http://www.ffmpeg.org/) (Convert images to videos)
 
+For equations in labels, titles and text either one of these is needed:
+
+- [LaTeX](https://www.latex-project.org/) with dvips (Typeset LaTeX equations)
+- [Typst](https://typst.app/open-source/) (>=0.12, typeset Typst equations)
+
 For viewing documentation under Linux via `gmt docs`, your need `xdg-open`:
 
 - xdg-open (Unified open for a variety of files)

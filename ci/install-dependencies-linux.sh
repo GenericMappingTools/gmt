@@ -28,6 +28,7 @@ fi
 # packages for running GMT tests
 if [ "$RUN_TESTS" = "true" ]; then
     packages+=" graphicsmagick gdal-bin texlive-latex-base texlive-binaries texlive-fonts-recommended"
+    mamba_packages+=" typst"
 fi
 
 # packages for building documentation

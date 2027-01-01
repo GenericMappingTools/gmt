@@ -1440,12 +1440,12 @@ EXTERN_MSC int GMT_pstext (void *V_API, int mode, void *args) {
 			use_text = pstext_get_label (GMT, Ctrl, in_txt);	/* In case there are words */
 			if (gmt_text_is_latex (GMT, use_text)) {
 				if (T.boxflag & 3) {
-					GMT_Report (API, GMT_MSG_WARNING, "Record %d has LaTeX which cannot be used with box filling - skipping\n", n_read);
+					GMT_Report (API, GMT_MSG_WARNING, "Record %d has LaTeX or Typst which cannot be used with box filling - skipping\n", n_read);
 					gmt_M_str_free (use_text);
 					continue;
 				}
 				else if (Ctrl->G.mode) {
-					GMT_Report (API, GMT_MSG_WARNING, "Record %d has LaTeX which cannot be used with -G - skipping\n", n_read);
+					GMT_Report (API, GMT_MSG_WARNING, "Record %d has LaTeX or Typst which cannot be used with -G - skipping\n", n_read);
 					gmt_M_str_free (use_text);
 					continue;
 				}
