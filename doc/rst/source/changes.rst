@@ -16,6 +16,7 @@ New Features in GMT 6.8.0
 * Allow `Typst <https://typst.app>`_ math in titles, subtitles, axis labels, panel tags and :doc:`/text` strings by enclosing
   it with <typst> ... </typst>, as an alternative to LaTeX that only needs the ``typst`` executable. See
   :doc:`/reference/gmt-typst`.
+* Add **gmt --install-typst** to download and install the ``typst`` executable, after asking for your permission.
 
 New Features in GMT 6.7.1
 =========================

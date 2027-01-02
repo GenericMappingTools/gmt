@@ -23,7 +23,17 @@ that needs no other packages or fonts, and that it is much faster.
 Installing Typst
 ----------------
 
-GMT does not include Typst, so you must install it yourself.  You need version 0.12 or later.
+GMT does not include Typst.  The simplest way to get it is to let GMT download it::
+
+    gmt --install-typst
+
+GMT shows what it will download and where it will place it, and does nothing unless you answer *y*.  In scripts, use
+``gmt --install-typst=yes`` (or ``=y``) to skip the question.  GMT never downloads Typst by itself.  The executable comes from the
+latest `Typst release <https://github.com/typst/typst/releases>`_ and is only used if its checksum matches the one
+published there.  It is placed in the GMT bin directory or, if you cannot write there, in ~/.gmt/bin, where GMT finds it even if
+that directory is not in your search path.  To uninstall, just delete that file.
+
+You may also install Typst yourself, version 0.12 or later.  GMT always prefers a typst in your search path.
 
 - **Windows**: ``winget install --id Typst.Typst``
 - **macOS**: ``brew install typst``
@@ -31,7 +41,7 @@ GMT does not include Typst, so you must install it yourself.  You need version 0
 - **Any system, including Linux**: Download the executable from the
   `Typst releases <https://github.com/typst/typst/releases>`_ and place it in a directory in your search path.
 
-To check that it is ready, open a new terminal and run::
+If you installed it yourself, open a new terminal and check that it is ready with::
 
     typst --version
 
@@ -93,5 +103,4 @@ instance, the unfinished expression <typst>frac(a</typst> gives::
     basemap [ERROR]: Typst was unable to process "<typst>frac(a</typst>" (error 1):
     error: unclosed delimiter
 
-If GMT instead reports that typst is not installed, then make sure that the command ``typst --version`` works in the
-same terminal.
+If GMT instead reports that typst was not found, then see `Installing Typst`_ above.

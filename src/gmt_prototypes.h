@@ -202,6 +202,11 @@ EXTERN_MSC int gmt_fft_set_wave (struct GMT_CTRL *GMT, unsigned int mode, struct
 EXTERN_MSC double gmt_fft_get_wave (uint64_t k, struct GMT_FFT_WAVENUMBER *K);
 EXTERN_MSC double gmt_fft_any_wave (uint64_t k, unsigned int mode, struct GMT_FFT_WAVENUMBER *K);
 
+/* gmt_typst.c: */
+
+EXTERN_MSC bool gmt_find_typst(struct GMT_CTRL *GMT, char *path);
+EXTERN_MSC int gmt_install_typst(struct GMTAPI_CTRL *API, bool agreed);
+
 /* gmt_remote.c: */
 
 EXTERN_MSC bool gmt_use_srtm_coverage (struct GMTAPI_CTRL *API, char **file, int *k, unsigned int *res);

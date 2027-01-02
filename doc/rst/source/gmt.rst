@@ -75,6 +75,11 @@ If no module is given then several other options are available:
 **--help**
     List and description of GMT modules.
 
+**--install-typst**\ [=\ **y**\ [**es**]]
+    Download the `Typst <https://typst.app>`_ executable, which GMT uses to typeset equations, and install it in the
+    GMT bin directory, or in ~/.gmt/bin if you cannot write there. You are asked to confirm first; append =\ **yes** (or =\ **y**) to
+    install without that question, e.g., in scripts. See :doc:`/reference/gmt-typst` for details.
+
 **--new-script**\ [=\ *L*]
     Write a GMT modern mode script template to standard output. Optionally append the desired
     scripting language among *bash*, *csh*, or *batch*.  Default is the main shell

@@ -9,6 +9,11 @@
 
 #include <stddef.h>
 
+/* Avoid clashes with the same names in other libraries */
+#define sha256_init	gmt_sha256_init
+#define sha256_update	gmt_sha256_update
+#define sha256_final	gmt_sha256_final
+
 #define SHA256_BLOCK_SIZE 32  /* SHA256 outputs a 32 byte digest */
 
 typedef struct {
