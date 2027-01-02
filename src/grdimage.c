@@ -741,6 +741,17 @@ GMT_LOCAL double grdimage_set_proj_limits(struct GMT_CTRL *GMT, struct GMT_GRID_
 			else if (g->wesn[XLO] < (GMT->current.proj.central_meridian-180) && g->wesn[XHI] > (GMT->current.proj.central_meridian-180))
 				r->wesn[XLO] = GMT->current.proj.rect[XLO],	r->wesn[XHI] = GMT->current.proj.rect[XHI];
 		}
+		if (gmt_M_y_is_lat(GMT, GMT_IN) &&
+		    ((g->wesn[YHI] > (90.0 - GMT_CONV4_LIMIT) && GMT->common.R.wesn[YHI] < (90.0 - GMT_CONV4_LIMIT)) ||
+		     (g->wesn[YLO] < (-90.0 + GMT_CONV4_LIMIT) && GMT->common.R.wesn[YLO] > (-90.0 + GMT_CONV4_LIMIT)))) {
+			/* The extra rows read for the interpolation reached a pole that is not on the map. In some projections (e.g., Mercator)
+			 * that pole is at infinity, so limits that are far outside the map must be reset to those of the map. See issue #9435 */
+			double *rect = GMT->current.proj.rect, width = rect[XHI] - rect[XLO], height = rect[YHI] - rect[YLO];
+			if (r->wesn[XLO] < (rect[XLO] - width))  r->wesn[XLO] = rect[XLO];
+			if (r->wesn[XHI] > (rect[XHI] + width))  r->wesn[XHI] = rect[XHI];
+			if (r->wesn[YLO] < (rect[YLO] - height)) r->wesn[YLO] = rect[YLO];
+			if (r->wesn[YHI] > (rect[YHI] + height)) r->wesn[YHI] = rect[YHI];
+		}
 	}
 	else if (grdimage_is_regional_on_world(GMT, g))	/* The search above fails if the grid reaches the edge of the map */
 		return (grdimage_set_wrapped_x(GMT, r, g));

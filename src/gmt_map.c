@@ -8624,7 +8624,10 @@ int gmt_grd_project (struct GMT_CTRL *GMT, struct GMT_GRID *I, struct GMT_GRID *
 		}
 
 		gmt_M_row_loop (GMT, I, row_in) {	/* Loop over the input grid row coordinates */
-			if (gmt_M_is_rect_graticule (GMT)) y_proj = y_in_proj[row_in];
+			if (gmt_M_is_rect_graticule(GMT)) {
+				y_proj = y_in_proj[row_in];
+				if (y_proj < (O->header->wesn[YLO] - O->header->inc[GMT_Y]) || y_proj > (O->header->wesn[YHI] + O->header->inc[GMT_Y])) continue;	/* Entire row is outside, and may be at infinity */
+			}
 			gmt_M_col_loop (GMT, I, row_in, col_in, ij_in) {	/* Loop over the input grid col coordinates */
 				if (skip_repeat && col_in == 0) continue;
 				if (gmt_M_is_rect_graticule (GMT))
@@ -8887,7 +8890,10 @@ int gmt_img_project(struct GMT_CTRL *GMT, struct GMT_IMAGE *I, struct GMT_IMAGE 
 		/* Cannot do OPENMP yet here since it would require a reduction into an output array (nz) */
 
 		gmt_M_row_loop(GMT, I, row_in) {	/* Loop over the input grid row coordinates */
-			if (gmt_M_is_rect_graticule (GMT)) y_proj = y_in_proj[row_in];
+			if (gmt_M_is_rect_graticule(GMT)) {
+				y_proj = y_in_proj[row_in];
+				if (y_proj < (O->header->wesn[YLO] - O->header->inc[GMT_Y]) || y_proj > (O->header->wesn[YHI] + O->header->inc[GMT_Y])) continue;	/* Entire row is outside, and may be at infinity */
+			}
 			gmt_M_col_loop(GMT, I, row_in, col_in, ij_in) {	/* Loop over the input grid col coordinates */
 				if (gmt_M_is_rect_graticule(GMT))
 					x_proj = x_in_proj[col_in];
