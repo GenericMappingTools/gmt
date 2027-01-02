@@ -105,12 +105,14 @@ int gshhg_require_min_version (const char* filename, const struct GSHHG_VERSION 
 	if ( ! gshhg_get_version (filename, &version) )
 		return 0;
 
-	/* compare versions */
-	if ( version.major < min_version.major )
-		return 0;
-	if ( version.minor < min_version.minor )
-		return 0;
-	if ( version.patch < min_version.patch )
+	/* compare versions; a lower number only matters if the previous ones are equal */
+	if (version.major != min_version.major) {
+		if (version.major < min_version.major) return 0;
+	}
+	else if (version.minor != min_version.minor) {
+		if (version.minor < min_version.minor) return 0;
+	}
+	else if (version.patch < min_version.patch)
 		return 0;
 
 #ifdef GSHHG_VERSION_DEBUG
